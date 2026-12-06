@@ -19,11 +19,16 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
+	"github.com/lostevo/gameserverpanel/daemon/internal/panel"
+	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
 
 // metricsSaveInterval: so viel Messverlauf geht bei einem Absturz höchstens verloren.
 const metricsSaveInterval = 10 * time.Minute
+
+// termTimeout: Wartezeit nach SIGTERM, bevor ein Server mit SIGKILL beendet wird.
+const termTimeout = 30 * time.Second
 
 const usage = `Aufruf: gsp-daemon [Optionen] [Befehl]
 
@@ -121,6 +126,44 @@ func run(configPath string, logger *slog.Logger) error {
 		logger.Info("Docker verbunden", "version", status.Version, "containers", status.ContainersTotal)
 	}
 
+	panelClient, err := panel.New(cfg.PanelURL, cfg.TokenID, cfg.Token, version.Version)
+	if err != nil {
+		return err
+	}
+	manager := server.NewManager(&server.Env{
+		Runtime:         dockerClient.Runtime(),
+		Reporter:        panelClient,
+		Logger:          logger,
+		VolumesDir:      cfg.VolumesDirectory(),
+		LogsDir:         cfg.LogsDirectory(),
+		InstallDir:      cfg.InstallDirectory(),
+		Network:         cfg.Docker.Network,
+		ContainerUID:    cfg.System.ContainerUID,
+		ContainerGID:    cfg.System.ContainerGID,
+		Timezone:        cfg.System.Timezone,
+		PidsLimit:       int64(cfg.Docker.PidsLimit),
+		TmpfsSizeMB:     cfg.Docker.TmpfsSizeMB,
+		InstallerMemory: int64(cfg.Docker.InstallerMemoryMB) * 1024 * 1024,
+		StopTimeout:     time.Duration(cfg.System.StopTimeoutSeconds) * time.Second,
+		TermTimeout:     termTimeout,
+	}, cfg.ServersDirectory())
+	if err := manager.LoadFromDisk(); err != nil {
+		return fmt.Errorf("gespeicherte Server nicht lesbar: %w", err)
+	}
+	syncCtx, cancelSync := context.WithTimeout(ctx, 30*time.Second)
+	synced, syncErr := manager.SyncFromPanel(syncCtx, panelClient)
+	cancelSync()
+	if syncErr != nil {
+		logger.Warn("Server-Konfigurationen nicht (vollständig) vom Panel geladen, nutze gespeicherte Kopien",
+			"synced", synced, "error", syncErr)
+	} else {
+		logger.Info("Server-Konfigurationen vom Panel geladen", "servers", synced)
+	}
+	recoverCtx, cancelRecover := context.WithTimeout(ctx, time.Minute)
+	manager.Recover(recoverCtx)
+	cancelRecover()
+	defer manager.Shutdown()
+
 	h := host.Default()
 	buffer := metrics.NewBuffer()
 	if loaded, err := buffer.Load(cfg.MetricsFile(), time.Now()); err != nil {
@@ -137,6 +180,7 @@ func run(configPath string, logger *slog.Logger) error {
 	var background sync.WaitGroup
 	collector := metrics.NewCollector(h, cfg.System.DataDirectory, buffer, logger)
 	background.Go(func() { collector.Run(ctx) })
+	background.Go(func() { manager.RunDiskMonitor(ctx) })
 	background.Go(func() {
 		ticker := time.NewTicker(metricsSaveInterval)
 		defer ticker.Stop()
@@ -155,6 +199,7 @@ func run(configPath string, logger *slog.Logger) error {
 		Host:    h,
 		Metrics: buffer,
 		Docker:  dockerClient,
+		Servers: manager,
 		Logger:  logger,
 		Version: version.Version,
 	})

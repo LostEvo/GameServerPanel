@@ -60,20 +60,37 @@ type SFTP struct {
 	Port int `yaml:"port"`
 }
 
-// System enthält Pfade auf der Node.
+// System enthält Pfade und Laufzeitwerte auf der Node.
 type System struct {
 	DataDirectory string `yaml:"data_directory"`
+	// ContainerUID/GID: Nutzer, unter dem Game-Server laufen und dem ihre Dateien gehören.
+	ContainerUID int `yaml:"container_uid"`
+	ContainerGID int `yaml:"container_gid"`
+	// StopTimeoutSeconds: so lange wartet der Daemon nach dem Stoppbefehl, bevor er SIGTERM schickt.
+	StopTimeoutSeconds int `yaml:"stop_timeout_seconds"`
+	// Timezone wird Containern als TZ mitgegeben.
+	Timezone string `yaml:"timezone"`
 }
 
-// Docker beschreibt die Verbindung zum Docker-Daemon.
+// Docker beschreibt die Verbindung zum Docker-Daemon und die Container-Vorgaben.
 type Docker struct {
 	Socket string `yaml:"socket"`
+	// Network ist das Bridge-Netz, in dem alle Game-Server der Node laufen.
+	Network string `yaml:"network"`
+	// PidsLimit begrenzt die Prozesse pro Container.
+	PidsLimit int `yaml:"pids_limit"`
+	// TmpfsSizeMB ist die Größe von /tmp im Container.
+	TmpfsSizeMB int `yaml:"tmpfs_size_mb"`
+	// InstallerMemoryMB ist die Mindestgröße des Arbeitsspeichers für Install-Container.
+	InstallerMemoryMB int `yaml:"installer_memory_mb"`
 }
 
 var (
-	uuidPattern  = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	tokenPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
-	hostPattern  = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
+	uuidPattern     = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	tokenPattern    = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+	networkPattern  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+	timezonePattern = regexp.MustCompile(`^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$`)
+	hostPattern     = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
 )
 
 // Load liest die Datei, setzt Standardwerte und prüft alle Felder. Warnungen (z. B. zu offene
@@ -130,6 +147,30 @@ func (c *Config) applyDefaults() {
 	if c.Docker.Socket == "" {
 		c.Docker.Socket = "/var/run/docker.sock"
 	}
+	if c.Docker.Network == "" {
+		c.Docker.Network = "gsp0"
+	}
+	if c.Docker.PidsLimit == 0 {
+		c.Docker.PidsLimit = 512
+	}
+	if c.Docker.TmpfsSizeMB == 0 {
+		c.Docker.TmpfsSizeMB = 100
+	}
+	if c.Docker.InstallerMemoryMB == 0 {
+		c.Docker.InstallerMemoryMB = 1024
+	}
+	if c.System.ContainerUID == 0 {
+		c.System.ContainerUID = 988
+	}
+	if c.System.ContainerGID == 0 {
+		c.System.ContainerGID = 988
+	}
+	if c.System.StopTimeoutSeconds == 0 {
+		c.System.StopTimeoutSeconds = 60
+	}
+	if c.System.Timezone == "" {
+		c.System.Timezone = "Etc/UTC"
+	}
 	c.API.TLS.Domain = strings.ToLower(strings.TrimSpace(c.API.TLS.Domain))
 }
 
@@ -184,6 +225,27 @@ func (c *Config) Validate() error {
 	if !filepath.IsAbs(c.Docker.Socket) {
 		fail("docker.socket: absoluter Pfad erwartet")
 	}
+	if !networkPattern.MatchString(c.Docker.Network) {
+		fail("docker.network: 1–64 Zeichen aus Buchstaben, Ziffern, ., - und _ erwartet")
+	}
+	if c.Docker.PidsLimit < 16 || c.Docker.PidsLimit > 65536 {
+		fail("docker.pids_limit: 16–65536 erwartet")
+	}
+	if c.Docker.TmpfsSizeMB < 1 || c.Docker.TmpfsSizeMB > 65536 {
+		fail("docker.tmpfs_size_mb: 1–65536 erwartet")
+	}
+	if c.Docker.InstallerMemoryMB < 128 || c.Docker.InstallerMemoryMB > 1048576 {
+		fail("docker.installer_memory_mb: 128–1048576 erwartet")
+	}
+	if c.System.ContainerUID < 1 || c.System.ContainerUID > 65535 || c.System.ContainerGID < 1 || c.System.ContainerGID > 65535 {
+		fail("system.container_uid/container_gid: 1–65535 erwartet (nicht root)")
+	}
+	if c.System.StopTimeoutSeconds < 1 || c.System.StopTimeoutSeconds > 3600 {
+		fail("system.stop_timeout_seconds: 1–3600 erwartet")
+	}
+	if !timezonePattern.MatchString(c.System.Timezone) {
+		fail("system.timezone: Zeitzone wie Europe/Berlin erwartet")
+	}
 	return errors.Join(errs...)
 }
 
@@ -197,6 +259,26 @@ func (c *Config) MetricsFile() string {
 	return filepath.Join(c.System.DataDirectory, "metrics.json")
 }
 
+// ServersDirectory enthält die gespeicherte Konfiguration jedes Servers (<uuid>.json).
+func (c *Config) ServersDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "servers")
+}
+
+// VolumesDirectory enthält die Dateien der Game-Server (<uuid>/ wird zu /home/container).
+func (c *Config) VolumesDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "volumes")
+}
+
+// LogsDirectory enthält Install-Logs (<uuid>/install.log).
+func (c *Config) LogsDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "logs")
+}
+
+// InstallDirectory enthält während einer Installation das Skript (<uuid>/install.sh).
+func (c *Config) InstallDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "install")
+}
+
 // CertDirectory ist der Cache für ACME-Zertifikate.
 func (c *Config) CertDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "certs")
@@ -204,10 +286,17 @@ func (c *Config) CertDirectory() string {
 
 // EnsureDirectories legt das Datenverzeichnis an (nur für root zugänglich).
 func (c *Config) EnsureDirectories() error {
-	for _, dir := range []string{c.System.DataDirectory, c.CertDirectory()} {
+	for _, dir := range []string{c.System.DataDirectory, c.CertDirectory(), c.ServersDirectory(), c.LogsDirectory(), c.InstallDirectory()} {
 		if err := os.MkdirAll(dir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
 			return fmt.Errorf("Verzeichnis %s nicht anlegbar: %w", dir, err)
 		}
+	}
+	// Volumes müssen für den Container-Nutzer durchquerbar sein; die Unterordner gehören ihm selbst.
+	if err := os.MkdirAll(c.VolumesDirectory(), 0o711); err != nil && !errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("Verzeichnis %s nicht anlegbar: %w", c.VolumesDirectory(), err)
+	}
+	if err := os.Chmod(c.VolumesDirectory(), 0o711); err != nil {
+		return fmt.Errorf("Rechte für %s nicht setzbar: %w", c.VolumesDirectory(), err)
 	}
 	return nil
 }

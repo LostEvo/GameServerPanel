@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/acme/autocert"
@@ -18,6 +20,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
+	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 )
 
 // DockerStatus liefert den Zustand der Docker-Engine.
@@ -31,6 +34,7 @@ type Options struct {
 	Host    *host.Host
 	Metrics *metrics.Buffer
 	Docker  DockerStatus
+	Servers *server.Manager
 	Logger  *slog.Logger
 	Version string
 }
@@ -48,20 +52,42 @@ func New(opts Options) *Server {
 // Handler enthält alle Routen samt Middleware.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	route(mux, "/api/health", http.HandlerFunc(s.handleHealth))
-	route(mux, "/api/system", s.requireToken(http.HandlerFunc(s.handleSystem)))
-	route(mux, "/api/metrics", s.requireToken(http.HandlerFunc(s.handleMetrics)))
+	auth := func(handler http.HandlerFunc) http.Handler { return s.requireToken(handler) }
+	routes(mux, "/api/health", methods{http.MethodGet: http.HandlerFunc(s.handleHealth)})
+	routes(mux, "/api/system", methods{http.MethodGet: auth(s.handleSystem)})
+	routes(mux, "/api/metrics", methods{http.MethodGet: auth(s.handleMetrics)})
+	routes(mux, "/api/servers", methods{http.MethodGet: auth(s.handleListServers)})
+	routes(mux, "/api/servers/{uuid}", methods{
+		http.MethodGet:    auth(s.handleGetServer),
+		http.MethodPut:    auth(s.handlePutServer),
+		http.MethodDelete: auth(s.handleDeleteServer),
+	})
+	routes(mux, "/api/servers/{uuid}/install", methods{http.MethodPost: auth(s.handleInstallServer)})
+	routes(mux, "/api/servers/{uuid}/install-log", methods{http.MethodGet: auth(s.handleInstallLog)})
+	routes(mux, "/api/servers/{uuid}/power", methods{http.MethodPost: auth(s.handlePower)})
+	routes(mux, "/api/servers/{uuid}/commands", methods{http.MethodPost: auth(s.handleCommand)})
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Unbekannter Endpunkt.")
 	})
 	return s.recoverPanics(s.logRequests(secureHeaders(mux)))
 }
 
-// route registriert einen GET-Endpunkt; andere Methoden auf demselben Pfad bekommen 405 statt 404.
-func route(mux *http.ServeMux, path string, handler http.Handler) {
-	mux.Handle("GET "+path, handler)
+type methods map[string]http.Handler
+
+// routes registriert die Methoden eines Pfads; andere Methoden bekommen 405 statt 404.
+func routes(mux *http.ServeMux, path string, handlers methods) {
+	allowed := make([]string, 0, len(handlers)+1)
+	for method, handler := range handlers {
+		mux.Handle(method+" "+path, handler)
+		allowed = append(allowed, method)
+		if method == http.MethodGet {
+			allowed = append(allowed, http.MethodHead)
+		}
+	}
+	slices.Sort(allowed)
+	allow := strings.Join(allowed, ", ")
 	mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Allow", "GET, HEAD")
+		w.Header().Set("Allow", allow)
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Methode nicht erlaubt.")
 	})
 }

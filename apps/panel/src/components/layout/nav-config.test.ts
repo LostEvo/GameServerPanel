@@ -3,8 +3,9 @@ import { isNavItemActive, NAV_SECTIONS, visibleNavItemIds } from "./nav-config";
 
 describe("Navigation", () => {
   it("zeigt Admin-Einträge nur mit Recht", () => {
-    expect(visibleNavItemIds([])).toEqual(["account"]);
+    expect(visibleNavItemIds([])).toEqual(["servers", "account"]);
     expect(visibleNavItemIds(["users.read", "overview.read"])).toEqual([
+      "servers",
       "account",
       "admin.status",
       "admin.users",

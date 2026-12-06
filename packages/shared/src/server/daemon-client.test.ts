@@ -6,6 +6,8 @@ import {
   daemonBaseUrl,
   fetchDaemonMetrics,
   fetchDaemonSystem,
+  powerDaemonServer,
+  putDaemonServer,
   type DaemonTarget,
 } from "./daemon-client";
 
@@ -26,24 +28,46 @@ const system = {
 describe("Daemon-Client", () => {
   let server: Server;
   let target: DaemonTarget;
-  const requests: { url: string; auth: string | undefined }[] = [];
+  const requests: { url: string; auth: string | undefined; method: string; body: string }[] = [];
 
   beforeAll(async () => {
     server = createServer((request, response) => {
-      requests.push({ url: request.url ?? "", auth: request.headers.authorization });
-      if (request.headers.authorization !== "Bearer abc.secret") {
-        response.writeHead(401).end();
-        return;
-      }
-      if (request.url === "/api/system") {
-        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(system));
-      } else if (request.url?.startsWith("/api/metrics")) {
-        response
-          .writeHead(200, { "content-type": "application/json" })
-          .end(JSON.stringify({ intervalSeconds: 60, samples: [{ ...system, cpu: 500 }] }));
-      } else {
-        response.writeHead(404).end();
-      }
+      let body = "";
+      request.on("data", (chunk: Buffer) => {
+        body += chunk.toString();
+      });
+      request.on("end", () => {
+        requests.push({
+          url: request.url ?? "",
+          auth: request.headers.authorization,
+          method: request.method ?? "",
+          body,
+        });
+        handle();
+      });
+      const handle = () => {
+        if (request.headers.authorization !== "Bearer abc.secret") {
+          response.writeHead(401).end();
+          return;
+        }
+        if (request.url === "/api/system") {
+          response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(system));
+        } else if (request.url?.startsWith("/api/metrics")) {
+          response
+            .writeHead(200, { "content-type": "application/json" })
+            .end(JSON.stringify({ intervalSeconds: 60, samples: [{ ...system, cpu: 500 }] }));
+        } else if (request.url === "/api/servers/u1/power") {
+          response
+            .writeHead(409, { "content-type": "application/json" })
+            .end(JSON.stringify({ error: "server_installing", message: "Der Server wird installiert." }));
+        } else if (request.url === "/api/servers/u2" && request.method === "PUT") {
+          response
+            .writeHead(200, { "content-type": "application/json" })
+            .end(JSON.stringify({ uuid: "kaputt" }));
+        } else {
+          response.writeHead(404).end();
+        }
+      };
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address() as AddressInfo;
@@ -83,5 +107,23 @@ describe("Daemon-Client", () => {
     await expect(fetchDaemonSystem({ ...target, daemonPort: 1 }, { timeoutMs: 2000 })).rejects.toMatchObject({
       kind: "unreachable",
     });
+  });
+
+  it("liefert Fehlercode und Meldung des Daemons", async () => {
+    const error = await powerDaemonServer(target, "u1", "start").catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(DaemonError);
+    expect(error).toMatchObject({
+      kind: "http",
+      status: 409,
+      code: "server_installing",
+      message: "Der Server wird installiert.",
+    });
+    const sent = requests.find((entry) => entry.url === "/api/servers/u1/power");
+    expect(sent).toMatchObject({ method: "POST", body: JSON.stringify({ action: "start" }) });
+  });
+
+  it("prüft Antworten auf Schreibanfragen", async () => {
+    const config = { uuid: "u2" } as unknown as Parameters<typeof putDaemonServer>[1];
+    await expect(putDaemonServer(target, config)).rejects.toMatchObject({ kind: "invalid_response" });
   });
 });

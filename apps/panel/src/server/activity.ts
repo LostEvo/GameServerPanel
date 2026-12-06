@@ -51,6 +51,20 @@ export const ACTIVITY_EVENTS = [
   "admin:egg.created",
   "admin:egg.updated",
   "admin:egg.deleted",
+  "admin:server.created",
+  "admin:server.updated",
+  "admin:server.deleted",
+  "admin:server.reinstalled",
+  "admin:server.suspended",
+  "admin:server.unsuspended",
+  "server:power.start",
+  "server:power.stop",
+  "server:power.restart",
+  "server:power.kill",
+  "server:startup.updated",
+  "server:reinstall",
+  "server:install.completed",
+  "server:install.failed",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];

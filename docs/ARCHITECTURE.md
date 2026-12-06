@@ -571,3 +571,36 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
 - **Install-Skripte** prüfen Prüfsummen (Paper SHA-256, Mojang SHA-1), brechen bei Fehlern ab und
   überschreiben keine Konfigurationsdateien der Nutzer. Paper nutzt die PaperMC-API Fill v3, FiveM
   die Changelog-API von Cfx.re mit Kanal (recommended, latest, optional, critical).
+
+## 21. Festlegungen aus Schritt 5 (Server-Lifecycle)
+
+- **Vertrag:** Das Panel schickt die vollständige Konfiguration mit `PUT /api/servers/{uuid}`
+  (`daemonServerConfigSchema` in `packages/shared`): Image, Startbefehl, Umgebung, Stoppart,
+  Startmeldung, Konfigurationsdateien, Limits, Allocations, Install-Skript, Absturz-Neustart, Sperre.
+  Startbefehl und Variablen werden erst im Container eingesetzt, nie in einer Shell des Daemons.
+- **Anlegen:** In einer Transaktion werden Allocations nur reserviert, wenn sie noch frei sind
+  (bedingtes Update), und die Kapazität der Node inklusive Überbuchung geprüft. Lehnt der Daemon
+  `PUT` oder die Installation ab, wird der Server im Panel wieder entfernt.
+- **Änderungen** (Ressourcen, Startparameter, Besitzer, Sperre) speichert das Panel zuerst und
+  synchronisiert dann; ist die Node nicht erreichbar, holt der Daemon den Stand beim nächsten Start.
+  Die Oberfläche weist darauf hin.
+- **Remote-API für Nodes:** `GET /api/remote/servers` und `POST /api/remote/servers/{uuid}/install`
+  mit dem Node-Token (konstante Laufzeit beim Vergleich). Ein Installationsergebnis überschreibt eine
+  Sperre nicht.
+- **Anzeige-Zustand:** Panel-Status (gesperrt, Installation, fehlgeschlagen …) hat Vorrang vor dem
+  Power-Zustand des Daemons; antwortet die Node nicht, heißt der Zustand „Node nicht erreichbar“,
+  antwortet sie unerwartet (Token, Version), zeigt die Oberfläche den konkreten Grund. Die Seite fragt
+  alle 2 s ab, solange ein Übergang läuft, sonst alle 6 s.
+- **Zugriff:** Besitzer haben alle Rechte, Admins mit `servers.manage` ebenso, mit `servers.read` nur
+  lesend; Subuser bekommen ihre gespeicherten Rechte. Fremde Server liefern 404, nicht 403.
+  Variablen, die das Egg verbirgt, sehen Nutzer nicht; nicht änderbare bleiben auch bei
+  manipulierten Formularen unverändert.
+- **Power-Steuerung im Daemon:** Zustandsmaschine pro Server; Container-Aufrufe laufen nie unter der
+  Sperre. Stopp eskaliert Befehl → SIGTERM → SIGKILL; Absturz-Neustarts mit 10/30/60 s Pause.
+- **Löschen:** Der Name muss zur Bestätigung eingegeben werden. Kennt die Node den Server nicht
+  mehr, gilt er dort als gelöscht; ist sie nicht erreichbar, nur mit „Auch löschen, wenn die Node nicht
+  erreichbar ist“.
+- **Tests:** Go-Unit-Tests mit einer Fake-Runtime (`servertest`), ein Integrationstest mit echtem
+  Docker (`make integration`) und ein Ende-zu-Ende-Test im Browser (Anlegen, Installation, Start,
+  Config-Patch, Neustart, Nutzeransicht, Variablen, Kill, Ressourcen, Neuinstallation, Sperre,
+  Löschen).

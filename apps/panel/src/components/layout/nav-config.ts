@@ -2,6 +2,7 @@ import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
 import {
   ActivityIcon,
+  BoxesIcon,
   EggIcon,
   MailPlusIcon,
   MapPinIcon,
@@ -14,7 +15,17 @@ import {
 import type { AdminPermission } from "@gsp/shared";
 
 export type NavLabelKey =
-  "account" | "status" | "nodes" | "locations" | "eggs" | "users" | "roles" | "invites" | "settings";
+  | "servers"
+  | "account"
+  | "status"
+  | "adminServers"
+  | "nodes"
+  | "locations"
+  | "eggs"
+  | "users"
+  | "roles"
+  | "invites"
+  | "settings";
 
 export interface NavItem {
   id: string;
@@ -39,7 +50,10 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     id: "account",
     labelKey: "account",
-    items: [{ id: "account", href: "/account", labelKey: "account", icon: UserRoundIcon, match: "prefix" }],
+    items: [
+      { id: "servers", href: "/servers", labelKey: "servers", icon: BoxesIcon, match: "prefix" },
+      { id: "account", href: "/account", labelKey: "account", icon: UserRoundIcon, match: "prefix" },
+    ],
   },
   {
     id: "admin",
@@ -52,6 +66,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ActivityIcon,
         match: "prefix",
         permission: "overview.read",
+      },
+      {
+        id: "admin.servers",
+        href: "/admin/servers",
+        labelKey: "adminServers",
+        icon: BoxesIcon,
+        match: "prefix",
+        permission: "servers.read",
       },
       {
         id: "admin.nodes",

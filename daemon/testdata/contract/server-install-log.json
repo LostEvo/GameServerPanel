@@ -1,0 +1,11 @@
+{
+  "running": false,
+  "lines": [
+    "[GSP] Lade Install-Image ghcr.io/pterodactyl/installers:alpine …",
+    "[GSP] Status: Image is up to date for ghcr.io/pterodactyl/installers:alpine",
+    "[GSP] Install-Skript läuft …",
+    "Lade Dateien",
+    "Installation fertig",
+    "[GSP] Installation erfolgreich abgeschlossen."
+  ]
+}
