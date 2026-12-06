@@ -50,6 +50,9 @@ pnpm dev
 
 Das Panel läuft unter http://localhost:3000, der Health-Check unter http://localhost:3000/api/health.
 
+Der Seed legt außerdem die mitgelieferten Eggs an (Minecraft Paper und Vanilla, Garry's Mod, FiveM mit txAdmin).
+Weitere Eggs importierst du unter Admin → Eggs aus Pterodactyl- oder Pelican-Dateien.
+
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.
 Discord-Login ist optional, die Einrichtung steht in [docs/DISCORD.md](docs/DISCORD.md).
 
@@ -58,16 +61,16 @@ Ohne SMTP-Server funktioniert alles: Passwort-Resets und Einrichtungslinks erzeu
 
 ## Befehle
 
-| Befehl                                       | Wirkung                                                           |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                                   | Panel und Worker im Entwicklungsmodus                             |
-| `pnpm build`                                 | Produktions-Build aller Pakete                                    |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Prüfungen über alle Pakete (Turborepo)                            |
-| `pnpm format` / `pnpm format:check`          | Prettier                                                          |
-| `pnpm db:migrate`                            | Neue Migration aus Schemaänderungen erzeugen (Entwicklung)        |
-| `pnpm db:deploy`                             | Vorhandene Migrationen anwenden                                   |
-| `pnpm db:seed`                               | Standard-Einstellungen und ersten Root-Admin anlegen (idempotent) |
-| `pnpm daemon:build` / `pnpm daemon:test`     | Daemon-Binary bauen bzw. Go-Tests ausführen                       |
+| Befehl                                       | Wirkung                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev`                                   | Panel und Worker im Entwicklungsmodus                                            |
+| `pnpm build`                                 | Produktions-Build aller Pakete                                                   |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Prüfungen über alle Pakete (Turborepo)                                           |
+| `pnpm format` / `pnpm format:check`          | Prettier                                                                         |
+| `pnpm db:migrate`                            | Neue Migration aus Schemaänderungen erzeugen (Entwicklung)                       |
+| `pnpm db:deploy`                             | Vorhandene Migrationen anwenden                                                  |
+| `pnpm db:seed`                               | Standard-Einstellungen, Standard-Eggs und ersten Root-Admin anlegen (idempotent) |
+| `pnpm daemon:build` / `pnpm daemon:test`     | Daemon-Binary bauen bzw. Go-Tests ausführen                                      |
 
 Der Worker-Integrationstest (`apps/worker`) läuft gegen die Datenbank aus `DATABASE_URL` und wird
 übersprungen, wenn keine gesetzt ist.

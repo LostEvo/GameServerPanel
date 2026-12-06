@@ -28,6 +28,8 @@ const config: NextConfig = {
   experimental: {
     // forbidden() / unauthorized() für fehlende Rechte
     authInterrupts: true,
+    // Egg-Import: Dateien bis 1 MiB plus Formular-Overhead
+    serverActions: { bodySizeLimit: "2mb" },
   },
   transpilePackages: ["@gsp/shared", "@gsp/db"],
   serverExternalPackages: ["@node-rs/argon2", "@prisma/adapter-mariadb", "mariadb", "ioredis", "nodemailer"],

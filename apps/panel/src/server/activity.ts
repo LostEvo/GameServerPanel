@@ -45,6 +45,12 @@ export const ACTIVITY_EVENTS = [
   "admin:allocations.created",
   "admin:allocations.deleted",
   "admin:allocation.updated",
+  "admin:nest.created",
+  "admin:nest.updated",
+  "admin:nest.deleted",
+  "admin:egg.created",
+  "admin:egg.updated",
+  "admin:egg.deleted",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];

@@ -122,8 +122,9 @@ einen 8-stelligen `shortId` für URLs.
 - `Nest`: Gruppe, z. B. „Source Engine“ oder „Minecraft“.
 - `Egg`: nestId, name, dockerImages Json, startup, stopCommand, configFiles Json,
   startupDetection Json, installScript, installContainer, installEntrypoint, features, fileDenylist,
-  exportedFrom (Pterodactyl/Pelican-Kompatibilität).
-- `EggVariable`: envName, default, userViewable, userEditable, rules (Zod-ähnliche Regelzeichenkette).
+  configLogs, updateUrl, forceOutgoingIp (Pterodactyl/Pelican-Kompatibilität).
+- `EggVariable`: envName, default, userViewable, userEditable, rules (Laravel-Regeln als Text, z. B.
+  `required|integer|between:1,100`).
 
 **Server**
 
@@ -318,7 +319,7 @@ Das Verdichten macht der Worker.
 - **Upload:** in Chunks zu 8 MB, fortsetzbar über Upload-ID, bis 5 GB; die Grenze ist einstellbar.
 - **Archive:** ZIP und tar.gz packen und entpacken. Beim Entpacken prüft der Daemon jeden Eintrag
   auf Traversal, Symlinks und Zip-Bomben (Gesamtgröße gegen das Disk-Limit).
-- **Editor:** Monaco mit Lazy-Load; Sprache nach Dateiendung (Lua, JSON, YAML, properties, cfg).
+- **Editor:** CodeMirror 6 (wie im Egg-Editor, ohne externes CDN); Sprache nach Dateiendung (Lua, JSON, YAML, properties, cfg).
   Bis 5 MB im Editor, Speichern mit Strg+S.
 - **SFTP** auf Port 2022, siehe Abschnitt 7.
 
@@ -328,7 +329,7 @@ Das Verdichten macht der Worker.
 - Mitgelieferte, getestete Eggs: **Garry's Mod**, **Minecraft (Paper, Vanilla)** und
   **FiveM (txAdmin)**.
 - Egg-Editor im Admin-Bereich für Docker-Images, Startparameter, Variablen mit Regeln,
-  Install-Skript (Monaco) und Konfigurationsdateien.
+  Install-Skript (CodeMirror) und Konfigurationsdateien.
 
 ## 12. Phasen
 
@@ -540,3 +541,33 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
   Proxy aus `X-Forwarded-For`).
 - **systemd:** läuft als root (Docker-Socket, später Dateien der Game-Server), mit `NoNewPrivileges`,
   `ProtectSystem=full`, `ProtectHome` und `PrivateTmp`; `check-config` vor jedem Start.
+
+## 20. Festlegungen aus Schritt 4 (Eggs)
+
+- **Internes Format:** `EggDefinition` in `packages/shared/src/eggs` mit den Grenzen der Datenbank.
+  Import (`parseEggFile`) liest `PTDL_v1`, `PTDL_v2` und `PLCN_v*`: `images` (v1) und
+  `startup_commands` (Pelican) werden übernommen, `config.*` als JSON-Text oder Objekt, Regeln als
+  Text oder Liste, Flags auch als 0/1. Install-Skripte verlieren dabei Windows-Zeilenenden.
+- **Export:** wahlweise `PTDL_v2` (config als JSON-Text) oder Pelican `PLCN_v2` (config als Objekte,
+  Regeln als Liste, mit UUID). Die Server Action liefert den Text, der Browser speichert ihn als Datei.
+- **Reservierte Variablen:** `SERVER_MEMORY`, `SERVER_IP`, `SERVER_PORT`, `ENV`, `HOME`, `USER`,
+  `STARTUP`, `SERVER_UUID`, `UUID` und alles mit `P_SERVER_` setzt der Daemon; Eggs dürfen sie nicht
+  definieren.
+- **Regeln:** eigener Validator für die Laravel-Regeln, die Eggs tatsächlich nutzen (required, nullable,
+  string, integer, numeric, boolean, alpha*, min/max/between/size, digits, in/not_in, regex/not_regex,
+  url, ip, email, starts_with/ends_with, uuid). PHP-Regex wird in JavaScript-Regex übersetzt.
+  Unbekannte Regeln werden beim Speichern abgelehnt und beim Import gemeldet, nicht stillschweigend
+  ignoriert.
+- **Import als Aktualisierung:** Variablen werden über den Umgebungsnamen zugeordnet; bestehende
+  behalten ihre ID und damit die Werte der Server, fehlende werden gelöscht. Ein Import mit bereits
+  vorhandener UUID legt kein Duplikat an, sondern verweist auf „Aus Datei aktualisieren“.
+- **Löschen:** Nests nur ohne Eggs, Eggs nur ohne Server und Tarife.
+- **Editor:** CodeMirror 6 statt Monaco, weil Monaco seine Dateien von einem externen CDN lädt (CSP,
+  Offline-Betrieb). Shell- und JSON-Modus, JSON mit Syntaxprüfung beim Tippen.
+- **Standard-Eggs** liegen als normale Egg-Dateien in `packages/db/eggs` (Pterodactyl-Format, auch
+  in anderen Panels importierbar) und werden vom Seed über ihre UUID angelegt, falls sie fehlen.
+  Bestehende Eggs ändert der Seed nicht. Ein Test prüft Regeln, Standardwerte, Platzhalter im
+  Startbefehl und den Rundlauf Import → Export → Import.
+- **Install-Skripte** prüfen Prüfsummen (Paper SHA-256, Mojang SHA-1), brechen bei Fehlern ab und
+  überschreiben keine Konfigurationsdateien der Nutzer. Paper nutzt die PaperMC-API Fill v3, FiveM
+  die Changelog-API von Cfx.re mit Kanal (recommended, latest, optional, critical).

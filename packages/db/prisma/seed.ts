@@ -3,6 +3,7 @@ import { config } from "dotenv";
 import { SETTINGS_KEYS, defaultSettings, emailSchema, passwordSchema, usernameSchema } from "@gsp/shared";
 import { hashPassword } from "@gsp/shared/password";
 import { createDatabaseClient } from "../src/client";
+import { seedDefaultEggs } from "../src/default-eggs";
 
 config({
   path: [resolve(import.meta.dirname, "../.env"), resolve(import.meta.dirname, "../../../.env")],
@@ -12,7 +13,8 @@ config({
 /**
  * Idempotenter Seed:
  * 1. legt fehlende Einstellungs-Abschnitte mit Standardwerten an (bestehende bleiben unverändert),
- * 2. legt einen Root-Admin an, wenn es noch keinen gibt und SEED_ADMIN_* gesetzt sind.
+ * 2. legt fehlende Standard-Nests und -Eggs (Minecraft, Garry's Mod, FiveM) an,
+ * 3. legt einen Root-Admin an, wenn es noch keinen gibt und SEED_ADMIN_* gesetzt sind.
  */
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
@@ -30,6 +32,9 @@ async function main(): Promise<void> {
       });
     }
     console.warn(`Einstellungen geprüft (${SETTINGS_KEYS.length} Abschnitte).`);
+
+    const eggs = await seedDefaultEggs(db);
+    console.warn(`Standard-Eggs geprüft (${eggs.nests} Nests und ${eggs.eggs} Eggs neu angelegt).`);
 
     const existingRoot = await db.user.count({ where: { rootAdmin: true } });
     if (existingRoot > 0) {

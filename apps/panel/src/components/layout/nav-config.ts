@@ -2,6 +2,7 @@ import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
 import {
   ActivityIcon,
+  EggIcon,
   MailPlusIcon,
   MapPinIcon,
   ServerIcon,
@@ -13,7 +14,7 @@ import {
 import type { AdminPermission } from "@gsp/shared";
 
 export type NavLabelKey =
-  "account" | "status" | "nodes" | "locations" | "users" | "roles" | "invites" | "settings";
+  "account" | "status" | "nodes" | "locations" | "eggs" | "users" | "roles" | "invites" | "settings";
 
 export interface NavItem {
   id: string;
@@ -67,6 +68,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: MapPinIcon,
         match: "prefix",
         permission: "locations.manage",
+      },
+      {
+        id: "admin.eggs",
+        href: "/admin/eggs",
+        labelKey: "eggs",
+        icon: EggIcon,
+        match: "prefix",
+        permission: "eggs.read",
       },
       {
         id: "admin.users",

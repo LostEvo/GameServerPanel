@@ -1,4 +1,5 @@
 export * from "./daemon";
+export * from "./eggs";
 export * from "./format";
 export * from "./metrics";
 export * from "./ticks";
