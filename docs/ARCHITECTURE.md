@@ -124,7 +124,7 @@ einen 8-stelligen `shortId` für URLs.
 
 **Server**
 - `Server`: uuid, shortId, name, description, ownerId, nodeId, eggId, image, startup, status
-  (`installing | install_failed | suspended | restoring | transferring | null`),
+  (`installing | install_failed | suspended | restoring | transferring | importing | null`),
   Limits (memory, swap, disk, io, cpu %, threads, oomKiller), featureLimits (databases,
   allocations, backups), primaryAllocationId, crashRestart (an/aus, maximale Anzahl, Backoff),
   logRetentionDays.
@@ -135,15 +135,16 @@ einen 8-stelligen `shortId` für URLs.
   properties Json, ip, ts.
 
 **Phase 2**
-- `Backup`: serverId, uuid, name, adapter (`local | s3`), ignoredFiles, checksum, bytes, locked,
-  completedAt.
+- `BackupTarget`: Name, Typ (`local | s3 | onedrive | gdrive | dropbox | sftp`), verschlüsselte
+  Zugangsdaten, Standard-Ziel ja/nein, Aufbewahrung (Anzahl bzw. Tage). Global vom Admin angelegt.
+- `Backup`: serverId, targetId, uuid, name, ignoredFiles, checksum, bytes, locked, completedAt.
 - `Schedule` und `Task`: Cron-Ausdruck, aktiv, nur wenn online; Aufgaben (Befehl, Power, Backup)
   mit Verzögerung und Reihenfolge.
 - `DatabaseHost` und `ServerDatabase`: MySQL/MariaDB-Hosts, Datenbank und Benutzer pro Server.
 - `ServerTransfer`: oldNode, newNode, alte und neue Allocations, Status.
 - `NotificationTarget`: Discord-Webhook pro Server oder global, Ereignisse (Crash, Offline, Backup
   fehlgeschlagen).
-- `Plan` und `Subscription`: Billing-Grundlage, Umfang ist noch offen (siehe offene Fragen).
+- `Plan`, `Subscription`, `Payment`: Billing (Stripe, PayPal), standardmäßig abgeschaltet.
 
 **Zeitreihen:** Rohwerte alle 10 s für 1 h, Minutenmittel für 24 h, 15-Minuten-Mittel für 7 Tage.
 Das Verdichten macht der Worker.
@@ -332,15 +333,22 @@ Das Verdichten macht der Worker.
 6. Konsole, Konsolen-Logs, Live- und historische Graphen.
 7. Dateimanager und SFTP.
 8. Activity-Log, Härtung, Playwright-E2E, Deployment-Paket, Betriebsdoku.
+9. **Pelican-Import** (siehe Abschnitt 15). Damit endet Phase 1: Die vier Server laufen im neuen
+   Panel.
 
 **Phase 2 – Erweiterungen**
 
-9. Backups (lokal und S3-kompatibel), Wiederherstellen, Sperren.
-10. Zeitpläne und Tasks.
-11. Datenbank-Hosts und Datenbanken pro Server.
-12. Server-Transfer zwischen Nodes.
-13. Benachrichtigungen (Discord-Webhooks).
-14. Billing (Umfang laut offenen Fragen).
+10. Backups mit einstellbaren Zielen (siehe Abschnitt 14), Wiederherstellen, Sperren.
+11. Zeitpläne und Tasks.
+12. Datenbank-Hosts und Datenbanken pro Server.
+13. Server-Transfer zwischen Nodes.
+14. Benachrichtigungen (Discord-Webhooks).
+
+**Phase 3 – optional, erst bei Bedarf**
+
+15. Billing: Pakete, Stripe und PayPal, automatische Server-Erstellung nach Zahlung, Laufzeiten,
+    Sperre und Löschung bei Nichtzahlung. Hinter dem Feature-Schalter `billing.enabled`, standardmäßig
+    aus. Das Datenmodell wird so vorbereitet, dass nichts umgebaut werden muss.
 
 Jeder Schritt ist ein lauffähiger, getesteter Commit auf dem Arbeits-Branch.
 
@@ -358,23 +366,72 @@ Jeder Schritt ist ein lauffähiger, getesteter Commit auf dem Arbeits-Branch.
 - **Updates:** Das Panel zeigt neue Daemon-Versionen an. `gsp-daemon update` lädt eine signierte
   Binary und prüft die SHA-256-Prüfsumme.
 
-## 14. Offene Fragen
+## 14. Backups, Mail
 
-1. **Domains:** Unter welcher Domain läuft das Panel (z. B. `panel.deine-domain.de`)? Welche FQDN
-   bekommt die Node (z. B. `node1.deine-domain.de`)?
-2. **Gleicher Host?** Laufen Panel und Daemon auf demselben Ubuntu-Server? Wie viel RAM, CPU und
-   Disk hat er?
-3. **Bestehende 4 Server:** Wie laufen die heute (Pterodactyl, Pelican, Screen/systemd, Docker)?
-   Sollen sie migriert werden? Wenn ja, baue ich einen Import, der vorhandene Verzeichnisse
-   übernimmt.
-4. **Billing:** Was ist gemeint?
-   a) nur Kontingente und Pakete, die Admins zuweisen, ohne Zahlung;
-   b) Stripe- bzw. PayPal-Zahlung mit automatischer Server-Erstellung, Laufzeit und Sperre bei
-      Nichtzahlung;
-   c) nur eine Schnittstelle für ein externes Shop-System (z. B. WHMCS-ähnlich über API-Keys).
-5. **SMTP:** Gibt es schon einen Mailserver oder -anbieter?
-6. **Backups:** Reicht lokal auf der Node, oder gibt es ein S3-kompatibles Ziel (z. B. Hetzner
-   Object Storage, Backblaze B2)?
-7. **Aufbewahrung der Konsolen-Logs:** Sind 14 Tage als Standard in Ordnung?
-8. **Farbe:** Passt `#6d28d9` für Knöpfe und `#b197fc` für Text-Akzente, oder soll es noch dunkler
-   bzw. röter werden (Richtung `#5b21b6` / `#7e22ce`)?
+**Backup-Ziele** legt der Admin im Panel an. Ein Server-Backup geht an das Standard-Ziel oder an ein
+gewähltes Ziel.
+
+| Typ | Umsetzung |
+|---|---|
+| Lokal | `/var/lib/gsp/backups/<uuid>.tar.gz` auf der Node |
+| S3-kompatibel | Hetzner, Backblaze B2, MinIO, AWS; Multipart-Upload direkt aus dem Daemon |
+| OneDrive, Google Drive, Dropbox, SFTP | über die **rclone-Bibliothek**, die in den Go-Daemon eingebaut ist. Keine Zusatzsoftware auf dem Host. |
+
+- **Verbindung zu OneDrive:** Im Panel auf „Mit Microsoft verbinden“ klicken; das Panel führt den
+  OAuth-Login durch und speichert das Token verschlüsselt. Dafür braucht es einmalig eine kostenlose
+  App-Registrierung in Microsoft Entra (Client-ID und Secret). Eine Schritt-für-Schritt-Anleitung
+  kommt in `docs/`.
+- **Ablauf eines Backups:** Der Daemon packt den Server-Ordner als tar.gz und streamt ihn direkt zum
+  Ziel, ohne Zwischenkopie bei Cloud-Zielen. Danach meldet er Prüfsumme und Größe ans Panel.
+- **Wiederherstellen** läuft in umgekehrter Richtung. Es gibt eine Aufbewahrungsregel pro Ziel und
+  pro Server und die Grenze `featureLimits.backups`.
+
+**Mail:**
+- Das Panel funktioniert **auch ganz ohne SMTP**:
+  - Die E-Mail-Verifizierung ist dann aus.
+  - Passwort-Resets setzt ein Admin im Panel (Einmal-Link zum Kopieren).
+  - Discord-Login geht immer.
+- Sobald SMTP-Daten eingetragen sind (Host, Port, TLS, Benutzer, Absender), werden Mails verschickt.
+  Mit „Test-Mail senden“ lässt sich die Verbindung prüfen.
+- **Empfehlung:** keinen eigenen Mailserver betreiben. Mails von Heim- oder Server-IPs landen oft im
+  Spam; man braucht PTR-, SPF-, DKIM- und DMARC-Einträge, und viele Anbieter sperren Port 25.
+  Einfacher ist das SMTP-Postfach des Domain-Anbieters oder ein kostenloser Versanddienst (z. B.
+  Brevo, 300 Mails pro Tag). Beides wird im Panel nur eingetragen.
+
+## 15. Pelican-Import
+
+Ziel: Die vier bestehenden Server ziehen auf denselben Host um, ohne Dateien zu verlieren und mit
+denselben Spiel-Ports.
+
+1. **Lesen:**
+   - Admin → Import → Pelican-URL und Application-API-Key eingeben.
+   - Das Panel liest über die Pelican-API Nutzer, Nodes, Allocations, Eggs (inkl. Variablen) und
+     Server mit Limits, Startparametern und Sub-Usern.
+2. **Vorschau:**
+   - Eine Tabelle zeigt, was übernommen wird.
+   - Eggs werden mit den mitgelieferten zusammengeführt oder 1:1 übernommen.
+   - Nutzer werden per E-Mail zugeordnet. Pelican-Passwörter (bcrypt) werden übernommen und beim
+     ersten Login auf argon2id umgestellt.
+3. **Übernehmen:** Das Panel legt alle Datensätze an; die Server haben den Status `importing`.
+4. **Dateien:**
+   - Für jeden Server stoppt der Daemon den Pelican-Container (nach Bestätigung im Panel).
+   - Er **verschiebt** das Volume `/var/lib/pelican/volumes/<uuid>` nach `/var/lib/gsp/volumes/<uuid>`.
+     Auf derselben Platte ist das sofort erledigt, ohne Kopie.
+   - Danach setzt er die Besitzrechte neu.
+   - Server-UUIDs bleiben gleich.
+5. **Umschalten:** Der Server startet im neuen Panel auf denselben Ports. Ein Rückweg bleibt möglich,
+   solange Pelican installiert ist („Zurück zu Pelican“ verschiebt das Volume zurück).
+6. **Abschalten:** Wenn alle vier laufen, werden Wings und das Pelican-Panel deinstalliert. Erst
+   dann bekommt der Daemon Port 2022 für SFTP; vorher nutzt er übergangsweise 2023.
+
+**Port-Konflikte auf dem gemeinsamen Host:**
+- Wings nutzt 8080 und 2022, unser Daemon 8443 und 2023 (später 2022).
+- Wenn das Pelican-Panel per nginx auf 80/443 läuft, übernimmt Caddy beide Domains. Pelican bleibt
+  dann bis zum Ende des Umzugs hinter Caddy erreichbar.
+
+## 16. Offene Fragen
+
+1. **Adressen:** Unter welcher Adresse öffnest du Pelican heute im Browser? Was steht in Pelican
+   unter *Admin → Nodes → (deine Node) → FQDN*?
+2. **Domain:** Hast du eine eigene Domain, bei der du DNS-Einträge (Subdomains) anlegen kannst? Bei
+   welchem Anbieter?
