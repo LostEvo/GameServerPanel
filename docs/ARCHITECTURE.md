@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-06 · Status: **freigegeben**, Umsetzung läuft (Schritt 0 abgeschlossen)
+Stand: 2026-12-06 · Status: **freigegeben**, Umsetzung läuft (Schritte 0–2 abgeschlossen)
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -468,3 +468,51 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
   `@gsp/shared/server`, damit Pakete ohne Login-Funktion kein natives Modul laden.
 - **Einstellungen** werden mit Zod geprüft. Ungültige oder fehlende Felder fallen auf Standardwerte
   zurück; ohne Datenbank laufen Layout, Fehlerseiten und Systemstatus mit Standardwerten weiter.
+
+## 18. Festlegungen aus Schritt 2 (Nodes und Telemetrie)
+
+- **Daemon-Konfiguration** `/etc/gsp/config.yml` erzeugt das Panel unter **Nodes → Node → Konfiguration**
+  (`apps/panel/src/server/services/node-config.ts`). Alle Zeichenketten stehen in Anführungszeichen,
+  damit YAML-1.1-Parser `off` nicht als Boolean lesen:
+
+  ```yaml
+  uuid: "…"
+  token_id: "…" # 16 Zeichen, im Klartext in der Datenbank
+  token: "…" # 32 Byte, in der Datenbank mit APP_KEY verschlüsselt
+  panel_url: "https://gsp.lostevo.de"
+  api:
+    host: "0.0.0.0"
+    port: 8443
+    upload_limit_mb: 5120
+    tls:
+      mode: "acme" # "acme" bei HTTPS ohne Proxy, sonst "off"
+      domain: "node1.lostevo.de" # nur bei "acme"
+  sftp:
+    port: 2022
+  system:
+    data_directory: "/var/lib/gsp"
+  ```
+
+  „Token zurücksetzen“ erzeugt einen neuen Token; der alte gilt sofort nicht mehr.
+
+- **Telemetrie-Vertrag** (`packages/shared/src/daemon/protocol.ts`, `DAEMON_API_VERSION = 1`, Antworten werden
+  mit Zod geprüft):
+  - `GET /api/system`: Version, API-Version, Betriebssystem, Kernel, Architektur, CPU-Modell und Threads,
+    RAM und Disk gesamt, Laufzeit sowie Docker-Version, -Status und Containerzahlen.
+  - `GET /api/metrics?since=<ISO>`: `{ intervalSeconds: 60, samples: [...] }` mit höchstens 1440 Minutenwerten
+    (24 h Puffer im Daemon). Ein Wert: `ts`, `cpu` (0–100), `memUsed`/`memTotal`, `diskUsed`/`diskTotal`
+    in Byte sowie `netRx`/`netTx` in Byte **pro Intervall**.
+- **Worker:** Queue `telemetry`, Job `poll-nodes` jede Minute. Er holt alle Werte seit dem letzten
+  gespeicherten Zeitstempel, setzt `lastSeenAt` und `daemonVersion` und speichert MINUTE-Zeilen. Der
+  stündliche Job `compact-metrics` (Queue `maintenance`) fasst MINUTE-Zeilen älter als 24 h zu
+  Viertelstunden (QUARTER) zusammen: Mittelwert für CPU, RAM und Disk, Summe für Netzwerk. QUARTER-Zeilen
+  werden nach 7 Tagen gelöscht.
+- **Status:** Eine Node gilt als offline, wenn sie sich 3 Minuten nicht gemeldet hat (`NODE_OFFLINE_AFTER_MS`).
+- **Graphen:** 1 h und 24 h aus Minutenwerten (Raster 1 bzw. 5 min), 7 Tage im 30-min-Raster aus
+  Viertelstunden- und Minutenwerten. Lücken bleiben sichtbar. Netzwerk wird als Byte/s dargestellt.
+  Farben: `--chart-1` für Einzelreihen, `--chart-rx`/`--chart-tx` für Netzwerk, gegen die Kartenfläche
+  auf Kontrast und Farbfehlsichtigkeit geprüft.
+- **Allocations:** Ports 1024–65535, höchstens 1000 pro Eingabe, Bereiche und Listen
+  (`25565-25600, 27015`). Doppelte IP/Port-Kombinationen werden übersprungen; löschen lassen sich nur
+  Allocations ohne Server.
+- **Kapazität:** vergebbar = Größe × (1 + Überbuchung/100). Negative Werte halten eine Reserve frei.

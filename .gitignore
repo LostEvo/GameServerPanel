@@ -12,3 +12,4 @@ packages/db/src/generated/
 !.env.example
 *.log
 .DS_Store
+dump.rdb

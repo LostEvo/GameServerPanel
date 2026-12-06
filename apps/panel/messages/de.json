@@ -38,7 +38,9 @@
       "users": "Nutzer",
       "roles": "Admin-Rollen",
       "invites": "Einladungen",
-      "settings": "Einstellungen"
+      "settings": "Einstellungen",
+      "nodes": "Nodes",
+      "locations": "Standorte"
     }
   },
   "status": {
@@ -105,7 +107,11 @@
     "invalid": "Ungültiger Wert.",
     "username": "3–32 Zeichen: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich; Beginn mit Buchstabe oder Ziffer.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
-    "requiredWhenEnabled": "Pflichtfeld, solange der Versand eingeschaltet ist."
+    "requiredWhenEnabled": "Pflichtfeld, solange der Versand eingeschaltet ist.",
+    "fqdn": "Kein gültiger Hostname (z. B. node1.example.com) und keine gültige IP-Adresse.",
+    "ip": "Keine gültige IPv4- oder IPv6-Adresse.",
+    "short": "Nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+    "portsDistinct": "SFTP- und Daemon-Port müssen sich unterscheiden."
   },
   "auth": {
     "login": {
@@ -695,6 +701,216 @@
         "testSent": "Testmail an {email} verschickt.",
         "testFailed": "Versand fehlgeschlagen: {message}"
       }
+    },
+    "locations": {
+      "title": "Standorte",
+      "description": "Standorte gruppieren Nodes, z. B. nach Rechenzentrum oder Region.",
+      "new": "Standort anlegen",
+      "edit": "Standort bearbeiten",
+      "editNamed": "{name} bearbeiten",
+      "create": "Anlegen",
+      "short": "Kürzel",
+      "shortHint": "Eindeutig, z. B. de-fra oder home.",
+      "descriptionLabel": "Beschreibung",
+      "nodes": "Nodes",
+      "dialogDescription": "Das Kürzel erscheint in Listen und bei der Auswahl einer Node.",
+      "empty": "Noch keine Standorte",
+      "emptyDescription": "Lege einen Standort an, bevor du die erste Node hinzufügst.",
+      "saved": "Standort gespeichert.",
+      "created": "Standort angelegt.",
+      "deleted": "Standort gelöscht.",
+      "delete": "Löschen",
+      "deleteNamed": "{name} löschen?",
+      "deleteDescription": "Der Standort {name} wird endgültig entfernt.",
+      "deleteHasNodes": "Diesem Standort {count, plural, one {ist noch # Node} other {sind noch # Nodes}} zugeordnet. Verschiebe oder lösche sie zuerst.",
+      "errors": {
+        "short_taken": "Dieses Kürzel ist schon vergeben.",
+        "not_found": "Der Standort existiert nicht mehr.",
+        "has_nodes": "Dem Standort sind noch Nodes zugeordnet."
+      }
+    },
+    "nodes": {
+      "title": "Nodes",
+      "description": "Hosts, auf denen der Daemon läuft und Game-Server in Docker startet.",
+      "new": "Node hinzufügen",
+      "newDescription": "Nach dem Anlegen bekommst du die Konfigurationsdatei für den Daemon.",
+      "empty": "Noch keine Nodes",
+      "emptyDescription": "Füge den ersten Host hinzu, auf dem Game-Server laufen sollen.",
+      "emptyNoLocation": "Lege zuerst einen Standort an, dann kannst du Nodes hinzufügen.",
+      "toLocations": "Zu den Standorten",
+      "columns": {
+        "node": "Node",
+        "state": "Status",
+        "usage": "Auslastung",
+        "allocated": "Vergeben",
+        "servers": "Server"
+      },
+      "cpu": "CPU",
+      "ram": "RAM",
+      "disk": "Disk",
+      "noUsage": "Noch keine Messwerte",
+      "saved": "Node gespeichert.",
+      "tokenReset": "Neuer Token erzeugt. Übernimm die neue Konfiguration auf der Node und starte den Daemon neu.",
+      "states": {
+        "online": "Online",
+        "offline": "Offline",
+        "never": "Nie verbunden",
+        "maintenance": "Wartung"
+      },
+      "errors": {
+        "not_found": "Die Node existiert nicht mehr.",
+        "location_not_found": "Der gewählte Standort existiert nicht mehr.",
+        "name_taken": "Dieser Name ist schon vergeben.",
+        "has_servers": "Auf der Node liegen noch Server."
+      },
+      "tabs": {
+        "overview": "Übersicht",
+        "allocations": "Allocations",
+        "configuration": "Konfiguration",
+        "settings": "Einstellungen"
+      },
+      "overview": {
+        "state": "Status",
+        "lastSeen": "Zuletzt gesehen {time}",
+        "neverSeen": "Der Daemon hat sich noch nie gemeldet",
+        "measuredAt": "Gemessen {time}",
+        "of": "von {total}",
+        "capacity": "Vergebene Ressourcen",
+        "capacityHint": "{servers, plural, one {# Server} other {# Server}} · {allocations, plural, one {# Allocation} other {# Allocations}}. Die Grenze enthält die Überbuchung.",
+        "history": "Verlauf",
+        "range": "Zeitraum",
+        "ranges": {
+          "1h": "1 Std.",
+          "24h": "24 Std.",
+          "7d": "7 Tage"
+        },
+        "noData": "Keine Messwerte in diesem Zeitraum",
+        "noDataDescription": "Der Worker fragt den Daemon jede Minute ab. Sobald die Node erreichbar ist, erscheinen hier die Graphen."
+      },
+      "system": {
+        "title": "Daemon",
+        "reachable": "Erreichbar · {ms} ms",
+        "unreachable": "Nicht erreichbar",
+        "recheck": "Neu prüfen",
+        "version": "Version",
+        "os": "Betriebssystem",
+        "kernel": "Kernel",
+        "cpu": "Prozessor",
+        "cpuValue": "{model} · {threads} Threads",
+        "memory": "Arbeitsspeicher",
+        "disk": "Speicherplatz",
+        "dockerValue": "{version} · {running} von {total} Containern laufen",
+        "dockerDown": "Docker läuft nicht",
+        "uptime": "Laufzeit",
+        "errors": {
+          "unreachable": "Keine Verbindung zum Daemon. Läuft er, und ist der Port in der Firewall offen?",
+          "timeout": "Der Daemon hat nicht rechtzeitig geantwortet.",
+          "unauthorized": "Der Daemon hat den Token abgelehnt. Stimmt die Konfiguration auf der Node?",
+          "http": "Der Daemon hat mit HTTP {status} geantwortet.",
+          "invalid_response": "Die Antwort des Daemons war ungültig. Passt die Daemon-Version zum Panel?"
+        }
+      },
+      "config": {
+        "title": "Konfiguration",
+        "description": "Speichere diesen Inhalt auf der Node unter {path} und starte den Daemon danach neu.",
+        "createdTitle": "Node angelegt",
+        "createdDescription": "Installiere den Daemon auf dem Host und übernimm die Konfiguration unten. Danach meldet sich die Node innerhalb einer Minute.",
+        "secretTitle": "Enthält den geheimen Token",
+        "secretDescription": "Wer diese Datei hat, kann den Daemon steuern. Gib sie nicht weiter und setze den Token zurück, falls sie in falsche Hände gerät.",
+        "resetTitle": "Token zurücksetzen",
+        "resetDescription": "Erzeugt einen neuen Token. Der alte gilt sofort nicht mehr, bis die Node die neue Konfiguration hat.",
+        "resetConfirm": "Der Daemon verliert die Verbindung zum Panel, bis du die neue Konfiguration auf der Node eingespielt hast.",
+        "reset": "Token zurücksetzen"
+      },
+      "deleteTitle": "Node löschen",
+      "deleteDescription": "Entfernt die Node mit allen Allocations und Messwerten aus dem Panel. Auf dem Host selbst ändert sich nichts.",
+      "deleteHasServers": "Auf dieser Node {count, plural, one {liegt noch # Server} other {liegen noch # Server}}. Verschiebe oder lösche sie zuerst.",
+      "deleteNamed": "{name} löschen?",
+      "deleteConfirm": "Die Node, ihre Allocations und Messwerte werden endgültig entfernt.",
+      "delete": "Node löschen",
+      "form": {
+        "general": "Allgemein",
+        "generalDescription": "Name und Standort, unter denen die Node im Panel erscheint.",
+        "name": "Name",
+        "location": "Standort",
+        "description": "Beschreibung",
+        "public": "Öffentlich",
+        "publicHint": "Nutzer dürfen auf dieser Node selbst Server erstellen.",
+        "maintenance": "Wartungsmodus",
+        "maintenanceHint": "Nutzer sehen einen Hinweis und können ihre Server nicht steuern.",
+        "connection": "Verbindung",
+        "connectionDescription": "So erreichen Panel und Browser den Daemon.",
+        "fqdn": "Hostname",
+        "fqdnHint": "Domain, z. B. node1.lostevo.de. Eine IP-Adresse geht nur ohne HTTPS.",
+        "scheme": "Protokoll",
+        "schemeHint": "HTTPS ist Pflicht, wenn das Panel selbst über HTTPS läuft.",
+        "daemonPort": "Daemon-Port",
+        "sftpPort": "SFTP-Port",
+        "behindProxy": "Hinter einem Reverse-Proxy",
+        "behindProxyHint": "Der Proxy übernimmt TLS; der Daemon lauscht dann ohne eigenes Zertifikat.",
+        "resources": "Ressourcen",
+        "resourcesDescription": "Wie viel Arbeitsspeicher und Speicherplatz an Server vergeben werden darf.",
+        "memory": "Arbeitsspeicher (MiB)",
+        "disk": "Speicherplatz (MiB)",
+        "mibHint": "1 GiB = 1024 MiB.",
+        "memoryOverallocate": "RAM-Überbuchung (%)",
+        "diskOverallocate": "Disk-Überbuchung (%)",
+        "overallocateHint": "Erlaubt mehr zu vergeben, als vorhanden ist (20 = 120 %). Negative Werte halten eine Reserve frei.",
+        "uploadSize": "Upload-Limit (MiB)",
+        "uploadSizeHint": "Größte Datei, die über den Dateimanager hochgeladen werden darf.",
+        "create": "Node anlegen"
+      }
+    },
+    "allocations": {
+      "title": "Allocations",
+      "addTitle": "Allocations hinzufügen",
+      "addDescription": "IP-Adresse und Ports, die Servern auf dieser Node zugewiesen werden können.",
+      "ip": "IP-Adresse",
+      "ipHint": "0.0.0.0 lauscht auf allen Adressen des Hosts.",
+      "ports": "Ports",
+      "portsHint": "Einzelne Ports und Bereiche mit Komma, z. B. 27015, 25565-25600.",
+      "alias": "Alias",
+      "aliasHint": "Wird Nutzern statt der IP angezeigt, z. B. play.lostevo.de.",
+      "notes": "Notizen",
+      "add": "Hinzufügen",
+      "search": "IP, Port oder Alias suchen",
+      "filters": {
+        "all": "Alle",
+        "free": "Frei",
+        "assigned": "Vergeben"
+      },
+      "columns": {
+        "address": "Adresse",
+        "alias": "Alias",
+        "server": "Server",
+        "notes": "Notizen"
+      },
+      "free": "Frei",
+      "select": "{address} auswählen",
+      "selectAll": "Alle freien auf dieser Seite auswählen",
+      "selected": "{count, plural, =0 {Nichts ausgewählt} one {# ausgewählt} other {# ausgewählt}}",
+      "deleteSelected": "Auswahl löschen",
+      "deleteTitle": "{count, plural, one {# Allocation} other {# Allocations}} löschen?",
+      "deleteDescription": "Nur Allocations ohne Server werden gelöscht.",
+      "delete": "Löschen",
+      "edit": "Allocation bearbeiten",
+      "editNamed": "{address} bearbeiten",
+      "empty": "Noch keine Allocations",
+      "emptyDescription": "Füge oben Ports hinzu, damit Server auf dieser Node erreichbar sind.",
+      "emptySearch": "Keine passenden Allocations",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "pageStatus": "Seite {page} von {count} · {total} gesamt",
+      "created": "{created, plural, one {# Allocation} other {# Allocations}} angelegt{skipped, plural, =0 {} other {, # schon vorhanden}}.",
+      "deleted": "{deleted, plural, one {# Allocation} other {# Allocations}} gelöscht{skipped, plural, =0 {} other {, # übersprungen (vergeben)}}.",
+      "updated": "Allocation gespeichert.",
+      "errors": {
+        "format": "Ungültige Eingabe bei „{detail}“. Erlaubt sind Ports und Bereiche wie 25565-25600.",
+        "range": "„{detail}“ liegt außerhalb von 1024–65535.",
+        "too_many": "Höchstens 1000 Ports auf einmal.",
+        "not_found": "Die Node oder Allocation existiert nicht mehr.",
+        "none_selected": "Keine Allocation ausgewählt."
+      }
     }
   },
   "mail": {
@@ -734,5 +950,17 @@
       "hint": "Du musst nichts weiter tun.",
       "action": "Panel öffnen"
     }
+  },
+  "charts": {
+    "cpu": "CPU",
+    "memory": "Arbeitsspeicher",
+    "disk": "Speicherplatz",
+    "network": "Netzwerk",
+    "received": "Empfangen",
+    "sent": "Gesendet",
+    "time": "Zeit",
+    "showTable": "Als Tabelle anzeigen",
+    "showChart": "Als Graph anzeigen",
+    "chartLabel": "Verlauf: {title}"
   }
 }

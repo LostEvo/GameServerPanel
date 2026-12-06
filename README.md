@@ -11,7 +11,7 @@ Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · De
 | Pfad              | Inhalt                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------ |
 | `apps/panel`      | Next.js 16 (App Router), Tailwind CSS 4, Radix/shadcn-Komponenten, next-intl (DE/EN) |
-| `apps/worker`     | BullMQ-Worker für Hintergrundjobs (Aufräumen; später Telemetrie, Zeitpläne, Mails)   |
+| `apps/worker`     | BullMQ-Worker: Aufräumen, Node-Telemetrie (minütlich), Verdichtung der Messwerte     |
 | `packages/db`     | Prisma 7 (MariaDB), Schema, Migrationen, Seed                                        |
 | `packages/shared` | Rechte, Einstellungen, Validierung, Formatierung; serverseitig Krypto und Passwörter |
 | `packages/config` | Gemeinsame TypeScript- und ESLint-Konfiguration                                      |

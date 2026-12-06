@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { idleState } from "@/lib/action-state";
 import { saveMailSettingsAction, sendTestMailAction } from "./actions";
-import { ToggleRow } from "./toggle-row";
+import { ToggleRow } from "@/components/form/toggle-row";
 import { ActionForm } from "@/components/form/action-form";
 
 type MailDefaults = Omit<SettingsValue<"mail">, "password"> & { hasPassword: boolean };

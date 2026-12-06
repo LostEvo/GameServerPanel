@@ -35,6 +35,16 @@ export const ACTIVITY_EVENTS = [
   "admin:invite.created",
   "admin:invite.revoked",
   "admin:settings.updated",
+  "admin:location.created",
+  "admin:location.updated",
+  "admin:location.deleted",
+  "admin:node.created",
+  "admin:node.updated",
+  "admin:node.deleted",
+  "admin:node.token.reset",
+  "admin:allocations.created",
+  "admin:allocations.deleted",
+  "admin:allocation.updated",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];

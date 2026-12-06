@@ -38,7 +38,9 @@
       "users": "Users",
       "roles": "Admin roles",
       "invites": "Invites",
-      "settings": "Settings"
+      "settings": "Settings",
+      "nodes": "Nodes",
+      "locations": "Locations"
     }
   },
   "status": {
@@ -105,7 +107,11 @@
     "invalid": "Invalid value.",
     "username": "3–32 characters: lowercase letters, digits, dot, hyphen and underscore; must start with a letter or digit.",
     "passwordMismatch": "The passwords don't match.",
-    "requiredWhenEnabled": "Required while mail delivery is turned on."
+    "requiredWhenEnabled": "Required while mail delivery is turned on.",
+    "fqdn": "Not a valid hostname (e.g. node1.example.com) or IP address.",
+    "ip": "Not a valid IPv4 or IPv6 address.",
+    "short": "Letters, digits, dots, hyphens and underscores only.",
+    "portsDistinct": "SFTP and daemon port must differ."
   },
   "auth": {
     "login": {
@@ -695,6 +701,216 @@
         "testSent": "Test mail sent to {email}.",
         "testFailed": "Sending failed: {message}"
       }
+    },
+    "locations": {
+      "title": "Locations",
+      "description": "Locations group nodes, e.g. by data centre or region.",
+      "new": "Add location",
+      "edit": "Edit location",
+      "editNamed": "Edit {name}",
+      "create": "Create",
+      "short": "Short code",
+      "shortHint": "Unique, e.g. de-fra or home.",
+      "descriptionLabel": "Description",
+      "nodes": "Nodes",
+      "dialogDescription": "The short code appears in lists and when picking a node.",
+      "empty": "No locations yet",
+      "emptyDescription": "Add a location before you add your first node.",
+      "saved": "Location saved.",
+      "created": "Location created.",
+      "deleted": "Location deleted.",
+      "delete": "Delete",
+      "deleteNamed": "Delete {name}?",
+      "deleteDescription": "The location {name} will be removed permanently.",
+      "deleteHasNodes": "{count, plural, one {# node is} other {# nodes are}} still assigned to this location. Move or delete them first.",
+      "errors": {
+        "short_taken": "This short code is already taken.",
+        "not_found": "The location no longer exists.",
+        "has_nodes": "Nodes are still assigned to this location."
+      }
+    },
+    "nodes": {
+      "title": "Nodes",
+      "description": "Hosts that run the daemon and start game servers in Docker.",
+      "new": "Add node",
+      "newDescription": "After creating the node you get the configuration file for its daemon.",
+      "empty": "No nodes yet",
+      "emptyDescription": "Add the first host that should run game servers.",
+      "emptyNoLocation": "Add a location first, then you can add nodes.",
+      "toLocations": "Go to locations",
+      "columns": {
+        "node": "Node",
+        "state": "Status",
+        "usage": "Usage",
+        "allocated": "Allocated",
+        "servers": "Servers"
+      },
+      "cpu": "CPU",
+      "ram": "RAM",
+      "disk": "Disk",
+      "noUsage": "No readings yet",
+      "saved": "Node saved.",
+      "tokenReset": "New token created. Copy the new configuration to the node and restart the daemon.",
+      "states": {
+        "online": "Online",
+        "offline": "Offline",
+        "never": "Never connected",
+        "maintenance": "Maintenance"
+      },
+      "errors": {
+        "not_found": "The node no longer exists.",
+        "location_not_found": "The selected location no longer exists.",
+        "name_taken": "This name is already taken.",
+        "has_servers": "Servers still exist on this node."
+      },
+      "tabs": {
+        "overview": "Overview",
+        "allocations": "Allocations",
+        "configuration": "Configuration",
+        "settings": "Settings"
+      },
+      "overview": {
+        "state": "Status",
+        "lastSeen": "Last seen {time}",
+        "neverSeen": "The daemon has never reported in",
+        "measuredAt": "Measured {time}",
+        "of": "of {total}",
+        "capacity": "Allocated resources",
+        "capacityHint": "{servers, plural, one {# server} other {# servers}} · {allocations, plural, one {# allocation} other {# allocations}}. The limit includes overallocation.",
+        "history": "History",
+        "range": "Time range",
+        "ranges": {
+          "1h": "1 hr",
+          "24h": "24 hrs",
+          "7d": "7 days"
+        },
+        "noData": "No readings in this time range",
+        "noDataDescription": "The worker polls the daemon every minute. Charts appear here once the node is reachable."
+      },
+      "system": {
+        "title": "Daemon",
+        "reachable": "Reachable · {ms} ms",
+        "unreachable": "Unreachable",
+        "recheck": "Check again",
+        "version": "Version",
+        "os": "Operating system",
+        "kernel": "Kernel",
+        "cpu": "Processor",
+        "cpuValue": "{model} · {threads} threads",
+        "memory": "Memory",
+        "disk": "Disk",
+        "dockerValue": "{version} · {running} of {total} containers running",
+        "dockerDown": "Docker is not running",
+        "uptime": "Uptime",
+        "errors": {
+          "unreachable": "Can't connect to the daemon. Is it running, and is the port open in the firewall?",
+          "timeout": "The daemon didn't respond in time.",
+          "unauthorized": "The daemon rejected the token. Is the configuration on the node up to date?",
+          "http": "The daemon responded with HTTP {status}.",
+          "invalid_response": "The daemon's response was invalid. Does the daemon version match the panel?"
+        }
+      },
+      "config": {
+        "title": "Configuration",
+        "description": "Save this content on the node as {path}, then restart the daemon.",
+        "createdTitle": "Node created",
+        "createdDescription": "Install the daemon on the host and copy the configuration below. The node then reports in within a minute.",
+        "secretTitle": "Contains the secret token",
+        "secretDescription": "Anyone with this file can control the daemon. Keep it private, and reset the token if it leaks.",
+        "resetTitle": "Reset token",
+        "resetDescription": "Creates a new token. The old one stops working at once, until the node has the new configuration.",
+        "resetConfirm": "The daemon loses its connection to the panel until you install the new configuration on the node.",
+        "reset": "Reset token"
+      },
+      "deleteTitle": "Delete node",
+      "deleteDescription": "Removes the node with all its allocations and readings from the panel. Nothing changes on the host itself.",
+      "deleteHasServers": "{count, plural, one {# server is} other {# servers are}} still on this node. Move or delete them first.",
+      "deleteNamed": "Delete {name}?",
+      "deleteConfirm": "The node, its allocations and its readings will be removed permanently.",
+      "delete": "Delete node",
+      "form": {
+        "general": "General",
+        "generalDescription": "The name and location the node is listed under in the panel.",
+        "name": "Name",
+        "location": "Location",
+        "description": "Description",
+        "public": "Public",
+        "publicHint": "Users may create their own servers on this node.",
+        "maintenance": "Maintenance mode",
+        "maintenanceHint": "Users see a notice and can't control their servers.",
+        "connection": "Connection",
+        "connectionDescription": "How the panel and browsers reach the daemon.",
+        "fqdn": "Hostname",
+        "fqdnHint": "A domain such as node1.lostevo.de. An IP address only works without HTTPS.",
+        "scheme": "Protocol",
+        "schemeHint": "HTTPS is required when the panel itself runs on HTTPS.",
+        "daemonPort": "Daemon port",
+        "sftpPort": "SFTP port",
+        "behindProxy": "Behind a reverse proxy",
+        "behindProxyHint": "The proxy handles TLS, so the daemon listens without its own certificate.",
+        "resources": "Resources",
+        "resourcesDescription": "How much memory and disk space may be allocated to servers.",
+        "memory": "Memory (MiB)",
+        "disk": "Disk (MiB)",
+        "mibHint": "1 GiB = 1024 MiB.",
+        "memoryOverallocate": "Memory overallocation (%)",
+        "diskOverallocate": "Disk overallocation (%)",
+        "overallocateHint": "Allows allocating more than is available (20 = 120%). Negative values keep a reserve free.",
+        "uploadSize": "Upload limit (MiB)",
+        "uploadSizeHint": "Largest file that can be uploaded through the file manager.",
+        "create": "Create node"
+      }
+    },
+    "allocations": {
+      "title": "Allocations",
+      "addTitle": "Add allocations",
+      "addDescription": "IP address and ports that can be assigned to servers on this node.",
+      "ip": "IP address",
+      "ipHint": "0.0.0.0 listens on all of the host's addresses.",
+      "ports": "Ports",
+      "portsHint": "Single ports and ranges, separated by commas, e.g. 27015, 25565-25600.",
+      "alias": "Alias",
+      "aliasHint": "Shown to users instead of the IP, e.g. play.lostevo.de.",
+      "notes": "Notes",
+      "add": "Add",
+      "search": "Search IP, port or alias",
+      "filters": {
+        "all": "All",
+        "free": "Free",
+        "assigned": "Assigned"
+      },
+      "columns": {
+        "address": "Address",
+        "alias": "Alias",
+        "server": "Server",
+        "notes": "Notes"
+      },
+      "free": "Free",
+      "select": "Select {address}",
+      "selectAll": "Select all free on this page",
+      "selected": "{count, plural, =0 {Nothing selected} one {# selected} other {# selected}}",
+      "deleteSelected": "Delete selected",
+      "deleteTitle": "Delete {count, plural, one {# allocation} other {# allocations}}?",
+      "deleteDescription": "Only allocations without a server are deleted.",
+      "delete": "Delete",
+      "edit": "Edit allocation",
+      "editNamed": "Edit {address}",
+      "empty": "No allocations yet",
+      "emptyDescription": "Add ports above so servers on this node can be reached.",
+      "emptySearch": "No matching allocations",
+      "previous": "Previous",
+      "next": "Next",
+      "pageStatus": "Page {page} of {count} · {total} total",
+      "created": "{created, plural, one {# allocation} other {# allocations}} created{skipped, plural, =0 {} other {, # already existed}}.",
+      "deleted": "{deleted, plural, one {# allocation} other {# allocations}} deleted{skipped, plural, =0 {} other {, # skipped (assigned)}}.",
+      "updated": "Allocation saved.",
+      "errors": {
+        "format": "Invalid input at “{detail}”. Use ports and ranges such as 25565-25600.",
+        "range": "“{detail}” is outside 1024–65535.",
+        "too_many": "At most 1000 ports at once.",
+        "not_found": "The node or allocation no longer exists.",
+        "none_selected": "No allocation selected."
+      }
     }
   },
   "mail": {
@@ -734,5 +950,17 @@
       "hint": "No further action needed.",
       "action": "Open panel"
     }
+  },
+  "charts": {
+    "cpu": "CPU",
+    "memory": "Memory",
+    "disk": "Disk",
+    "network": "Network",
+    "received": "Received",
+    "sent": "Sent",
+    "time": "Time",
+    "showTable": "Show as table",
+    "showChart": "Show as chart",
+    "chartLabel": "History: {title}"
   }
 }

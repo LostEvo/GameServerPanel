@@ -12,7 +12,7 @@ import { Notice } from "@/components/ui/notice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { idleState } from "@/lib/action-state";
 import { saveAuthSettingsAction } from "./actions";
-import { ToggleRow } from "./toggle-row";
+import { ToggleRow } from "@/components/form/toggle-row";
 import { ActionForm } from "@/components/form/action-form";
 
 export function AuthSettingsForm({

@@ -3,6 +3,8 @@ import type { LucideIcon } from "lucide-react";
 import {
   ActivityIcon,
   MailPlusIcon,
+  MapPinIcon,
+  ServerIcon,
   SettingsIcon,
   ShieldCheckIcon,
   UserRoundIcon,
@@ -10,7 +12,8 @@ import {
 } from "lucide-react";
 import type { AdminPermission } from "@gsp/shared";
 
-export type NavLabelKey = "account" | "status" | "users" | "roles" | "invites" | "settings";
+export type NavLabelKey =
+  "account" | "status" | "nodes" | "locations" | "users" | "roles" | "invites" | "settings";
 
 export interface NavItem {
   id: string;
@@ -48,6 +51,22 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ActivityIcon,
         match: "prefix",
         permission: "overview.read",
+      },
+      {
+        id: "admin.nodes",
+        href: "/admin/nodes",
+        labelKey: "nodes",
+        icon: ServerIcon,
+        match: "prefix",
+        permission: "nodes.read",
+      },
+      {
+        id: "admin.locations",
+        href: "/admin/locations",
+        labelKey: "locations",
+        icon: MapPinIcon,
+        match: "prefix",
+        permission: "locations.manage",
       },
       {
         id: "admin.users",

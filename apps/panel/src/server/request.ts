@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { isIP } from "node:net";
 import { env } from "./env";
@@ -30,3 +31,9 @@ export async function getRequestMeta(): Promise<RequestMeta> {
   const userAgent = headerStore.get("user-agent");
   return { ip, userAgent: userAgent ? userAgent.slice(0, 512) : null };
 }
+
+/**
+ * Zeitpunkt der aktuellen Anfrage in Millisekunden. Pro Request gecacht, damit Layout und Seite
+ * denselben Bezugspunkt verwenden (z. B. für „online/offline“ und relative Zeitangaben).
+ */
+export const requestTime = cache((): number => Date.now());
