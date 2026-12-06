@@ -15,15 +15,30 @@
     "no": "No",
     "unknown": "Unknown",
     "backToStart": "Back to start",
-    "retry": "Try again"
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "copy": "Copy",
+    "copied": "Copied",
+    "actions": "Actions",
+    "userMenu": "User menu",
+    "account": "Account",
+    "security": "Security",
+    "logout": "Sign out"
   },
   "nav": {
     "label": "Main navigation",
     "sections": {
-      "admin": "Administration"
+      "admin": "Administration",
+      "account": "Personal"
     },
     "items": {
-      "status": "System status"
+      "status": "System status",
+      "account": "My account",
+      "users": "Users",
+      "roles": "Admin roles",
+      "invites": "Invites",
+      "settings": "Settings"
     }
   },
   "status": {
@@ -74,6 +89,650 @@
     "notFoundDescription": "This address does not exist or no longer exists.",
     "genericTitle": "Something went wrong",
     "genericDescription": "The error has been logged. Try again or reload the page.",
-    "reference": "Reference: {digest}"
+    "reference": "Reference: {digest}",
+    "forbiddenTitle": "Access denied",
+    "forbiddenDescription": "You don't have permission to view this page. Ask an administrator if you need access."
+  },
+  "validation": {
+    "required": "Required.",
+    "tooShort": "At least {min} characters.",
+    "tooSmall": "At least {min}.",
+    "tooLong": "At most {max} characters.",
+    "tooBig": "At most {max}.",
+    "email": "Not a valid email address.",
+    "url": "Not a valid address (https://…).",
+    "format": "Invalid format.",
+    "invalid": "Invalid value.",
+    "username": "3–32 characters: lowercase letters, digits, dot, hyphen and underscore; must start with a letter or digit.",
+    "passwordMismatch": "The passwords don't match.",
+    "requiredWhenEnabled": "Required while mail delivery is turned on."
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "description": "Sign in to your account.",
+      "identifier": "Email or username",
+      "password": "Password",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "noAccount": "No account yet?",
+      "register": "Register",
+      "or": "or",
+      "discord": "Sign in with Discord",
+      "resetDone": "Password changed. You can sign in now.",
+      "errors": {
+        "invalid": "Email/username or password is wrong.",
+        "suspended": "This account is suspended.",
+        "rateLimited": "Too many attempts. Please wait {minutes, plural, one {a minute} other {# minutes}}."
+      },
+      "oauthErrors": {
+        "discord_disabled": "Sign-in with Discord is turned off.",
+        "discord_email_unverified": "Your email address isn't verified on Discord. Verify it there and try again.",
+        "discord_email_taken": "An account with this email address already exists. Sign in with it and link Discord under Account → Security.",
+        "discord_in_use": "This Discord account is already linked to another user.",
+        "discord_already_linked": "Your account is already linked to a Discord account.",
+        "registration_closed": "Registration is closed.",
+        "registration_invite_required": "You need a valid invite to register.",
+        "suspended": "This account is suspended.",
+        "OAuthAccountNotLinked": "This Discord account isn't linked to any panel account.",
+        "AccessDenied": "Discord sign-in was cancelled or denied.",
+        "Configuration": "Discord isn't set up correctly on the server.",
+        "generic": "Discord sign-in failed."
+      }
+    },
+    "twoFactor": {
+      "title": "Two-factor check",
+      "description": "Enter the code from your authenticator app.",
+      "codeLabel": "6-digit code",
+      "codeHint": "The code changes every 30 seconds.",
+      "recoveryLabel": "Recovery code",
+      "recoveryHint": "Each recovery code works only once.",
+      "submit": "Verify",
+      "useApp": "Use a code from the app",
+      "useRecovery": "Use a recovery code",
+      "cancel": "Cancel and sign out",
+      "errors": {
+        "required": "Please enter a code.",
+        "invalid": "The code is invalid or expired.",
+        "rateLimited": "Too many attempts. Please wait a few minutes."
+      }
+    },
+    "register": {
+      "title": "Create account",
+      "description": "Create your account for the panel.",
+      "username": "Username",
+      "usernameHint": "Lowercase letters, digits, dot, hyphen and underscore.",
+      "email": "Email address",
+      "password": "Password",
+      "passwordHint": "At least {min} characters.",
+      "passwordConfirm": "Repeat password",
+      "submit": "Create account",
+      "haveAccount": "Already registered?",
+      "login": "Sign in",
+      "or": "or",
+      "discord": "Register with Discord",
+      "firstUser": "You're the first user. This account becomes root administrator.",
+      "errors": {
+        "emailTaken": "This email address is already registered.",
+        "usernameTaken": "This username is taken.",
+        "rateLimited": "Too many registrations from this address. Please try again later.",
+        "closed": "Registration is closed.",
+        "invite_required": "Registration is invite-only.",
+        "invite_invalid": "The invite is invalid, expired or already used.",
+        "invite_email_mismatch": "This invite is for a different email address."
+      }
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "description": "We'll send you a link to reset it.",
+      "email": "Email address",
+      "submit": "Send link",
+      "back": "Back to sign in",
+      "sent": "If an account with this address exists, a link is on its way.",
+      "noMailTitle": "Mail delivery isn't set up",
+      "noMailBody": "An administrator can create a one-time link for you under Users → your account to set a new password.",
+      "errors": {
+        "rateLimited": "Too many requests. Please wait a few minutes.",
+        "mailDisabled": "Mail delivery isn't set up. Please contact an administrator."
+      }
+    },
+    "reset": {
+      "title": "Set a new password",
+      "description": "Choose a new password for your account.",
+      "password": "New password",
+      "passwordHint": "At least {min} characters.",
+      "passwordConfirm": "Repeat password",
+      "submit": "Save password",
+      "back": "Back to sign in",
+      "errors": {
+        "invalid": "This link is invalid or expired."
+      }
+    },
+    "verify": {
+      "title": "Verify your email",
+      "description": "We sent a verification link to {email}. Open it to continue.",
+      "resend": "Resend link",
+      "resent": "A new link is on its way.",
+      "logout": "Sign out",
+      "confirmTitle": "Confirm email address",
+      "confirmDescription": "Confirm the address with one click.",
+      "confirm": "Confirm",
+      "continue": "Continue to the panel",
+      "verified": "Your email address is verified.",
+      "changed": "Your new email address is saved.",
+      "errors": {
+        "sendFailed": "The email couldn't be sent. Please try again later.",
+        "taken": "This email address is now used by another account.",
+        "invalid": "This link is invalid or expired."
+      }
+    }
+  },
+  "account": {
+    "title": "My account",
+    "description": "Profile, sign-in and active sessions.",
+    "tabs": {
+      "profile": "Profile",
+      "security": "Security",
+      "sessions": "Sessions"
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "How you appear in the panel.",
+      "displayName": "Display name",
+      "displayNameHint": "Optional; otherwise your username is shown.",
+      "username": "Username",
+      "usernameHint": "Used for sign-in and SFTP.",
+      "saved": "Profile saved.",
+      "errors": {
+        "usernameTaken": "This username is taken."
+      }
+    },
+    "email": {
+      "title": "Email address",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "descriptionMail": "After a change you'll get a confirmation link at the new address.",
+      "descriptionNoMail": "Without mail delivery the new address takes effect immediately.",
+      "email": "Email address",
+      "password": "Current password",
+      "passwordHint": "To confirm the change.",
+      "submit": "Change address",
+      "changed": "Email address changed.",
+      "confirmationSent": "Confirmation link sent to {email}. The change applies once you click it.",
+      "unchanged": "The address is unchanged.",
+      "errors": {
+        "wrongPassword": "The password is wrong.",
+        "taken": "Another account already uses this address."
+      }
+    },
+    "password": {
+      "titleChange": "Change password",
+      "titleSet": "Set a password",
+      "descriptionChange": "All other sessions are signed out after the change.",
+      "descriptionSet": "You currently sign in only via Discord. A password lets you sign in without it.",
+      "current": "Current password",
+      "new": "New password",
+      "newHint": "At least {min} characters.",
+      "confirm": "Repeat new password",
+      "submitChange": "Change password",
+      "submitSet": "Set password",
+      "changed": "Password saved. Other sessions were signed out.",
+      "errors": {
+        "wrongPassword": "The current password is wrong."
+      }
+    },
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "description": "Adds codes from an authenticator app as a second layer of protection.",
+      "statusOn": "On",
+      "statusOff": "Off",
+      "enabledSince": "On since {date}.",
+      "recoveryRemaining": "{count, plural, =0 {No recovery codes left} one {# recovery code left} other {# recovery codes left}}",
+      "recoveryLow": "Only a few recovery codes left. Generate new ones before you need them.",
+      "setup": "Set up 2FA",
+      "qrLabel": "QR code for the authenticator app",
+      "setupDescription": "Scan the QR code with an authenticator app (e.g. Aegis, 2FAS, Google Authenticator) or enter the key manually. Then confirm with the code it shows.",
+      "secretLabel": "Key for manual entry",
+      "codeLabel": "Code from the app",
+      "confirm": "Turn on",
+      "enabled": "Two-factor authentication is on.",
+      "recoveryDescription": "Store these recovery codes somewhere safe. Each works once if you lose access to the app. They are shown only now.",
+      "recoveryDone": "I saved the codes",
+      "download": "Save as file",
+      "regenerate": "New recovery codes",
+      "regenerateDescription": "Your current codes stop working. Confirm with a code from the app.",
+      "regenerated": "New recovery codes generated.",
+      "disable": "Turn off 2FA",
+      "disableDescription": "Your account will then be protected by the password only. Confirm with a code from the app.",
+      "disabled": "Two-factor authentication turned off.",
+      "requiredTitle": "Two-factor authentication required",
+      "requiredBody": "2FA is mandatory for administrators. Set it up to use the admin area.",
+      "errors": {
+        "invalid": "The code is invalid.",
+        "expired": "Setup expired. Please start again.",
+        "required": "2FA is mandatory for administrators and can't be turned off."
+      }
+    },
+    "discord": {
+      "title": "Discord",
+      "description": "Sign in with your Discord account.",
+      "connected": "Linked",
+      "linkedAs": "Linked to {name} since {date}.",
+      "unknownName": "Discord account",
+      "notLinked": "No Discord account linked yet.",
+      "link": "Link Discord",
+      "linked": "Discord account linked.",
+      "unavailable": "Sign-in with Discord isn't enabled on this panel.",
+      "unlink": "Unlink",
+      "unlinkTitle": "Unlink Discord",
+      "unlinkDescription": "You'll then sign in with email and password only.",
+      "unlinked": "Discord account unlinked.",
+      "errors": {
+        "noPassword": "Set a password first so you can still sign in afterwards.",
+        "notLinked": "No Discord account is linked."
+      }
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "description": "Devices you're signed in on.",
+      "device": "Device",
+      "ip": "IP address",
+      "lastActive": "Last active",
+      "created": "Signed in",
+      "deviceLabel": "{browser} on {os}",
+      "current": "This session",
+      "pending": "2FA pending",
+      "revoke": "Sign out",
+      "revokeTitle": "End session",
+      "revokeDescription": "The device is signed out immediately.",
+      "revoked": "Session ended.",
+      "revokeOthers": "Sign out all others",
+      "revokeOthersDescription": "All sessions except this one end immediately.",
+      "revokedOthers": "{count, plural, =0 {No other sessions} one {# session ended} other {# sessions ended}}.",
+      "errors": {
+        "current": "Use sign out to end the current session.",
+        "notFound": "The session no longer exists."
+      }
+    }
+  },
+  "admin": {
+    "permissions": {
+      "groups": {
+        "overview": "Overview",
+        "settings": "Settings",
+        "users": "Users",
+        "roles": "Roles",
+        "locations": "Locations",
+        "nodes": "Nodes",
+        "eggs": "Eggs",
+        "servers": "Servers",
+        "database-hosts": "Database hosts",
+        "backup-targets": "Backup targets",
+        "activity": "Activity",
+        "import": "Import",
+        "billing": "Billing"
+      },
+      "items": {
+        "overview": {
+          "read": {
+            "label": "View overview",
+            "description": "System status and panel overview."
+          }
+        },
+        "settings": {
+          "manage": {
+            "label": "Manage settings",
+            "description": "Panel name, sign-in, registration and mail delivery."
+          }
+        },
+        "users": {
+          "read": {
+            "label": "View users",
+            "description": "User list and user details."
+          },
+          "manage": {
+            "label": "Manage users",
+            "description": "Create, edit, suspend, delete and invite users."
+          }
+        },
+        "roles": {
+          "manage": {
+            "label": "Manage admin roles",
+            "description": "Create roles and assign permissions."
+          }
+        },
+        "locations": {
+          "manage": {
+            "label": "Manage locations",
+            "description": "Create, change and delete locations."
+          }
+        },
+        "nodes": {
+          "read": {
+            "label": "View nodes",
+            "description": "Nodes, usage and allocations."
+          },
+          "manage": {
+            "label": "Manage nodes",
+            "description": "Create and change nodes and allocations."
+          }
+        },
+        "eggs": {
+          "read": {
+            "label": "View eggs",
+            "description": "Nests, eggs and variables."
+          },
+          "manage": {
+            "label": "Manage eggs",
+            "description": "Create, import and change eggs."
+          }
+        },
+        "servers": {
+          "read": {
+            "label": "View all servers",
+            "description": "Read access to every server."
+          },
+          "create": {
+            "label": "Create servers",
+            "description": "Create servers for any user."
+          },
+          "manage": {
+            "label": "Manage all servers",
+            "description": "Full access to every server, including deletion."
+          }
+        },
+        "database-hosts": {
+          "manage": {
+            "label": "Manage database hosts",
+            "description": "Hosts for server databases."
+          }
+        },
+        "backup-targets": {
+          "manage": {
+            "label": "Manage backup targets",
+            "description": "Local and cloud targets for backups."
+          }
+        },
+        "activity": {
+          "read": {
+            "label": "View activity log",
+            "description": "All activity log entries."
+          }
+        },
+        "import": {
+          "run": {
+            "label": "Run import",
+            "description": "Import data from Pelican or Pterodactyl."
+          }
+        },
+        "billing": {
+          "manage": {
+            "label": "Manage billing",
+            "description": "Plans, subscriptions and payments."
+          }
+        }
+      }
+    },
+    "users": {
+      "title": "Users",
+      "description": "{count, plural, one {# user} other {# users}} in the panel.",
+      "new": "Create user",
+      "newDescription": "Without a password you get a one-time link the user uses to set their own password.",
+      "search": "Search name or email",
+      "empty": "No users found",
+      "emptySearch": "Try another search term or filter.",
+      "filters": {
+        "all": "All",
+        "admins": "Admins",
+        "two_factor": "With 2FA",
+        "suspended": "Suspended"
+      },
+      "columns": {
+        "user": "User",
+        "access": "Access",
+        "security": "Security",
+        "servers": "Servers",
+        "lastLogin": "Last sign-in"
+      },
+      "rootAdmin": "Root admin",
+      "member": "User",
+      "suspended": "Suspended",
+      "unverified": "Email pending",
+      "never": "Never",
+      "previous": "Previous",
+      "next": "Next",
+      "pageStatus": "Page {page} of {count}",
+      "fields": {
+        "email": "Email address",
+        "username": "Username",
+        "usernameHint": "Lowercase letters, digits, dot, hyphen and underscore.",
+        "displayName": "Display name",
+        "password": "Password",
+        "passwordHint": "Optional, at least {min} characters. Leave empty for a setup link.",
+        "emailVerified": "Email address verified",
+        "suspended": "Account suspended"
+      },
+      "rootAdminHint": "Has every permission, including over other admins.",
+      "rootOnlyHint": "Only root admins can grant admin access.",
+      "role": "Admin role",
+      "roleHint": "Decides which admin areas the user sees.",
+      "roleRootHint": "Root admins don't need a role.",
+      "noRole": "None (regular user)",
+      "create": "Create user",
+      "cancel": "Cancel",
+      "created": "User created.",
+      "setupLink": "Setup link",
+      "setupLinkDescription": "Pass this link to the user. They use it to set their password; it's valid for 7 days.",
+      "linkOnce": "The link is shown only now. You can create a new one at any time.",
+      "openUser": "Open user",
+      "details": "Details",
+      "saved": "Changes saved.",
+      "overview": "Overview",
+      "createdAt": "Created",
+      "password": "Password set",
+      "twoFactorOn": "On",
+      "twoFactorOff": "Off",
+      "linked": "Linked",
+      "notLinked": "Not linked",
+      "subuserOf": "Subuser on",
+      "sessionsTitle": "Active sessions",
+      "noSessions": "No active sessions.",
+      "activityTitle": "Recent activity",
+      "noActivity": "No activity yet.",
+      "actions": "Actions",
+      "actionsHint": "Every action is recorded in the activity log.",
+      "resetLink": "Create password link",
+      "resetLinkCreate": "Create link",
+      "resetLinkDescription": "One-time link to set a new password, valid for 7 days. Works without mail delivery – share it securely.",
+      "resetLinkCreated": "Link created.",
+      "resetTwoFactor": "Reset 2FA",
+      "resetTwoFactorDescription": "Removes the app link and recovery codes and signs the user out everywhere.",
+      "twoFactorReset": "2FA reset.",
+      "revokeSessions": "Sign out everywhere",
+      "revokeSessionsDescription": "Ends all of this user's sessions.",
+      "revokeSessionsSelf": "Ends all your sessions except the current one.",
+      "sessionsRevoked": "Sessions ended.",
+      "delete": "Delete user",
+      "deleteDescription": "The account is deleted permanently. This can't be undone.",
+      "deleteHasServers": "The user still owns servers. Transfer or delete them first.",
+      "errors": {
+        "email_taken": "This email address is already in use.",
+        "username_taken": "This username is taken.",
+        "not_found": "The user no longer exists.",
+        "root_required": "This requires root admin rights.",
+        "self_protection": "You can't do this to your own account.",
+        "last_root_admin": "At least one active root admin must remain.",
+        "has_servers": "The user still owns servers.",
+        "role_not_found": "The role no longer exists."
+      }
+    },
+    "roles": {
+      "title": "Admin roles",
+      "description": "Sets of admin permissions you assign to users. Root admins always have every permission.",
+      "new": "Create role",
+      "empty": "No roles yet",
+      "emptyDescription": "Create a role to give users access to individual admin areas.",
+      "name": "Name",
+      "descriptionLabel": "Description",
+      "permissions": "Permissions",
+      "permissionsHint": "Manage includes the matching read permission. Greyed-out permissions are ones you don't have yourself.",
+      "permissionCount": "Permissions",
+      "userCount": "Users",
+      "create": "Create role",
+      "saved": "Role saved.",
+      "usedBy": "{count, plural, =0 {Not assigned to any user} one {# user has this role} other {# users have this role}}",
+      "ownRole": "This is your own role. Only root admins can change it.",
+      "delete": "Delete role",
+      "deleteDescription": "{count, plural, =0 {The role will be deleted.} one {# user will lose their admin rights.} other {# users will lose their admin rights.}}",
+      "errors": {
+        "name_taken": "A role with this name already exists.",
+        "not_found": "The role no longer exists.",
+        "escalation": "You can only grant permissions you have yourself, and you can't change your own role.",
+        "delete_failed": "The role couldn't be deleted."
+      }
+    },
+    "invites": {
+      "title": "Invites",
+      "description": "One-time links for registration.",
+      "modeNotice": {
+        "closed": "Registration is closed. Invites still work.",
+        "open": "Registration is open; invites are optional."
+      },
+      "createTitle": "New invite",
+      "createDescription": "Optionally tied to an email address.",
+      "email": "Email address",
+      "emailHint": "Leave empty so any address can use the link.",
+      "validity": "Valid for",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "sendMail": "Send the invite by email",
+      "noMail": "Without mail delivery you share the link yourself.",
+      "create": "Create invite",
+      "created": "Invite created.",
+      "createdMailed": "Invite created and sent by email.",
+      "link": "Invite link",
+      "linkOnce": "The link is shown only now.",
+      "listTitle": "Recent invites",
+      "empty": "No invites yet.",
+      "status": "Status",
+      "createdBy": "Created by",
+      "expires": "Valid until",
+      "anyEmail": "Any address",
+      "states": {
+        "open": "Open",
+        "used": "Used",
+        "expired": "Expired"
+      },
+      "revoke": "Revoke",
+      "revokeDescription": "The link stops working.",
+      "revoked": "Invite revoked.",
+      "errors": {
+        "revokeFailed": "The invite was already used or no longer exists."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Core panel settings.",
+      "saved": "Settings saved.",
+      "general": {
+        "title": "General",
+        "description": "Name and appearance.",
+        "panelName": "Panel name",
+        "defaultLocale": "Default language",
+        "defaultLocaleHint": "For visitors without a saved language.",
+        "logoUrl": "Logo URL",
+        "logoUrlHint": "Optional square image via https."
+      },
+      "auth": {
+        "title": "Sign-in and registration",
+        "description": "Who may register and how accounts are protected.",
+        "registrationMode": "Registration",
+        "registrationModeHint": "The first user can always register and becomes root admin.",
+        "modes": {
+          "closed": "Closed",
+          "invite": "Invite only",
+          "open": "Open to everyone"
+        },
+        "requireEmailVerification": "Require email verification",
+        "requireEmailVerificationHint": "New users must verify their address before using the panel.",
+        "requireEmailVerificationNoMail": "Only applies once mail delivery is set up.",
+        "enforceAdminTwoFactor": "Enforce 2FA for admins",
+        "enforceAdminTwoFactorHint": "Admins without 2FA are sent to set it up.",
+        "enforceAdminTwoFactorOwn": "Set up 2FA for your own account first.",
+        "discordLoginEnabled": "Sign-in with Discord",
+        "discordConfigured": "Discord app is configured.",
+        "discordNotConfigured": "Without DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in .env the button stays hidden.",
+        "discordSetupTitle": "Set up Discord",
+        "discordSetupBody": "Create an application in the Discord Developer Portal, add this redirect URL and set client ID and secret in .env (guide: docs/DISCORD.md).",
+        "discordCallback": "Redirect URL",
+        "errors": {
+          "ownTwoFactor": "Set up 2FA for your own account first, or you'd lock yourself out."
+        }
+      },
+      "mail": {
+        "title": "Mail delivery",
+        "description": "SMTP server for verification, password links and invites. The panel also works without it.",
+        "active": "On",
+        "inactive": "Off",
+        "enabled": "Turn on mail delivery",
+        "enabledHint": "Without it you use one-time links created by admins.",
+        "host": "SMTP server",
+        "port": "Port",
+        "security": "Encryption",
+        "securityModes": {
+          "starttls": "STARTTLS (587)",
+          "tls": "TLS (465)",
+          "none": "None"
+        },
+        "username": "Username",
+        "password": "Password",
+        "passwordHint": "Stored encrypted.",
+        "passwordKeep": "Leave empty to keep the stored password.",
+        "clearPassword": "Remove stored password",
+        "fromAddress": "Sender address",
+        "fromName": "Sender name",
+        "test": "Send test mail",
+        "testHint": "Sends a test mail with the saved settings to {email}.",
+        "testSent": "Test mail sent to {email}.",
+        "testFailed": "Sending failed: {message}"
+      }
+    }
+  },
+  "mail": {
+    "footer": "This message was sent automatically by {panel}.",
+    "verifyEmail": {
+      "subject": "{panel}: Verify your email address",
+      "heading": "Verify your email address",
+      "body": "Hi {username}, please verify your email address for {panel}.",
+      "hint": "The link is valid for 24 hours. If you didn't register, ignore this email.",
+      "action": "Verify address"
+    },
+    "passwordReset": {
+      "subject": "{panel}: Reset your password",
+      "heading": "Set a new password",
+      "body": "Hi {username}, a new password was requested for your account on {panel}.",
+      "hint": "The link is valid for 1 hour. If this wasn't you, ignore this email – your password stays unchanged.",
+      "action": "Set password"
+    },
+    "emailChange": {
+      "subject": "{panel}: Confirm your new email address",
+      "heading": "Confirm your new email address",
+      "body": "Hi {username}, please confirm this address as the new email address for your account on {panel}.",
+      "hint": "The link is valid for 24 hours. Your old address stays active until you confirm.",
+      "action": "Confirm address"
+    },
+    "invite": {
+      "subject": "Invitation to {panel}",
+      "heading": "You're invited",
+      "body": "{username} invited you to {panel}.",
+      "hint": "Use the link to create your account. It works once and expires.",
+      "action": "Create account"
+    },
+    "test": {
+      "subject": "{panel}: Test mail",
+      "heading": "Mail delivery works",
+      "body": "Hi {username}, this test mail confirms that {panel} can send mail through the configured SMTP server.",
+      "hint": "No further action needed.",
+      "action": "Open panel"
+    }
   }
 }

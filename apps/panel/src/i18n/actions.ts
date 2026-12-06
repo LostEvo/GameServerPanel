@@ -1,19 +1,20 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { LOCALE_COOKIE, isLocale } from "./locale";
+import { getCurrentSession } from "@/server/auth/session";
+import { db } from "@/server/db";
+import { setLocaleCookie } from "./cookie";
+import { isLocale } from "./locale";
 
+/** Setzt die Sprache im Cookie und, falls angemeldet, dauerhaft im Konto. */
 export async function setLocaleAction(locale: string): Promise<void> {
   if (!isLocale(locale)) {
     return;
   }
-  const cookieStore = await cookies();
-  cookieStore.set(LOCALE_COOKIE, locale, {
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-    sameSite: "lax",
-    httpOnly: false,
-  });
+  await setLocaleCookie(locale);
+  const current = await getCurrentSession();
+  if (current && !current.session.mfaPending) {
+    await db().user.update({ where: { id: current.user.id }, data: { locale } });
+  }
   revalidatePath("/", "layout");
 }

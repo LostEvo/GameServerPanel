@@ -10,7 +10,7 @@ export const usernameSchema = z
   .toLowerCase()
   .min(3)
   .max(32)
-  .regex(/^[a-z0-9][a-z0-9_-]*$/, "Nur Kleinbuchstaben, Ziffern, _ und -; Beginn mit Buchstabe oder Ziffer.");
+  .regex(/^[a-z0-9][a-z0-9_-]*$/, "validation.username");
 
 export const emailSchema = z.string().trim().toLowerCase().max(191).pipe(z.email());
 

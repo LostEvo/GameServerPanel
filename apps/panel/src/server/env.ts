@@ -2,6 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { envSchemas, parseEnv } from "@gsp/shared/server";
 
+/** Leere Werte (z. B. `DISCORD_CLIENT_ID=` aus .env.example) gelten als nicht gesetzt. */
+const optionalSecret = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
 const panelEnvSchema = z.object({
   NODE_ENV: envSchemas.nodeEnv,
   DATABASE_URL: envSchemas.databaseUrl,
@@ -10,6 +17,14 @@ const panelEnvSchema = z.object({
   APP_KEY: envSchemas.appKey,
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET muss mindestens 32 Zeichen lang sein."),
   LOG_LEVEL: envSchemas.logLevel,
+  /** Discord-Login ist nur verfügbar, wenn beide Werte gesetzt sind. */
+  DISCORD_CLIENT_ID: optionalSecret,
+  DISCORD_CLIENT_SECRET: optionalSecret,
+  /** Hinter Caddy/Reverse Proxy: Client-IP aus X-Forwarded-For übernehmen. */
+  TRUST_PROXY: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
 });
 
 export type PanelEnv = z.infer<typeof panelEnvSchema>;
@@ -23,4 +38,14 @@ let cached: PanelEnv | undefined;
 export function env(): PanelEnv {
   cached ??= parseEnv(panelEnvSchema);
   return cached;
+}
+
+export function isDiscordConfigured(): boolean {
+  const config = env();
+  return Boolean(config.DISCORD_CLIENT_ID && config.DISCORD_CLIENT_SECRET);
+}
+
+/** Cookies nur mit Secure-Flag, wenn das Panel über HTTPS erreichbar ist. */
+export function secureCookies(): boolean {
+  return env().APP_URL.startsWith("https://");
 }

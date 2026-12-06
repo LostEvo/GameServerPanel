@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusDot } from "@/components/ui/status-dot";
 import { env } from "@/server/env";
+import { requireAdminPermission } from "@/server/auth/guards";
 import { getHealthReport, type CheckResult } from "@/server/health";
 import { getAllSettings } from "@/server/settings";
 import { RefreshButton } from "./refresh-button";
@@ -21,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function StatusPage() {
+  await requireAdminPermission("overview.read");
   const [t, tc, format, report, settings] = await Promise.all([
     getTranslations("status"),
     getTranslations("common"),

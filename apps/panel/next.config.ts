@@ -25,8 +25,12 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: true,
+  experimental: {
+    // forbidden() / unauthorized() für fehlende Rechte
+    authInterrupts: true,
+  },
   transpilePackages: ["@gsp/shared", "@gsp/db"],
-  serverExternalPackages: ["@node-rs/argon2", "@prisma/adapter-mariadb", "mariadb", "ioredis"],
+  serverExternalPackages: ["@node-rs/argon2", "@prisma/adapter-mariadb", "mariadb", "ioredis", "nodemailer"],
   env: {
     NEXT_PUBLIC_APP_VERSION: pkg.version,
   },

@@ -32,25 +32,27 @@ model User {
   /// verschlüsselt
   totpSecret        String?   @db.Text
   totpEnabledAt     DateTime?
+  /// letzter verwendeter TOTP-Zeitschritt (Schutz vor Wiederverwendung)
+  totpLastUsedStep  Int?
   suspended         Boolean   @default(false)
   lastLoginAt       DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  adminRole       AdminRole?       @relation(fields: [adminRoleId], references: [id], onDelete: SetNull)
-  quota           UserQuota?
-  accounts        Account[]
-  sessions        Session[]
-  tokens          UserToken[]
-  recoveryCodes   RecoveryCode[]
-  apiKeys         ApiKey[]
-  sshKeys         SshKey[]
-  servers         Server[]         @relation("ServerOwner")
-  subuserOf       Subuser[]
-  activities      ActivityLog[]    @relation("ActivityActor")
-  invitesCreated  Invite[]         @relation("InviteCreator")
-  inviteUsed      Invite?          @relation("InviteUser")
-  subscriptions   Subscription[]
+  adminRole      AdminRole?     @relation(fields: [adminRoleId], references: [id], onDelete: SetNull)
+  quota          UserQuota?
+  accounts       Account[]
+  sessions       Session[]
+  tokens         UserToken[]
+  recoveryCodes  RecoveryCode[]
+  apiKeys        ApiKey[]
+  sshKeys        SshKey[]
+  servers        Server[]       @relation("ServerOwner")
+  subuserOf      Subuser[]
+  activities     ActivityLog[]  @relation("ActivityActor")
+  invitesCreated Invite[]       @relation("InviteCreator")
+  inviteUsed     Invite?        @relation("InviteUser")
+  subscriptions  Subscription[]
 
   @@index([adminRoleId])
 }
@@ -73,7 +75,7 @@ model UserQuota {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-/// Externe Logins (Discord) für Auth.js.
+/// Externe Logins (Discord) für Auth.js. OAuth-Tokens werden nicht gespeichert, da das Panel die Discord-API nicht nutzt.
 model Account {
   id                String   @id @default(cuid(2)) @db.VarChar(32)
   userId            String   @db.VarChar(32)
@@ -107,6 +109,8 @@ model Session {
   expiresAt    DateTime
   ip           String?  @db.VarChar(45)
   userAgent    String?  @db.VarChar(512)
+  /// true, solange der zweite Faktor (TOTP) noch nicht bestätigt wurde
+  mfaPending   Boolean  @default(false)
   createdAt    DateTime @default(now())
   lastActiveAt DateTime @default(now())
 
@@ -268,13 +272,13 @@ model Node {
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
-  location       Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  allocations    Allocation[]
-  servers        Server[]
-  metrics        NodeMetric[]
-  databaseHosts  DatabaseHost[]
-  transfersFrom  ServerTransfer[]  @relation("TransferOldNode")
-  transfersTo    ServerTransfer[]  @relation("TransferNewNode")
+  location      Location         @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  allocations   Allocation[]
+  servers       Server[]
+  metrics       NodeMetric[]
+  databaseHosts DatabaseHost[]
+  transfersFrom ServerTransfer[] @relation("TransferOldNode")
+  transfersTo   ServerTransfer[] @relation("TransferNewNode")
 
   @@index([locationId])
 }
@@ -289,9 +293,9 @@ model Allocation {
   notes     String?  @db.VarChar(255)
   createdAt DateTime @default(now())
 
-  node          Node    @relation(fields: [nodeId], references: [id], onDelete: Cascade)
-  server        Server? @relation("ServerAllocations", fields: [serverId], references: [id], onDelete: SetNull)
-  primaryOf     Server? @relation("ServerPrimaryAllocation")
+  node      Node    @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  server    Server? @relation("ServerAllocations", fields: [serverId], references: [id], onDelete: SetNull)
+  primaryOf Server? @relation("ServerPrimaryAllocation")
 
   @@unique([nodeId, ip, port])
   @@index([serverId])
@@ -441,21 +445,21 @@ model Server {
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
-  owner          User                 @relation("ServerOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  node           Node                 @relation(fields: [nodeId], references: [id], onDelete: Restrict)
-  egg            Egg                  @relation(fields: [eggId], references: [id], onDelete: Restrict)
-  allocation     Allocation           @relation("ServerPrimaryAllocation", fields: [allocationId], references: [id], onDelete: Restrict)
-  allocations    Allocation[]         @relation("ServerAllocations")
-  variables      ServerVariable[]
-  subusers       Subuser[]
-  metrics        ServerMetric[]
-  activities     ActivityLog[]
-  backups        Backup[]
-  schedules      Schedule[]
-  databases      ServerDatabase[]
-  transfers      ServerTransfer[]
-  notifications  NotificationTarget[]
-  subscription   Subscription?
+  owner         User                 @relation("ServerOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  node          Node                 @relation(fields: [nodeId], references: [id], onDelete: Restrict)
+  egg           Egg                  @relation(fields: [eggId], references: [id], onDelete: Restrict)
+  allocation    Allocation           @relation("ServerPrimaryAllocation", fields: [allocationId], references: [id], onDelete: Restrict)
+  allocations   Allocation[]         @relation("ServerAllocations")
+  variables     ServerVariable[]
+  subusers      Subuser[]
+  metrics       ServerMetric[]
+  activities    ActivityLog[]
+  backups       Backup[]
+  schedules     Schedule[]
+  databases     ServerDatabase[]
+  transfers     ServerTransfer[]
+  notifications NotificationTarget[]
+  subscription  Subscription?
 
   @@index([ownerId])
   @@index([nodeId])
@@ -678,18 +682,18 @@ enum TransferStatus {
 }
 
 model ServerTransfer {
-  id                    String         @id @default(cuid(2)) @db.VarChar(32)
-  serverId              String         @db.VarChar(32)
-  oldNodeId             String         @db.VarChar(32)
-  newNodeId             String         @db.VarChar(32)
-  oldAllocationId       String         @db.VarChar(32)
-  newAllocationId       String         @db.VarChar(32)
-  oldAdditionalIds      Json
-  newAdditionalIds      Json
-  status                TransferStatus @default(PENDING)
-  error                 String?        @db.Text
-  createdAt             DateTime       @default(now())
-  finishedAt            DateTime?
+  id               String         @id @default(cuid(2)) @db.VarChar(32)
+  serverId         String         @db.VarChar(32)
+  oldNodeId        String         @db.VarChar(32)
+  newNodeId        String         @db.VarChar(32)
+  oldAllocationId  String         @db.VarChar(32)
+  newAllocationId  String         @db.VarChar(32)
+  oldAdditionalIds Json
+  newAdditionalIds Json
+  status           TransferStatus @default(PENDING)
+  error            String?        @db.Text
+  createdAt        DateTime       @default(now())
+  finishedAt       DateTime?
 
   server  Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
   oldNode Node   @relation("TransferOldNode", fields: [oldNodeId], references: [id], onDelete: Restrict)

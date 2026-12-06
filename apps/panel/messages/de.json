@@ -15,15 +15,30 @@
     "no": "Nein",
     "unknown": "Unbekannt",
     "backToStart": "Zur Startseite",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "actions": "Aktionen",
+    "userMenu": "Benutzermenü",
+    "account": "Konto",
+    "security": "Sicherheit",
+    "logout": "Abmelden"
   },
   "nav": {
     "label": "Hauptnavigation",
     "sections": {
-      "admin": "Administration"
+      "admin": "Administration",
+      "account": "Persönlich"
     },
     "items": {
-      "status": "Systemstatus"
+      "status": "Systemstatus",
+      "account": "Mein Konto",
+      "users": "Nutzer",
+      "roles": "Admin-Rollen",
+      "invites": "Einladungen",
+      "settings": "Einstellungen"
     }
   },
   "status": {
@@ -74,6 +89,650 @@
     "notFoundDescription": "Diese Adresse gibt es nicht oder nicht mehr.",
     "genericTitle": "Etwas ist schiefgelaufen",
     "genericDescription": "Der Fehler wurde protokolliert. Versuche es erneut oder lade die Seite neu.",
-    "reference": "Referenz: {digest}"
+    "reference": "Referenz: {digest}",
+    "forbiddenTitle": "Kein Zugriff",
+    "forbiddenDescription": "Für diese Seite fehlt dir das nötige Recht. Wende dich an einen Administrator, wenn du Zugriff brauchst."
+  },
+  "validation": {
+    "required": "Pflichtfeld.",
+    "tooShort": "Mindestens {min} Zeichen.",
+    "tooSmall": "Mindestens {min}.",
+    "tooLong": "Höchstens {max} Zeichen.",
+    "tooBig": "Höchstens {max}.",
+    "email": "Keine gültige E-Mail-Adresse.",
+    "url": "Keine gültige Adresse (https://…).",
+    "format": "Ungültiges Format.",
+    "invalid": "Ungültiger Wert.",
+    "username": "3–32 Zeichen: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich; Beginn mit Buchstabe oder Ziffer.",
+    "passwordMismatch": "Die Passwörter stimmen nicht überein.",
+    "requiredWhenEnabled": "Pflichtfeld, solange der Versand eingeschaltet ist."
+  },
+  "auth": {
+    "login": {
+      "title": "Anmelden",
+      "description": "Melde dich mit deinem Konto an.",
+      "identifier": "E-Mail oder Benutzername",
+      "password": "Passwort",
+      "forgot": "Passwort vergessen?",
+      "submit": "Anmelden",
+      "noAccount": "Noch kein Konto?",
+      "register": "Registrieren",
+      "or": "oder",
+      "discord": "Mit Discord anmelden",
+      "resetDone": "Passwort geändert. Du kannst dich jetzt anmelden.",
+      "errors": {
+        "invalid": "E-Mail/Benutzername oder Passwort ist falsch.",
+        "suspended": "Dieses Konto ist gesperrt.",
+        "rateLimited": "Zu viele Versuche. Bitte warte {minutes, plural, one {eine Minute} other {# Minuten}}."
+      },
+      "oauthErrors": {
+        "discord_disabled": "Die Anmeldung mit Discord ist deaktiviert.",
+        "discord_email_unverified": "Deine E-Mail-Adresse ist bei Discord nicht bestätigt. Bestätige sie dort und versuche es erneut.",
+        "discord_email_taken": "Es gibt bereits ein Konto mit dieser E-Mail-Adresse. Melde dich damit an und verknüpfe Discord unter Konto → Sicherheit.",
+        "discord_in_use": "Dieses Discord-Konto ist bereits mit einem anderen Nutzer verknüpft.",
+        "discord_already_linked": "Dein Konto ist bereits mit einem Discord-Konto verknüpft.",
+        "registration_closed": "Die Registrierung ist geschlossen.",
+        "registration_invite_required": "Für die Registrierung brauchst du eine gültige Einladung.",
+        "suspended": "Dieses Konto ist gesperrt.",
+        "OAuthAccountNotLinked": "Dieses Discord-Konto ist mit keinem Panel-Konto verknüpft.",
+        "AccessDenied": "Die Anmeldung über Discord wurde abgebrochen oder abgelehnt.",
+        "Configuration": "Discord ist auf dem Server nicht richtig eingerichtet.",
+        "generic": "Die Anmeldung über Discord ist fehlgeschlagen."
+      }
+    },
+    "twoFactor": {
+      "title": "Zwei-Faktor-Bestätigung",
+      "description": "Gib den Code aus deiner Authenticator-App ein.",
+      "codeLabel": "6-stelliger Code",
+      "codeHint": "Der Code wechselt alle 30 Sekunden.",
+      "recoveryLabel": "Recovery-Code",
+      "recoveryHint": "Jeder Recovery-Code funktioniert nur einmal.",
+      "submit": "Bestätigen",
+      "useApp": "Code aus der App verwenden",
+      "useRecovery": "Recovery-Code verwenden",
+      "cancel": "Abbrechen und abmelden",
+      "errors": {
+        "required": "Bitte gib einen Code ein.",
+        "invalid": "Der Code ist ungültig oder abgelaufen.",
+        "rateLimited": "Zu viele Versuche. Bitte warte einige Minuten."
+      }
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "description": "Lege dein Konto für das Panel an.",
+      "username": "Benutzername",
+      "usernameHint": "Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+      "email": "E-Mail-Adresse",
+      "password": "Passwort",
+      "passwordHint": "Mindestens {min} Zeichen.",
+      "passwordConfirm": "Passwort wiederholen",
+      "submit": "Konto erstellen",
+      "haveAccount": "Schon registriert?",
+      "login": "Anmelden",
+      "or": "oder",
+      "discord": "Mit Discord registrieren",
+      "firstUser": "Du bist der erste Nutzer. Dieses Konto wird Root-Administrator.",
+      "errors": {
+        "emailTaken": "Diese E-Mail-Adresse ist bereits registriert.",
+        "usernameTaken": "Dieser Benutzername ist vergeben.",
+        "rateLimited": "Zu viele Registrierungen von dieser Adresse. Bitte versuche es später erneut.",
+        "closed": "Die Registrierung ist geschlossen.",
+        "invite_required": "Die Registrierung ist nur mit Einladung möglich.",
+        "invite_invalid": "Die Einladung ist ungültig, abgelaufen oder schon benutzt.",
+        "invite_email_mismatch": "Diese Einladung gilt für eine andere E-Mail-Adresse."
+      }
+    },
+    "forgot": {
+      "title": "Passwort vergessen",
+      "description": "Wir schicken dir einen Link zum Zurücksetzen.",
+      "email": "E-Mail-Adresse",
+      "submit": "Link senden",
+      "back": "Zurück zur Anmeldung",
+      "sent": "Falls ein Konto mit dieser Adresse existiert, ist ein Link unterwegs.",
+      "noMailTitle": "E-Mail-Versand ist nicht eingerichtet",
+      "noMailBody": "Ein Administrator kann dir unter Nutzer → dein Konto einen Einmal-Link zum Setzen eines neuen Passworts erstellen.",
+      "errors": {
+        "rateLimited": "Zu viele Anfragen. Bitte warte einige Minuten.",
+        "mailDisabled": "E-Mail-Versand ist nicht eingerichtet. Wende dich an einen Administrator."
+      }
+    },
+    "reset": {
+      "title": "Neues Passwort setzen",
+      "description": "Wähle ein neues Passwort für dein Konto.",
+      "password": "Neues Passwort",
+      "passwordHint": "Mindestens {min} Zeichen.",
+      "passwordConfirm": "Passwort wiederholen",
+      "submit": "Passwort speichern",
+      "back": "Zurück zur Anmeldung",
+      "errors": {
+        "invalid": "Dieser Link ist ungültig oder abgelaufen."
+      }
+    },
+    "verify": {
+      "title": "E-Mail bestätigen",
+      "description": "Wir haben einen Bestätigungslink an {email} geschickt. Öffne ihn, um fortzufahren.",
+      "resend": "Link erneut senden",
+      "resent": "Ein neuer Link ist unterwegs.",
+      "logout": "Abmelden",
+      "confirmTitle": "E-Mail-Adresse bestätigen",
+      "confirmDescription": "Bestätige die Adresse mit einem Klick.",
+      "confirm": "Bestätigen",
+      "continue": "Weiter zum Panel",
+      "verified": "Deine E-Mail-Adresse ist bestätigt.",
+      "changed": "Deine neue E-Mail-Adresse ist gespeichert.",
+      "errors": {
+        "sendFailed": "Die Mail konnte nicht verschickt werden. Bitte versuche es später erneut.",
+        "taken": "Diese E-Mail-Adresse wird inzwischen von einem anderen Konto genutzt.",
+        "invalid": "Dieser Link ist ungültig oder abgelaufen."
+      }
+    }
+  },
+  "account": {
+    "title": "Mein Konto",
+    "description": "Profil, Anmeldung und aktive Sitzungen.",
+    "tabs": {
+      "profile": "Profil",
+      "security": "Sicherheit",
+      "sessions": "Sitzungen"
+    },
+    "profile": {
+      "title": "Profil",
+      "description": "So erscheinst du im Panel.",
+      "displayName": "Anzeigename",
+      "displayNameHint": "Optional; sonst wird der Benutzername angezeigt.",
+      "username": "Benutzername",
+      "usernameHint": "Für die Anmeldung und SFTP.",
+      "saved": "Profil gespeichert.",
+      "errors": {
+        "usernameTaken": "Dieser Benutzername ist vergeben."
+      }
+    },
+    "email": {
+      "title": "E-Mail-Adresse",
+      "verified": "Bestätigt",
+      "unverified": "Nicht bestätigt",
+      "descriptionMail": "Nach einer Änderung bekommst du einen Bestätigungslink an die neue Adresse.",
+      "descriptionNoMail": "Ohne E-Mail-Versand wird die neue Adresse sofort übernommen.",
+      "email": "E-Mail-Adresse",
+      "password": "Aktuelles Passwort",
+      "passwordHint": "Zur Bestätigung der Änderung.",
+      "submit": "Adresse ändern",
+      "changed": "E-Mail-Adresse geändert.",
+      "confirmationSent": "Bestätigungslink an {email} geschickt. Die Änderung gilt nach dem Klick darauf.",
+      "unchanged": "Die Adresse ist unverändert.",
+      "errors": {
+        "wrongPassword": "Das Passwort ist falsch.",
+        "taken": "Diese Adresse nutzt bereits ein anderes Konto."
+      }
+    },
+    "password": {
+      "titleChange": "Passwort ändern",
+      "titleSet": "Passwort festlegen",
+      "descriptionChange": "Nach der Änderung werden alle anderen Sitzungen beendet.",
+      "descriptionSet": "Du meldest dich bisher nur über Discord an. Mit einem Passwort geht es auch ohne.",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "newHint": "Mindestens {min} Zeichen.",
+      "confirm": "Neues Passwort wiederholen",
+      "submitChange": "Passwort ändern",
+      "submitSet": "Passwort festlegen",
+      "changed": "Passwort gespeichert. Andere Sitzungen wurden beendet.",
+      "errors": {
+        "wrongPassword": "Das aktuelle Passwort ist falsch."
+      }
+    },
+    "twoFactor": {
+      "title": "Zwei-Faktor-Authentifizierung",
+      "description": "Schützt dein Konto zusätzlich mit Codes aus einer Authenticator-App.",
+      "statusOn": "Aktiv",
+      "statusOff": "Aus",
+      "enabledSince": "Aktiv seit {date}.",
+      "recoveryRemaining": "{count, plural, =0 {Keine Recovery-Codes mehr übrig} one {# Recovery-Code übrig} other {# Recovery-Codes übrig}}",
+      "recoveryLow": "Nur noch wenige Recovery-Codes übrig. Erzeuge neue, bevor du sie brauchst.",
+      "setup": "2FA einrichten",
+      "qrLabel": "QR-Code für die Authenticator-App",
+      "setupDescription": "Scanne den QR-Code mit einer Authenticator-App (z. B. Aegis, 2FAS, Google Authenticator) oder gib den Schlüssel von Hand ein. Bestätige danach mit dem angezeigten Code.",
+      "secretLabel": "Schlüssel zur manuellen Eingabe",
+      "codeLabel": "Code aus der App",
+      "confirm": "Aktivieren",
+      "enabled": "Zwei-Faktor-Authentifizierung ist aktiv.",
+      "recoveryDescription": "Speichere diese Recovery-Codes an einem sicheren Ort. Jeder funktioniert einmal, falls du keinen Zugriff auf die App hast. Sie werden nur jetzt angezeigt.",
+      "recoveryDone": "Codes gesichert",
+      "download": "Als Datei speichern",
+      "regenerate": "Neue Recovery-Codes",
+      "regenerateDescription": "Die bisherigen Codes werden ungültig. Bestätige mit einem Code aus der App.",
+      "regenerated": "Neue Recovery-Codes erzeugt.",
+      "disable": "2FA deaktivieren",
+      "disableDescription": "Dein Konto ist danach nur noch durch das Passwort geschützt. Bestätige mit einem Code aus der App.",
+      "disabled": "Zwei-Faktor-Authentifizierung deaktiviert.",
+      "requiredTitle": "Zwei-Faktor-Authentifizierung erforderlich",
+      "requiredBody": "Für Administratoren ist 2FA vorgeschrieben. Richte sie ein, um den Admin-Bereich zu nutzen.",
+      "errors": {
+        "invalid": "Der Code ist ungültig.",
+        "expired": "Die Einrichtung ist abgelaufen. Bitte starte sie neu.",
+        "required": "Für Administratoren ist 2FA vorgeschrieben und kann nicht deaktiviert werden."
+      }
+    },
+    "discord": {
+      "title": "Discord",
+      "description": "Melde dich mit deinem Discord-Konto an.",
+      "connected": "Verknüpft",
+      "linkedAs": "Verknüpft mit {name} seit {date}.",
+      "unknownName": "Discord-Konto",
+      "notLinked": "Noch kein Discord-Konto verknüpft.",
+      "link": "Discord verknüpfen",
+      "linked": "Discord-Konto verknüpft.",
+      "unavailable": "Die Anmeldung mit Discord ist auf diesem Panel nicht aktiviert.",
+      "unlink": "Trennen",
+      "unlinkTitle": "Discord trennen",
+      "unlinkDescription": "Du meldest dich danach nur noch mit E-Mail und Passwort an.",
+      "unlinked": "Discord-Konto getrennt.",
+      "errors": {
+        "noPassword": "Lege zuerst ein Passwort fest, damit du dich danach noch anmelden kannst.",
+        "notLinked": "Es ist kein Discord-Konto verknüpft."
+      }
+    },
+    "sessions": {
+      "title": "Aktive Sitzungen",
+      "description": "Geräte, auf denen du angemeldet bist.",
+      "device": "Gerät",
+      "ip": "IP-Adresse",
+      "lastActive": "Zuletzt aktiv",
+      "created": "Angemeldet",
+      "deviceLabel": "{browser} auf {os}",
+      "current": "Diese Sitzung",
+      "pending": "2FA offen",
+      "revoke": "Abmelden",
+      "revokeTitle": "Sitzung beenden",
+      "revokeDescription": "Das Gerät wird sofort abgemeldet.",
+      "revoked": "Sitzung beendet.",
+      "revokeOthers": "Alle anderen abmelden",
+      "revokeOthersDescription": "Alle Sitzungen außer dieser werden sofort beendet.",
+      "revokedOthers": "{count, plural, =0 {Keine weiteren Sitzungen} one {# Sitzung beendet} other {# Sitzungen beendet}}.",
+      "errors": {
+        "current": "Die aktuelle Sitzung beendest du über Abmelden.",
+        "notFound": "Die Sitzung existiert nicht mehr."
+      }
+    }
+  },
+  "admin": {
+    "permissions": {
+      "groups": {
+        "overview": "Übersicht",
+        "settings": "Einstellungen",
+        "users": "Nutzer",
+        "roles": "Rollen",
+        "locations": "Standorte",
+        "nodes": "Nodes",
+        "eggs": "Eggs",
+        "servers": "Server",
+        "database-hosts": "Datenbank-Hosts",
+        "backup-targets": "Backup-Ziele",
+        "activity": "Aktivität",
+        "import": "Import",
+        "billing": "Abrechnung"
+      },
+      "items": {
+        "overview": {
+          "read": {
+            "label": "Systemübersicht ansehen",
+            "description": "Systemstatus und Panel-Übersicht."
+          }
+        },
+        "settings": {
+          "manage": {
+            "label": "Einstellungen verwalten",
+            "description": "Panel-Name, Anmeldung, Registrierung und E-Mail-Versand."
+          }
+        },
+        "users": {
+          "read": {
+            "label": "Nutzer ansehen",
+            "description": "Nutzerliste und Nutzerdetails."
+          },
+          "manage": {
+            "label": "Nutzer verwalten",
+            "description": "Anlegen, bearbeiten, sperren, löschen und Einladungen."
+          }
+        },
+        "roles": {
+          "manage": {
+            "label": "Admin-Rollen verwalten",
+            "description": "Rollen anlegen und Rechte zuweisen."
+          }
+        },
+        "locations": {
+          "manage": {
+            "label": "Standorte verwalten",
+            "description": "Standorte anlegen, ändern und löschen."
+          }
+        },
+        "nodes": {
+          "read": {
+            "label": "Nodes ansehen",
+            "description": "Nodes, Auslastung und Allokationen."
+          },
+          "manage": {
+            "label": "Nodes verwalten",
+            "description": "Nodes und Allokationen anlegen und ändern."
+          }
+        },
+        "eggs": {
+          "read": {
+            "label": "Eggs ansehen",
+            "description": "Nests, Eggs und Variablen."
+          },
+          "manage": {
+            "label": "Eggs verwalten",
+            "description": "Eggs anlegen, importieren und ändern."
+          }
+        },
+        "servers": {
+          "read": {
+            "label": "Alle Server ansehen",
+            "description": "Zugriff auf jeden Server lesend."
+          },
+          "create": {
+            "label": "Server anlegen",
+            "description": "Server für beliebige Nutzer erstellen."
+          },
+          "manage": {
+            "label": "Alle Server verwalten",
+            "description": "Voller Zugriff auf jeden Server inklusive Löschen."
+          }
+        },
+        "database-hosts": {
+          "manage": {
+            "label": "Datenbank-Hosts verwalten",
+            "description": "Hosts für Server-Datenbanken."
+          }
+        },
+        "backup-targets": {
+          "manage": {
+            "label": "Backup-Ziele verwalten",
+            "description": "Lokale und Cloud-Ziele für Backups."
+          }
+        },
+        "activity": {
+          "read": {
+            "label": "Aktivitätsprotokoll ansehen",
+            "description": "Alle Einträge des Aktivitätsprotokolls."
+          }
+        },
+        "import": {
+          "run": {
+            "label": "Import ausführen",
+            "description": "Daten aus Pelican oder Pterodactyl übernehmen."
+          }
+        },
+        "billing": {
+          "manage": {
+            "label": "Abrechnung verwalten",
+            "description": "Tarife, Abos und Zahlungen."
+          }
+        }
+      }
+    },
+    "users": {
+      "title": "Nutzer",
+      "description": "{count, plural, one {# Nutzer} other {# Nutzer}} im Panel.",
+      "new": "Nutzer anlegen",
+      "newDescription": "Ohne Passwort bekommst du einen Einmal-Link, mit dem der Nutzer sein Passwort selbst setzt.",
+      "search": "Name oder E-Mail suchen",
+      "empty": "Keine Nutzer gefunden",
+      "emptySearch": "Versuche einen anderen Suchbegriff oder Filter.",
+      "filters": {
+        "all": "Alle",
+        "admins": "Admins",
+        "two_factor": "Mit 2FA",
+        "suspended": "Gesperrt"
+      },
+      "columns": {
+        "user": "Nutzer",
+        "access": "Zugang",
+        "security": "Sicherheit",
+        "servers": "Server",
+        "lastLogin": "Letzte Anmeldung"
+      },
+      "rootAdmin": "Root-Admin",
+      "member": "Nutzer",
+      "suspended": "Gesperrt",
+      "unverified": "E-Mail offen",
+      "never": "Nie",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "pageStatus": "Seite {page} von {count}",
+      "fields": {
+        "email": "E-Mail-Adresse",
+        "username": "Benutzername",
+        "usernameHint": "Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+        "displayName": "Anzeigename",
+        "password": "Passwort",
+        "passwordHint": "Optional, mindestens {min} Zeichen. Leer lassen für einen Einrichtungslink.",
+        "emailVerified": "E-Mail-Adresse bestätigt",
+        "suspended": "Konto gesperrt"
+      },
+      "rootAdminHint": "Hat alle Rechte, auch über andere Admins.",
+      "rootOnlyHint": "Nur Root-Admins können Admin-Zugänge vergeben.",
+      "role": "Admin-Rolle",
+      "roleHint": "Legt fest, welche Admin-Bereiche der Nutzer sieht.",
+      "roleRootHint": "Root-Admins brauchen keine Rolle.",
+      "noRole": "Keine (normaler Nutzer)",
+      "create": "Nutzer anlegen",
+      "cancel": "Abbrechen",
+      "created": "Nutzer angelegt.",
+      "setupLink": "Einrichtungslink",
+      "setupLinkDescription": "Gib diesen Link an den Nutzer weiter. Damit legt er sein Passwort fest; er gilt 7 Tage.",
+      "linkOnce": "Der Link wird nur jetzt angezeigt. Du kannst jederzeit einen neuen erzeugen.",
+      "openUser": "Zum Nutzer",
+      "details": "Stammdaten",
+      "saved": "Änderungen gespeichert.",
+      "overview": "Überblick",
+      "createdAt": "Angelegt",
+      "password": "Passwort gesetzt",
+      "twoFactorOn": "Aktiv",
+      "twoFactorOff": "Aus",
+      "linked": "Verknüpft",
+      "notLinked": "Nicht verknüpft",
+      "subuserOf": "Mitnutzer bei",
+      "sessionsTitle": "Aktive Sitzungen",
+      "noSessions": "Keine aktiven Sitzungen.",
+      "activityTitle": "Letzte Aktivität",
+      "noActivity": "Noch keine Aktivität.",
+      "actions": "Aktionen",
+      "actionsHint": "Alle Aktionen werden im Aktivitätsprotokoll festgehalten.",
+      "resetLink": "Passwort-Link erzeugen",
+      "resetLinkCreate": "Link erzeugen",
+      "resetLinkDescription": "Einmal-Link zum Setzen eines neuen Passworts, 7 Tage gültig. Funktioniert ohne E-Mail-Versand – gib ihn auf sicherem Weg weiter.",
+      "resetLinkCreated": "Link erzeugt.",
+      "resetTwoFactor": "2FA zurücksetzen",
+      "resetTwoFactorDescription": "Entfernt App-Verknüpfung und Recovery-Codes und meldet den Nutzer überall ab.",
+      "twoFactorReset": "2FA zurückgesetzt.",
+      "revokeSessions": "Überall abmelden",
+      "revokeSessionsDescription": "Beendet alle Sitzungen dieses Nutzers.",
+      "revokeSessionsSelf": "Beendet alle deine Sitzungen außer der aktuellen.",
+      "sessionsRevoked": "Sitzungen beendet.",
+      "delete": "Nutzer löschen",
+      "deleteDescription": "Das Konto wird dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
+      "deleteHasServers": "Der Nutzer besitzt noch Server. Übertrage oder lösche sie zuerst.",
+      "errors": {
+        "email_taken": "Diese E-Mail-Adresse ist bereits vergeben.",
+        "username_taken": "Dieser Benutzername ist vergeben.",
+        "not_found": "Der Nutzer existiert nicht mehr.",
+        "root_required": "Dafür sind Root-Admin-Rechte nötig.",
+        "self_protection": "Das kannst du bei deinem eigenen Konto nicht tun.",
+        "last_root_admin": "Es muss mindestens ein aktiver Root-Admin bleiben.",
+        "has_servers": "Der Nutzer besitzt noch Server.",
+        "role_not_found": "Die Rolle existiert nicht mehr."
+      }
+    },
+    "roles": {
+      "title": "Admin-Rollen",
+      "description": "Bündel von Admin-Rechten, die du Nutzern zuweist. Root-Admins haben immer alle Rechte.",
+      "new": "Rolle anlegen",
+      "empty": "Noch keine Rollen",
+      "emptyDescription": "Lege eine Rolle an, um Nutzern einzelne Admin-Bereiche freizugeben.",
+      "name": "Name",
+      "descriptionLabel": "Beschreibung",
+      "permissions": "Rechte",
+      "permissionsHint": "Verwalten schließt das jeweilige Leserecht ein. Ausgegraute Rechte besitzt du selbst nicht.",
+      "permissionCount": "Rechte",
+      "userCount": "Nutzer",
+      "create": "Rolle anlegen",
+      "saved": "Rolle gespeichert.",
+      "usedBy": "{count, plural, =0 {Keinem Nutzer zugewiesen} one {# Nutzer hat diese Rolle} other {# Nutzer haben diese Rolle}}",
+      "ownRole": "Das ist deine eigene Rolle. Nur Root-Admins können sie ändern.",
+      "delete": "Rolle löschen",
+      "deleteDescription": "{count, plural, =0 {Die Rolle wird gelöscht.} one {# Nutzer verliert dadurch seine Admin-Rechte.} other {# Nutzer verlieren dadurch ihre Admin-Rechte.}}",
+      "errors": {
+        "name_taken": "Eine Rolle mit diesem Namen gibt es schon.",
+        "not_found": "Die Rolle existiert nicht mehr.",
+        "escalation": "Du kannst nur Rechte vergeben, die du selbst hast, und deine eigene Rolle nicht ändern.",
+        "delete_failed": "Die Rolle konnte nicht gelöscht werden."
+      }
+    },
+    "invites": {
+      "title": "Einladungen",
+      "description": "Einmal-Links für die Registrierung.",
+      "modeNotice": {
+        "closed": "Die Registrierung ist geschlossen. Einladungen funktionieren trotzdem.",
+        "open": "Die Registrierung ist offen; Einladungen sind optional."
+      },
+      "createTitle": "Neue Einladung",
+      "createDescription": "Optional an eine E-Mail-Adresse gebunden.",
+      "email": "E-Mail-Adresse",
+      "emailHint": "Leer lassen, damit jede Adresse den Link nutzen kann.",
+      "validity": "Gültigkeit",
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "sendMail": "Einladung per E-Mail schicken",
+      "noMail": "Ohne E-Mail-Versand gibst du den Link selbst weiter.",
+      "create": "Einladung erstellen",
+      "created": "Einladung erstellt.",
+      "createdMailed": "Einladung erstellt und per E-Mail verschickt.",
+      "link": "Einladungslink",
+      "linkOnce": "Der Link wird nur jetzt angezeigt.",
+      "listTitle": "Letzte Einladungen",
+      "empty": "Noch keine Einladungen.",
+      "status": "Status",
+      "createdBy": "Erstellt von",
+      "expires": "Gültig bis",
+      "anyEmail": "Beliebige Adresse",
+      "states": {
+        "open": "Offen",
+        "used": "Benutzt",
+        "expired": "Abgelaufen"
+      },
+      "revoke": "Widerrufen",
+      "revokeDescription": "Der Link funktioniert danach nicht mehr.",
+      "revoked": "Einladung widerrufen.",
+      "errors": {
+        "revokeFailed": "Die Einladung ist bereits benutzt oder existiert nicht mehr."
+      }
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "description": "Grundlegende Einstellungen des Panels.",
+      "saved": "Einstellungen gespeichert.",
+      "general": {
+        "title": "Allgemein",
+        "description": "Name und Erscheinungsbild.",
+        "panelName": "Panel-Name",
+        "defaultLocale": "Standardsprache",
+        "defaultLocaleHint": "Für Besucher ohne gespeicherte Sprache.",
+        "logoUrl": "Logo-Adresse",
+        "logoUrlHint": "Optional, quadratisches Bild per https."
+      },
+      "auth": {
+        "title": "Anmeldung und Registrierung",
+        "description": "Wer sich registrieren darf und wie Konten geschützt werden.",
+        "registrationMode": "Registrierung",
+        "registrationModeHint": "Der erste Nutzer kann sich immer registrieren und wird Root-Admin.",
+        "modes": {
+          "closed": "Geschlossen",
+          "invite": "Nur mit Einladung",
+          "open": "Offen für alle"
+        },
+        "requireEmailVerification": "E-Mail-Bestätigung verlangen",
+        "requireEmailVerificationHint": "Neue Nutzer müssen ihre Adresse bestätigen, bevor sie das Panel nutzen.",
+        "requireEmailVerificationNoMail": "Greift erst, wenn der E-Mail-Versand eingerichtet ist.",
+        "enforceAdminTwoFactor": "2FA für Admins erzwingen",
+        "enforceAdminTwoFactorHint": "Admins ohne 2FA werden zur Einrichtung geleitet.",
+        "enforceAdminTwoFactorOwn": "Richte zuerst für dein eigenes Konto 2FA ein.",
+        "discordLoginEnabled": "Anmeldung mit Discord",
+        "discordConfigured": "Discord-App ist eingerichtet.",
+        "discordNotConfigured": "Ohne DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET in der .env bleibt der Knopf verborgen.",
+        "discordSetupTitle": "Discord einrichten",
+        "discordSetupBody": "Lege im Discord Developer Portal eine Anwendung an, trage diese Redirect-URL ein und setze Client-ID und Secret in der .env (Anleitung: docs/DISCORD.md).",
+        "discordCallback": "Redirect-URL",
+        "errors": {
+          "ownTwoFactor": "Richte zuerst 2FA für dein eigenes Konto ein, sonst sperrst du dich aus."
+        }
+      },
+      "mail": {
+        "title": "E-Mail-Versand",
+        "description": "SMTP-Server für Bestätigungen, Passwort-Links und Einladungen. Das Panel funktioniert auch ohne.",
+        "active": "Aktiv",
+        "inactive": "Aus",
+        "enabled": "E-Mail-Versand einschalten",
+        "enabledHint": "Ohne Versand nutzt du Einmal-Links, die Admins erzeugen.",
+        "host": "SMTP-Server",
+        "port": "Port",
+        "security": "Verschlüsselung",
+        "securityModes": {
+          "starttls": "STARTTLS (587)",
+          "tls": "TLS (465)",
+          "none": "Keine"
+        },
+        "username": "Benutzername",
+        "password": "Passwort",
+        "passwordHint": "Wird verschlüsselt gespeichert.",
+        "passwordKeep": "Leer lassen, um das gespeicherte Passwort zu behalten.",
+        "clearPassword": "Gespeichertes Passwort entfernen",
+        "fromAddress": "Absenderadresse",
+        "fromName": "Absendername",
+        "test": "Testmail senden",
+        "testHint": "Schickt eine Testmail mit den gespeicherten Einstellungen an {email}.",
+        "testSent": "Testmail an {email} verschickt.",
+        "testFailed": "Versand fehlgeschlagen: {message}"
+      }
+    }
+  },
+  "mail": {
+    "footer": "Diese Nachricht wurde automatisch von {panel} verschickt.",
+    "verifyEmail": {
+      "subject": "{panel}: E-Mail-Adresse bestätigen",
+      "heading": "Bestätige deine E-Mail-Adresse",
+      "body": "Hallo {username}, bitte bestätige deine E-Mail-Adresse für {panel}.",
+      "hint": "Der Link ist 24 Stunden gültig. Wenn du dich nicht registriert hast, ignoriere diese Mail.",
+      "action": "Adresse bestätigen"
+    },
+    "passwordReset": {
+      "subject": "{panel}: Passwort zurücksetzen",
+      "heading": "Neues Passwort festlegen",
+      "body": "Hallo {username}, für dein Konto bei {panel} wurde ein neues Passwort angefordert.",
+      "hint": "Der Link ist 1 Stunde gültig. Wenn du das nicht warst, ignoriere diese Mail – dein Passwort bleibt unverändert.",
+      "action": "Passwort festlegen"
+    },
+    "emailChange": {
+      "subject": "{panel}: Neue E-Mail-Adresse bestätigen",
+      "heading": "Neue E-Mail-Adresse bestätigen",
+      "body": "Hallo {username}, bitte bestätige diese Adresse als neue E-Mail-Adresse für dein Konto bei {panel}.",
+      "hint": "Der Link ist 24 Stunden gültig. Bis zur Bestätigung bleibt die bisherige Adresse aktiv.",
+      "action": "Adresse bestätigen"
+    },
+    "invite": {
+      "subject": "Einladung zu {panel}",
+      "heading": "Du bist eingeladen",
+      "body": "{username} hat dich zu {panel} eingeladen.",
+      "hint": "Über den Link legst du dein Konto an. Er funktioniert nur einmal und läuft ab.",
+      "action": "Konto erstellen"
+    },
+    "test": {
+      "subject": "{panel}: Testmail",
+      "heading": "Der E-Mail-Versand funktioniert",
+      "body": "Hallo {username}, diese Testmail bestätigt, dass {panel} Mails über den eingestellten SMTP-Server verschicken kann.",
+      "hint": "Du musst nichts weiter tun.",
+      "action": "Panel öffnen"
+    }
   }
 }

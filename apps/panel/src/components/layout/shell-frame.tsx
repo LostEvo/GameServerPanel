@@ -11,6 +11,7 @@ import { Brand } from "./brand";
 import { LocaleSwitcher } from "./locale-switcher";
 import { SidebarNav } from "./sidebar-nav";
 import { SIDEBAR_COOKIE } from "./sidebar-state";
+import { UserMenu, type ShellUser } from "./user-menu";
 
 export interface ShellBranding {
   panelName: string;
@@ -23,12 +24,14 @@ export interface ShellBranding {
  */
 export function ShellFrame({
   branding,
+  user,
   initialCollapsed,
   visibleItemIds,
   version,
   children,
 }: {
   branding: ShellBranding;
+  user: ShellUser;
   initialCollapsed: boolean;
   visibleItemIds: readonly string[];
   version: string;
@@ -62,14 +65,9 @@ export function ShellFrame({
           collapsed={collapsed}
         />
         <SidebarNav collapsed={collapsed} visibleItemIds={visibleItemIds} />
-        <div
-          className={cn(
-            "flex items-center gap-1 border-t border-line p-2.5",
-            collapsed ? "flex-col" : "justify-between",
-          )}
-        >
-          {collapsed ? null : <span className="data px-1.5 text-2xs text-fg-faint">v{version}</span>}
-          <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
+        <div className={cn("flex items-center gap-1 border-t border-line p-2", collapsed && "flex-col")}>
+          <UserMenu user={user} collapsed={collapsed} />
+          <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
             <LocaleSwitcher />
             <Tooltip>
               <TooltipTrigger asChild>
@@ -89,6 +87,7 @@ export function ShellFrame({
             </Tooltip>
           </div>
         </div>
+        {collapsed ? null : <p className="data px-4 pb-2 text-2xs text-fg-faint">v{version}</p>}
       </aside>
 
       {/* Kopfzeile unter lg */}
@@ -110,8 +109,8 @@ export function ShellFrame({
                 setMobileOpen(false);
               }}
             />
-            <div className="flex items-center justify-between border-t border-line p-2.5">
-              <span className="data px-1.5 text-2xs text-fg-faint">v{version}</span>
+            <div className="flex items-center gap-1 border-t border-line p-2">
+              <UserMenu user={user} collapsed={false} />
               <LocaleSwitcher />
             </div>
           </SheetContent>

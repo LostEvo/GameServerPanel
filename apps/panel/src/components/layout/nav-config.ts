@@ -1,37 +1,97 @@
 import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
-import { ActivityIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  MailPlusIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  UserRoundIcon,
+  UsersIcon,
+} from "lucide-react";
+import type { AdminPermission } from "@gsp/shared";
+
+export type NavLabelKey = "account" | "status" | "users" | "roles" | "invites" | "settings";
 
 export interface NavItem {
   id: string;
   href: Route;
   /** Schlüssel unter "nav.items" in messages/*.json */
-  labelKey: "status";
+  labelKey: NavLabelKey;
   icon: LucideIcon;
   /** "prefix": aktiv auch auf Unterseiten */
   match: "exact" | "prefix";
+  /** Benötigtes Admin-Recht; ohne Angabe sieht jeder angemeldete Nutzer den Eintrag. */
+  permission?: AdminPermission;
 }
 
 export interface NavSection {
   id: string;
-  /** Schlüssel unter "nav.sections" in messages/*.json */
-  labelKey: "admin";
+  labelKey: "account" | "admin";
   items: NavItem[];
 }
 
-/**
- * Navigation der Seitenleiste. Jeder Ausbauschritt trägt hier seine Seiten ein;
- * welche Einträge ein Nutzer sieht, entscheidet der Server über `visibleItemIds`.
- */
+/** Navigation der Seitenleiste. Sichtbarkeit wird serverseitig über `visibleNavItemIds` bestimmt. */
 export const NAV_SECTIONS: NavSection[] = [
+  {
+    id: "account",
+    labelKey: "account",
+    items: [{ id: "account", href: "/account", labelKey: "account", icon: UserRoundIcon, match: "prefix" }],
+  },
   {
     id: "admin",
     labelKey: "admin",
     items: [
-      { id: "admin.status", href: "/admin/status", labelKey: "status", icon: ActivityIcon, match: "prefix" },
+      {
+        id: "admin.status",
+        href: "/admin/status",
+        labelKey: "status",
+        icon: ActivityIcon,
+        match: "prefix",
+        permission: "overview.read",
+      },
+      {
+        id: "admin.users",
+        href: "/admin/users",
+        labelKey: "users",
+        icon: UsersIcon,
+        match: "prefix",
+        permission: "users.read",
+      },
+      {
+        id: "admin.roles",
+        href: "/admin/roles",
+        labelKey: "roles",
+        icon: ShieldCheckIcon,
+        match: "prefix",
+        permission: "roles.manage",
+      },
+      {
+        id: "admin.invites",
+        href: "/admin/invites",
+        labelKey: "invites",
+        icon: MailPlusIcon,
+        match: "prefix",
+        permission: "users.manage",
+      },
+      {
+        id: "admin.settings",
+        href: "/admin/settings",
+        labelKey: "settings",
+        icon: SettingsIcon,
+        match: "prefix",
+        permission: "settings.manage",
+      },
     ],
   },
 ];
+
+export function visibleNavItemIds(adminPermissions: readonly AdminPermission[]): string[] {
+  return NAV_SECTIONS.flatMap((section) =>
+    section.items
+      .filter((item) => item.permission === undefined || adminPermissions.includes(item.permission))
+      .map((item) => item.id),
+  );
+}
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   if (item.match === "exact") {

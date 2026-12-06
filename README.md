@@ -49,6 +49,12 @@ pnpm dev
 
 Das Panel läuft unter http://localhost:3000, der Health-Check unter http://localhost:3000/api/health.
 
+Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.
+Discord-Login ist optional, die Einrichtung steht in [docs/DISCORD.md](docs/DISCORD.md).
+
+Ohne SMTP-Server funktioniert alles: Passwort-Resets und Einrichtungslinks erzeugen Admins unter
+**Nutzer → Nutzer öffnen → Passwort-Link erzeugen** und geben sie selbst weiter.
+
 ## Befehle
 
 | Befehl                                       | Wirkung                                                           |
