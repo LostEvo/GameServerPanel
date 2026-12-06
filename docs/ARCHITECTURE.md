@@ -1,9 +1,9 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-05 · Status: **Entwurf**, noch kein Code
+Stand: 2026-12-06 · Status: **freigegeben**, Umsetzung läuft (Schritt 0 abgeschlossen)
 
-Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest. Nach deiner Freigabe ist es die
-verbindliche Grundlage für den Aufbau.
+Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
+für den Aufbau.
 
 ---
 
@@ -26,13 +26,13 @@ verbindliche Grundlage für den Aufbau.
                                                └───────────────────────────────────────────────┘
 ```
 
-| Baustein | Technik | Aufgabe |
-|---|---|---|
-| `apps/panel` | Next.js 15 (App Router), TypeScript, Tailwind, shadcn/ui (Radix), Prisma, Auth.js v5 | Oberfläche, Rechte, Datenhaltung, öffentliche REST-API, Remote-API für Nodes |
-| `apps/worker` | Node.js/TypeScript, BullMQ | Telemetrie-Historie, Zeitpläne, Mails, Discord-Webhooks, Log- und Metrik-Aufräumen |
-| `daemon/` | Go 1.24, Docker SDK, `gorilla/websocket`, `pkg/sftp` | Container-Lifecycle, Ressourcenlimits, Konsole, Dateien, SFTP, Backups, Konsolen-Logs |
-| Datenbank | MariaDB 11 | Gesamter Zustand des Panels |
-| Redis | Redis 7 | Queues, Rate-Limits, Pub/Sub, kurzlebige Caches |
+| Baustein      | Technik                                                                                      | Aufgabe                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `apps/panel`  | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui (Radix), Prisma 7, Auth.js v5 | Oberfläche, Rechte, Datenhaltung, öffentliche REST-API, Remote-API für Nodes          |
+| `apps/worker` | Node.js/TypeScript, BullMQ                                                                   | Telemetrie-Historie, Zeitpläne, Mails, Discord-Webhooks, Log- und Metrik-Aufräumen    |
+| `daemon/`     | Go 1.24, Docker SDK, `gorilla/websocket`, `pkg/sftp`                                         | Container-Lifecycle, Ressourcenlimits, Konsole, Dateien, SFTP, Backups, Konsolen-Logs |
+| Datenbank     | MariaDB 11                                                                                   | Gesamter Zustand des Panels                                                           |
+| Redis         | Redis 7                                                                                      | Queues, Rate-Limits, Pub/Sub, kurzlebige Caches                                       |
 
 ## 2. Repository-Aufbau (pnpm + Turborepo)
 
@@ -63,17 +63,17 @@ REST-Routen sind nur dünne Hüllen darum.
 Übernommen aus `Gmod-Gamemode/WebPanelV2` (`DESIGN.md`, `globals.css`, `tailwind.config.ts`), die
 selbst dem DRM-Panel folgen. **Einzige Änderung: Indigo wird zu dunklem Lila.**
 
-| Token | Wert | Verwendung |
-|---|---|---|
-| `bg` | `#0c0d10` | Seite |
-| `panel` | `#14161b` | Karten |
-| `sunken` | `#101216` | Eingabefelder, Konsole |
-| `overlay` | `#1a1d23` | Menüs, Dialoge |
-| `line` / `line-strong` | `#23272f` / `#30353f` | Haarlinien |
-| `fg` / `fg-muted` / `fg-faint` | `#ececf0` / `#a3a8b3` / `#868c96` | Text (alle ≥ 4,5:1) |
-| **`accent`** | **`#b197fc`** | Links, aktive Symbole, Graph-Linie |
-| **`accent-fill`** | **`#6d28d9`** | Primärknöpfe, Fortschritt (weiße Schrift ≈ 7:1) |
-| `positive` / `negative` / `warning` / `info` | `#3fcf8e` / `#f0616d` / `#f2b84b` / `#5aa9ff` | Nur für Status |
+| Token                                        | Wert                                          | Verwendung                                      |
+| -------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| `bg`                                         | `#0c0d10`                                     | Seite                                           |
+| `panel`                                      | `#14161b`                                     | Karten                                          |
+| `sunken`                                     | `#101216`                                     | Eingabefelder, Konsole                          |
+| `overlay`                                    | `#1a1d23`                                     | Menüs, Dialoge                                  |
+| `line` / `line-strong`                       | `#23272f` / `#30353f`                         | Haarlinien                                      |
+| `fg` / `fg-muted` / `fg-faint`               | `#ececf0` / `#a3a8b3` / `#868c96`             | Text (alle ≥ 4,5:1)                             |
+| **`accent`**                                 | **`#b197fc`**                                 | Links, aktive Symbole, Graph-Linie              |
+| **`accent-fill`**                            | **`#6d28d9`**                                 | Primärknöpfe, Fortschritt (weiße Schrift ≈ 7:1) |
+| `positive` / `negative` / `warning` / `info` | `#3fcf8e` / `#f0616d` / `#f2b84b` / `#5aa9ff` | Nur für Status                                  |
 
 - **Schrift:** Inter 400/500/600 für alles, JetBrains Mono für IDs, IP:Port, Zahlen und die Konsole.
   Typo-Skala 11/12/13/14/16/18/22/28 px.
@@ -97,6 +97,7 @@ Alle IDs sind `cuid2`. Server bekommen zusätzlich eine `uuid` (Name von Contain
 einen 8-stelligen `shortId` für URLs.
 
 **Identität & Zugriff**
+
 - `User`: email, passwordHash (argon2id), name, avatar, locale, totpSecret (verschlüsselt),
   rootAdmin, adminRoleId?, quota (Felder für Self-Service-Kontingent), createdAt.
 - `Account`, `Session`, `VerificationToken`: Auth.js-Adapter. Discord läuft über `Account`.
@@ -109,6 +110,7 @@ einen 8-stelligen `shortId` für URLs.
 - `Invite`: Code, E-Mail, erstellt von, gültig bis.
 
 **Infrastruktur**
+
 - `Location`: short, description.
 - `Node`: name, locationId, fqdn, scheme, daemonPort, sftpPort, memory/disk und Überbuchung in %,
   tokenId plus verschlüsselter Token, maintenance, lastSeenAt.
@@ -116,6 +118,7 @@ einen 8-stelligen `shortId` für URLs.
 - `NodeMetric`: Zeitreihe mit nodeId, ts, cpu, memUsed, diskUsed, netRx, netTx, Auflösung.
 
 **Templates**
+
 - `Nest`: Gruppe, z. B. „Source Engine“ oder „Minecraft“.
 - `Egg`: nestId, name, dockerImages Json, startup, stopCommand, configFiles Json,
   startupDetection Json, installScript, installContainer, installEntrypoint, features, fileDenylist,
@@ -123,6 +126,7 @@ einen 8-stelligen `shortId` für URLs.
 - `EggVariable`: envName, default, userViewable, userEditable, rules (Zod-ähnliche Regelzeichenkette).
 
 **Server**
+
 - `Server`: uuid, shortId, name, description, ownerId, nodeId, eggId, image, startup, status
   (`installing | install_failed | suspended | restoring | transferring | importing | null`),
   Limits (memory, swap, disk, io, cpu %, threads, oomKiller), featureLimits (databases,
@@ -135,6 +139,7 @@ einen 8-stelligen `shortId` für URLs.
   properties Json, ip, ts.
 
 **Phase 2**
+
 - `BackupTarget`: Name, Typ (`local | s3 | onedrive | gdrive | dropbox | sftp`), verschlüsselte
   Zugangsdaten, Standard-Ziel ja/nein, Aufbewahrung (Anzahl bzw. Tage). Global vom Admin angelegt.
 - `Backup`: serverId, targetId, uuid, name, ignoredFiles, checksum, bytes, locked, completedAt.
@@ -152,28 +157,30 @@ Das Verdichten macht der Worker.
 ## 5. Rechtesystem
 
 **Global:**
+
 - `rootAdmin` darf alles.
 - `AdminRole` verteilt Admin-Rechte im Einzelnen.
 - Das Recht `servers.create.self` erlaubt Self-Service-Erstellung innerhalb des `User.quota`
   (Arbeitsspeicher, Disk, CPU, Anzahl Server, erlaubte Eggs und Locations).
 
 **Pro Server:**
+
 - Der Owner hat implizit alles.
 - Sub-User haben eine explizite Liste. Die Konstanten liegen in `packages/shared/permissions.ts`:
 
-| Gruppe | Rechte |
-|---|---|
-| `control` | `console.read`, `console.write`, `start`, `stop`, `restart`, `kill` |
-| `user` | `create`, `read`, `update`, `delete` |
-| `file` | `read`, `read-content`, `create`, `update`, `delete`, `archive`, `sftp` |
-| `backup` | `create`, `read`, `delete`, `download`, `restore` |
-| `allocation` | `read`, `create`, `update`, `delete` |
-| `startup` | `read`, `update`, `docker-image` |
-| `database` | `create`, `read`, `update`, `delete`, `view-password` |
-| `schedule` | `create`, `read`, `update`, `delete` |
-| `settings` | `rename`, `reinstall` |
-| `activity` | `read` |
-| `logs` | `read`, `download` |
+| Gruppe       | Rechte                                                                  |
+| ------------ | ----------------------------------------------------------------------- |
+| `control`    | `console.read`, `console.write`, `start`, `stop`, `restart`, `kill`     |
+| `user`       | `create`, `read`, `update`, `delete`                                    |
+| `file`       | `read`, `read-content`, `create`, `update`, `delete`, `archive`, `sftp` |
+| `backup`     | `create`, `read`, `delete`, `download`, `restore`                       |
+| `allocation` | `read`, `create`, `update`, `delete`                                    |
+| `startup`    | `read`, `update`, `docker-image`                                        |
+| `database`   | `create`, `read`, `update`, `delete`, `view-password`                   |
+| `schedule`   | `create`, `read`, `update`, `delete`                                    |
+| `settings`   | `rename`, `reinstall`                                                   |
+| `activity`   | `read`                                                                  |
+| `logs`       | `read`, `download`                                                      |
 
 - Ein Sub-User kann nur Rechte vergeben, die er selbst hat.
 - **API-Keys** tragen Scopes aus derselben Liste plus `admin.*`. Die wirksamen Rechte sind die
@@ -203,6 +210,7 @@ Das Verdichten macht der Worker.
 ## 7. Kommunikation Panel ⇄ Daemon
 
 **Node einrichten**
+
 1. Ein Admin legt die Node an. Das Panel erzeugt `tokenId` und `token` (32 Byte) und zeigt einen
    Installationsbefehl an.
 2. `install-daemon.sh` installiert die Binary und eine systemd-Unit, schreibt
@@ -212,15 +220,16 @@ Das Verdichten macht der Worker.
 
 **Authentifizierung**
 
-| Richtung | Verfahren |
-|---|---|
-| Panel → Daemon | `Authorization: Bearer <tokenId>.<token>`, Vergleich in konstanter Zeit |
-| Daemon → Panel (`/api/remote/*`) | derselbe Node-Token |
-| Browser → Daemon | JWT mit **Ed25519**, signiert mit dem Panel-Private-Key. Der Daemon kennt nur den Public Key, ein kompromittierter Daemon kann also keine Tokens fälschen. Claims: `sub` (User), `server_uuid`, `permissions`, `jti`, `exp` = 10 min. Der Browser erneuert das Token über die WS-Nachricht `auth`, sobald `token expiring` kommt. Gesperrte JTIs (Rechte entzogen, Sub-User entfernt) schickt das Panel an den Daemon. |
-| Up- und Downloads | eigenes Einmal-JWT mit Pfad, Ablauf nach 15 min |
-| SFTP | Benutzer `<username>.<shortId>`. Der Daemon prüft Passwort oder SSH-Key über `/api/remote/sftp/auth`; das Panel antwortet mit den Rechten. |
+| Richtung                         | Verfahren                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panel → Daemon                   | `Authorization: Bearer <tokenId>.<token>`, Vergleich in konstanter Zeit                                                                                                                                                                                                                                                                                                                                                |
+| Daemon → Panel (`/api/remote/*`) | derselbe Node-Token                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Browser → Daemon                 | JWT mit **Ed25519**, signiert mit dem Panel-Private-Key. Der Daemon kennt nur den Public Key, ein kompromittierter Daemon kann also keine Tokens fälschen. Claims: `sub` (User), `server_uuid`, `permissions`, `jti`, `exp` = 10 min. Der Browser erneuert das Token über die WS-Nachricht `auth`, sobald `token expiring` kommt. Gesperrte JTIs (Rechte entzogen, Sub-User entfernt) schickt das Panel an den Daemon. |
+| Up- und Downloads                | eigenes Einmal-JWT mit Pfad, Ablauf nach 15 min                                                                                                                                                                                                                                                                                                                                                                        |
+| SFTP                             | Benutzer `<username>.<shortId>`. Der Daemon prüft Passwort oder SSH-Key über `/api/remote/sftp/auth`; das Panel antwortet mit den Rechten.                                                                                                                                                                                                                                                                             |
 
 **Daemon-REST (Auswahl):**
+
 - System: `GET /api/system`
 - Server anlegen, ändern, löschen: `POST /api/servers`, `PATCH|DELETE /api/servers/{uuid}`
 - Server-Aktionen: `POST /api/servers/{uuid}/power|reinstall|commands|sync`
@@ -230,6 +239,7 @@ Das Verdichten macht der Worker.
 - Transfers: `POST /api/transfers`
 
 **WebSocket** `wss://node:8443/api/servers/{uuid}/ws`
+
 - Browser → Daemon: `auth`, `send command`, `set state`, `send logs`, `send stats`
 - Daemon → Browser: `console output`, `install output`, `status`, `stats` (jede Sekunde),
   `token expiring`, `daemon error`
@@ -371,10 +381,10 @@ Jeder Schritt ist ein lauffähiger, getesteter Commit auf dem Arbeits-Branch.
 **Backup-Ziele** legt der Admin im Panel an. Ein Server-Backup geht an das Standard-Ziel oder an ein
 gewähltes Ziel.
 
-| Typ | Umsetzung |
-|---|---|
-| Lokal | `/var/lib/gsp/backups/<uuid>.tar.gz` auf der Node |
-| S3-kompatibel | Hetzner, Backblaze B2, MinIO, AWS; Multipart-Upload direkt aus dem Daemon |
+| Typ                                   | Umsetzung                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Lokal                                 | `/var/lib/gsp/backups/<uuid>.tar.gz` auf der Node                                                      |
+| S3-kompatibel                         | Hetzner, Backblaze B2, MinIO, AWS; Multipart-Upload direkt aus dem Daemon                              |
 | OneDrive, Google Drive, Dropbox, SFTP | über die **rclone-Bibliothek**, die in den Go-Daemon eingebaut ist. Keine Zusatzsoftware auf dem Host. |
 
 - **Verbindung zu OneDrive:** Im Panel auf „Mit Microsoft verbinden“ klicken; das Panel führt den
@@ -387,6 +397,7 @@ gewähltes Ziel.
   pro Server und die Grenze `featureLimits.backups`.
 
 **Mail:**
+
 - Das Panel funktioniert **auch ganz ohne SMTP**:
   - Die E-Mail-Verifizierung ist dann aus.
   - Passwort-Resets setzt ein Admin im Panel (Einmal-Link zum Kopieren).
@@ -425,13 +436,35 @@ denselben Spiel-Ports.
    dann bekommt der Daemon Port 2022 für SFTP; vorher nutzt er übergangsweise 2023.
 
 **Port-Konflikte auf dem gemeinsamen Host:**
+
 - Wings nutzt 8080 und 2022, unser Daemon 8443 und 2023 (später 2022).
 - Wenn das Pelican-Panel per nginx auf 80/443 läuft, übernimmt Caddy beide Domains. Pelican bleibt
   dann bis zum Ende des Umzugs hinter Caddy erreichbar.
 
-## 16. Offene Fragen
+## 16. Adressen (lostevo.de)
 
-1. **Adressen:** Unter welcher Adresse öffnest du Pelican heute im Browser? Was steht in Pelican
-   unter *Admin → Nodes → (deine Node) → FQDN*?
-2. **Domain:** Hast du eine eigene Domain, bei der du DNS-Einträge (Subdomains) anlegen kannst? Bei
-   welchem Anbieter?
+Panel, Daemon und die vier Server laufen auf demselben Ubuntu-Host (64 GB RAM, i7 6. Gen., ≥ 500 GB).
+
+| Adresse            | Zweck                           | Zeitraum                                                             |
+| ------------------ | ------------------------------- | -------------------------------------------------------------------- |
+| `panel.lostevo.de` | Pelican-Panel (bestehend)       | bis zum Ende des Umzugs                                              |
+| `gsp.lostevo.de`   | neues Panel                     | während des Umzugs                                                   |
+| `panel.lostevo.de` | neues Panel                     | nach dem Abschalten von Pelican (nur `APP_URL` und Caddyfile ändern) |
+| `node1.lostevo.de` | Daemon (Konsole, Dateien, SFTP) | dauerhaft                                                            |
+
+Alle drei Namen sind A-Records (bzw. AAAA) auf die IP des Hosts. Die DNS-Einträge werden erst für das
+Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
+
+## 17. Technische Festlegungen aus Schritt 0
+
+- **Versionen:** Node.js 22, pnpm 10, Turborepo 2, Next.js 16, React 19, Tailwind CSS 4, Prisma 7 mit
+  MariaDB-Treiberadapter, Zod 4, ESLint 9, TypeScript 5.9, Vitest, Go 1.24 (Daemon).
+- **Schriften** kommen aus npm (`@fontsource-variable/*`), damit Build und Betrieb keine Verbindung zu
+  Google Fonts brauchen.
+- **Eine `.env`** im Wurzelverzeichnis für Panel, Worker und Prisma.
+- **Workspace-Pakete** werden als TypeScript-Quellen eingebunden: Next transpiliert sie, der Worker wird
+  mit tsup gebündelt.
+- **Passwort-Hashing** (argon2id, Import von bcrypt) liegt in `@gsp/shared/password`, getrennt von
+  `@gsp/shared/server`, damit Pakete ohne Login-Funktion kein natives Modul laden.
+- **Einstellungen** werden mit Zod geprüft. Ungültige oder fehlende Felder fallen auf Standardwerte
+  zurück; ohne Datenbank laufen Layout, Fehlerseiten und Systemstatus mit Standardwerten weiter.

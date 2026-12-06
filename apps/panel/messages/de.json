@@ -1,0 +1,79 @@
+{
+  "common": {
+    "panelSubtitle": "Game-Server-Verwaltung",
+    "navigation": "Navigation",
+    "openMenu": "Menü öffnen",
+    "close": "Schließen",
+    "collapseSidebar": "Seitenleiste einklappen",
+    "expandSidebar": "Seitenleiste ausklappen",
+    "language": "Sprache",
+    "languages": {
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "yes": "Ja",
+    "no": "Nein",
+    "unknown": "Unbekannt",
+    "backToStart": "Zur Startseite",
+    "retry": "Erneut versuchen"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "sections": {
+      "admin": "Administration"
+    },
+    "items": {
+      "status": "Systemstatus"
+    }
+  },
+  "status": {
+    "title": "Systemstatus",
+    "description": "Zustand von Datenbank, Redis und Panel-Prozess.",
+    "refresh": "Aktualisieren",
+    "overall": {
+      "ok": "Alle Dienste erreichbar",
+      "degraded": "Mindestens ein Dienst ist gestört"
+    },
+    "database": "Datenbank",
+    "redis": "Redis",
+    "migrations": "Schema",
+    "runtime": "Laufzeit",
+    "reachable": "Erreichbar",
+    "unreachable": "Nicht erreichbar",
+    "latency": "{ms} ms Antwortzeit",
+    "migrationsApplied": "{count, plural, =0 {Keine Migration} one {# Migration} other {# Migrationen}}",
+    "migrationsPending": "Migration läuft oder ist fehlgeschlagen",
+    "migrationsUnknown": "Nicht lesbar",
+    "configTitle": "Konfiguration",
+    "configDescription": "Werte aus Umgebung und Panel-Einstellungen.",
+    "config": {
+      "version": "Panel-Version",
+      "nodeVersion": "Node.js",
+      "environment": "Umgebung",
+      "appUrl": "Panel-Adresse",
+      "panelName": "Panel-Name",
+      "defaultLocale": "Standardsprache",
+      "registration": "Registrierung",
+      "mail": "E-Mail-Versand",
+      "latestMigration": "Letzte Migration",
+      "checkedAt": "Geprüft"
+    },
+    "registrationModes": {
+      "closed": "Geschlossen",
+      "invite": "Nur mit Einladung",
+      "open": "Offen"
+    },
+    "mailState": {
+      "enabled": "Aktiv ({host})",
+      "disabled": "Nicht eingerichtet"
+    },
+    "errorDetail": "Fehler: {message}"
+  },
+  "errors": {
+    "notFoundTitle": "Seite nicht gefunden",
+    "notFoundDescription": "Diese Adresse gibt es nicht oder nicht mehr.",
+    "genericTitle": "Etwas ist schiefgelaufen",
+    "genericDescription": "Der Fehler wurde protokolliert. Versuche es erneut oder lade die Seite neu.",
+    "reference": "Referenz: {digest}"
+  }
+}

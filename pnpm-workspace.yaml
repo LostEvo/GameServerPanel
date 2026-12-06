@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - "@node-rs/argon2"
+  - esbuild
+  - prisma
+  - sharp
+
+ignoredBuiltDependencies:
+  - "@parcel/watcher"
+  - "@swc/core"

@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+.turbo/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+packages/db/src/generated/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

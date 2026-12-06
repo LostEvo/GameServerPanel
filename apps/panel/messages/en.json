@@ -1,0 +1,79 @@
+{
+  "common": {
+    "panelSubtitle": "Game server management",
+    "navigation": "Navigation",
+    "openMenu": "Open menu",
+    "close": "Close",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "language": "Language",
+    "languages": {
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "unknown": "Unknown",
+    "backToStart": "Back to start",
+    "retry": "Try again"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "sections": {
+      "admin": "Administration"
+    },
+    "items": {
+      "status": "System status"
+    }
+  },
+  "status": {
+    "title": "System status",
+    "description": "Health of the database, Redis and the panel process.",
+    "refresh": "Refresh",
+    "overall": {
+      "ok": "All services reachable",
+      "degraded": "At least one service is degraded"
+    },
+    "database": "Database",
+    "redis": "Redis",
+    "migrations": "Schema",
+    "runtime": "Runtime",
+    "reachable": "Reachable",
+    "unreachable": "Unreachable",
+    "latency": "{ms} ms response time",
+    "migrationsApplied": "{count, plural, =0 {No migrations} one {# migration} other {# migrations}}",
+    "migrationsPending": "Migration running or failed",
+    "migrationsUnknown": "Not readable",
+    "configTitle": "Configuration",
+    "configDescription": "Values from the environment and panel settings.",
+    "config": {
+      "version": "Panel version",
+      "nodeVersion": "Node.js",
+      "environment": "Environment",
+      "appUrl": "Panel address",
+      "panelName": "Panel name",
+      "defaultLocale": "Default language",
+      "registration": "Registration",
+      "mail": "Email delivery",
+      "latestMigration": "Latest migration",
+      "checkedAt": "Checked"
+    },
+    "registrationModes": {
+      "closed": "Closed",
+      "invite": "Invite only",
+      "open": "Open"
+    },
+    "mailState": {
+      "enabled": "Active ({host})",
+      "disabled": "Not configured"
+    },
+    "errorDetail": "Error: {message}"
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "This address does not exist or no longer exists.",
+    "genericTitle": "Something went wrong",
+    "genericDescription": "The error has been logged. Try again or reload the page.",
+    "reference": "Reference: {digest}"
+  }
+}

@@ -1,0 +1,65 @@
+# GameServerPanel
+
+Panel zur Verwaltung von Game-Servern (Garry's Mod, Minecraft, FiveM u. a.) auf eigenen Linux-Hosts.
+Es besteht aus einem Next.js-Panel, einem Hintergrund-Worker und einem Go-Daemon auf jeder Node, der
+die Docker-Container steuert.
+
+Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Design-System: [`docs/DESIGN.md`](docs/DESIGN.md)
+
+## Aufbau
+
+| Pfad              | Inhalt                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `apps/panel`      | Next.js 16 (App Router), Tailwind CSS 4, Radix/shadcn-Komponenten, next-intl (DE/EN) |
+| `apps/worker`     | BullMQ-Worker für Hintergrundjobs (Aufräumen; später Telemetrie, Zeitpläne, Mails)   |
+| `packages/db`     | Prisma 7 (MariaDB), Schema, Migrationen, Seed                                        |
+| `packages/shared` | Rechte, Einstellungen, Validierung, Formatierung; serverseitig Krypto und Passwörter |
+| `packages/config` | Gemeinsame TypeScript- und ESLint-Konfiguration                                      |
+| `deploy/`         | Compose-Dateien für Entwicklung (später Produktion und Daemon-Installer)             |
+
+## Lokale Entwicklung
+
+Voraussetzungen: Node.js ≥ 22.12, pnpm 10, Docker (für MariaDB und Redis).
+
+```bash
+pnpm install
+```
+
+```bash
+docker compose -f deploy/docker-compose.dev.yml up -d
+```
+
+```bash
+cp .env.example .env
+```
+
+In `.env` `APP_KEY` (`openssl rand -base64 32`) und `AUTH_SECRET` (`openssl rand -base64 48`) setzen, dann:
+
+```bash
+pnpm db:deploy
+```
+
+```bash
+SEED_ADMIN_EMAIL=admin@example.com SEED_ADMIN_USERNAME=admin SEED_ADMIN_PASSWORD='ein-langes-passwort' pnpm db:seed
+```
+
+```bash
+pnpm dev
+```
+
+Das Panel läuft unter http://localhost:3000, der Health-Check unter http://localhost:3000/api/health.
+
+## Befehle
+
+| Befehl                                       | Wirkung                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| `pnpm dev`                                   | Panel und Worker im Entwicklungsmodus                             |
+| `pnpm build`                                 | Produktions-Build aller Pakete                                    |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Prüfungen über alle Pakete (Turborepo)                            |
+| `pnpm format` / `pnpm format:check`          | Prettier                                                          |
+| `pnpm db:migrate`                            | Neue Migration aus Schemaänderungen erzeugen (Entwicklung)        |
+| `pnpm db:deploy`                             | Vorhandene Migrationen anwenden                                   |
+| `pnpm db:seed`                               | Standard-Einstellungen und ersten Root-Admin anlegen (idempotent) |
+
+Der Worker-Integrationstest (`apps/worker`) läuft gegen die Datenbank aus `DATABASE_URL` und wird
+übersprungen, wenn keine gesetzt ist.

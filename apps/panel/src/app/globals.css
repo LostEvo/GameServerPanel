@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Design-Tokens nach dem DRM-Panel bzw. WebPanelV2 (Gmod-Gamemode/WebPanelV2/DESIGN.md).
+ * Einzige Abweichung: Akzent dunkles Lila statt Indigo.
+ * Alle Farben liegen als CSS-Variablen vor; ein weiteres Theme ist nur ein weiterer Variablensatz unter [data-theme].
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Flächen */
+  --bg: #0c0d10;
+  --panel: #14161b;
+  --sunken: #101216;
+  --overlay: #1a1d23;
+
+  /* Linien und Kacheln */
+  --line: #23272f;
+  --line-strong: #30353f;
+  --surface: rgb(255 255 255 / 0.035);
+  --surface-hover: rgb(255 255 255 / 0.06);
+
+  /* Text (alle Stufen ≥ 4,5:1 auf bg und panel) */
+  --fg: #ececf0;
+  --fg-muted: #a3a8b3;
+  --fg-faint: #868c96;
+
+  /* Akzent: Lila */
+  --accent: #b197fc;
+  --accent-fill: #6d28d9;
+  --accent-fill-hover: #7c3aed;
+  --accent-fg: #ffffff;
+
+  /* Status */
+  --positive: #3fcf8e;
+  --negative: #f0616d;
+  --warning: #f2b84b;
+  --info: #5aa9ff;
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --sidebar-width-collapsed: 64px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-overlay: var(--overlay);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-faint: var(--fg-faint);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-hover: var(--accent-fill-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* Typo-Skala (px): 11 / 12 / 13 / 14 / 16 / 18 / 22 / 28 / 32 */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+  --text-md: 16px;
+  --text-md--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 26px;
+  --text-xl: 22px;
+  --text-xl--line-height: 30px;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 34px;
+  --text-3xl: 32px;
+  --text-3xl--line-height: 38px;
+
+  /* Radien: Zähler 5px, Knöpfe/Felder 7px, Karten/Dialoge 10px */
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --shadow-panel: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-menu: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line-strong);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-base text-fg antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  *,
+  ::after,
+  ::before {
+    border-color: var(--line);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold tracking-[-0.01em];
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    @apply font-mono;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent-fill) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 2px;
+  }
+
+  /* Dunkle, gut greifbare Scrollleisten */
+  * {
+    scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+@layer utilities {
+  /* Zahlen, IDs und Adressen in JetBrains Mono mit gleich breiten Ziffern */
+  .data {
+    @apply font-mono text-sm tabular-nums;
+  }
+}
