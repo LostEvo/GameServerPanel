@@ -15,6 +15,12 @@ export interface NodeConfigInput {
 
 export const NODE_CONFIG_PATH = "/etc/gsp/config.yml";
 
+/**
+ * Hinter einem Reverse-Proxy lauscht der Daemon nur lokal auf diesem Port; der Proxy (z. B. Caddy) nimmt
+ * die Verbindungen auf dem öffentlichen Daemon-Port der Node an und leitet sie hierher weiter.
+ */
+export const DAEMON_PROXY_LISTEN = { host: "127.0.0.1", port: 8080 } as const;
+
 /** YAML-Zeichenkette in doppelten Anführungszeichen, sicher für beliebige Werte. */
 function quote(value: string): string {
   return JSON.stringify(value);
@@ -33,6 +39,7 @@ export function nodeTlsMode(input: Pick<NodeConfigInput, "scheme" | "behindProxy
 /** Inhalt von /etc/gsp/config.yml für den Daemon dieser Node. */
 export function renderNodeConfig(input: NodeConfigInput): string {
   const tls = nodeTlsMode(input);
+  const listen = input.behindProxy ? DAEMON_PROXY_LISTEN : { host: "0.0.0.0", port: input.daemonPort };
   return [
     `# GameServerPanel-Daemon – ${NODE_CONFIG_PATH}`,
     `# Node: ${input.name.replace(/[\r\n]/g, " ")}`,
@@ -42,8 +49,11 @@ export function renderNodeConfig(input: NodeConfigInput): string {
     `token: ${quote(input.token)}`,
     `panel_url: ${quote(input.panelUrl)}`,
     "api:",
-    '  host: "0.0.0.0"',
-    `  port: ${input.daemonPort}`,
+    ...(input.behindProxy
+      ? [`  # Der Reverse-Proxy leitet ${input.fqdn}:${input.daemonPort} hierher weiter.`]
+      : []),
+    `  host: ${quote(listen.host)}`,
+    `  port: ${listen.port}`,
     `  upload_limit_mb: ${input.uploadSizeMb}`,
     "  tls:",
     `    mode: ${JSON.stringify(tls)}`,

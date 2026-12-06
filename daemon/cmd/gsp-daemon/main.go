@@ -1,0 +1,170 @@
+// gsp-daemon läuft auf jeder Node, steuert dort Docker und liefert dem Panel Systeminfos und Messwerte.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/lostevo/gameserverpanel/daemon/internal/api"
+	"github.com/lostevo/gameserverpanel/daemon/internal/config"
+	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
+	"github.com/lostevo/gameserverpanel/daemon/internal/host"
+	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
+	"github.com/lostevo/gameserverpanel/daemon/internal/version"
+)
+
+// metricsSaveInterval: so viel Messverlauf geht bei einem Absturz höchstens verloren.
+const metricsSaveInterval = 10 * time.Minute
+
+const usage = `Aufruf: gsp-daemon [Optionen] [Befehl]
+
+Befehle:
+  run            Daemon starten (Standard)
+  check-config   Konfiguration prüfen und beenden
+  version        Version ausgeben
+
+Optionen:
+`
+
+func main() {
+	flags := flag.NewFlagSet("gsp-daemon", flag.ExitOnError)
+	configPath := flags.String("config", config.DefaultPath, "Pfad der Konfigurationsdatei")
+	logLevel := flags.String("log-level", "info", "Protokollstufe: debug, info, warn, error")
+	flags.Usage = func() {
+		fmt.Fprint(flags.Output(), usage)
+		flags.PrintDefaults()
+	}
+	_ = flags.Parse(os.Args[1:])
+
+	command := "run"
+	if flags.NArg() > 0 {
+		command = flags.Arg(0)
+	}
+	if flags.NArg() > 1 {
+		flags.Usage()
+		os.Exit(2)
+	}
+
+	switch command {
+	case "version":
+		fmt.Printf("gsp-daemon %s (API-Version %d)\n", version.Version, version.APIVersion)
+	case "check-config":
+		cfg, warnings, err := config.Load(*configPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		for _, warning := range warnings {
+			fmt.Fprintln(os.Stderr, "Warnung:", warning)
+		}
+		fmt.Printf("Konfiguration in Ordnung: API %s (TLS %s), SFTP-Port %d, Daten in %s\n",
+			cfg.Address(), cfg.API.TLS.Mode, cfg.SFTP.Port, cfg.System.DataDirectory)
+	case "run":
+		logger, err := newLogger(*logLevel)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		if err := run(*configPath, logger); err != nil {
+			logger.Error("Daemon beendet mit Fehler", "error", err)
+			os.Exit(1)
+		}
+	default:
+		fmt.Fprintf(os.Stderr, "Unbekannter Befehl %q\n\n", command)
+		flags.Usage()
+		os.Exit(2)
+	}
+}
+
+func newLogger(level string) (*slog.Logger, error) {
+	var parsed slog.Level
+	if err := parsed.UnmarshalText([]byte(strings.ToUpper(level))); err != nil {
+		return nil, fmt.Errorf("unbekannte Protokollstufe %q", level)
+	}
+	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: parsed})), nil
+}
+
+func run(configPath string, logger *slog.Logger) error {
+	cfg, warnings, err := config.Load(configPath)
+	if err != nil {
+		return err
+	}
+	for _, warning := range warnings {
+		logger.Warn(warning)
+	}
+	if err := cfg.EnsureDirectories(); err != nil {
+		return err
+	}
+	logger.Info("Daemon startet", "version", version.Version, "apiVersion", version.APIVersion, "node", cfg.UUID)
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	dockerClient, err := docker.New(cfg.Docker.Socket)
+	if err != nil {
+		return err
+	}
+	defer dockerClient.Close()
+	if status, err := dockerClient.Status(ctx); err != nil {
+		logger.Warn("Docker nicht erreichbar; Server lassen sich erst starten, wenn Docker läuft",
+			"socket", cfg.Docker.Socket, "error", err)
+	} else {
+		logger.Info("Docker verbunden", "version", status.Version, "containers", status.ContainersTotal)
+	}
+
+	h := host.Default()
+	buffer := metrics.NewBuffer()
+	if loaded, err := buffer.Load(cfg.MetricsFile(), time.Now()); err != nil {
+		logger.Warn("Gespeicherter Messverlauf nicht lesbar, beginne leer", "error", err)
+	} else if loaded > 0 {
+		logger.Info("Messverlauf geladen", "samples", loaded)
+	}
+	saveMetrics := func() {
+		if err := buffer.Save(cfg.MetricsFile()); err != nil {
+			logger.Error("Messverlauf nicht gespeichert", "error", err)
+		}
+	}
+
+	var background sync.WaitGroup
+	collector := metrics.NewCollector(h, cfg.System.DataDirectory, buffer, logger)
+	background.Go(func() { collector.Run(ctx) })
+	background.Go(func() {
+		ticker := time.NewTicker(metricsSaveInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				saveMetrics()
+			}
+		}
+	})
+
+	server := api.New(api.Options{
+		Config:  cfg,
+		Host:    h,
+		Metrics: buffer,
+		Docker:  dockerClient,
+		Logger:  logger,
+		Version: version.Version,
+	})
+	runErr := server.Run(ctx)
+	stop()
+	background.Wait()
+	saveMetrics()
+	if runErr != nil && !errors.Is(runErr, context.Canceled) {
+		return runErr
+	}
+	logger.Info("Daemon beendet")
+	return nil
+}

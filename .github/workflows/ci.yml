@@ -85,3 +85,37 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  daemon:
+    name: Daemon (Go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: daemon
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: daemon/go.mod
+          cache-dependency-path: daemon/go.sum
+
+      - name: Formatierung und go vet
+        run: make lint
+
+      - name: Tests (mit Race-Detector, inkl. Docker-Engine des Runners)
+        run: make test
+
+      - name: Vertrag unverändert
+        run: git diff --exit-code -- testdata/contract
+
+      - name: Build
+        run: make build VERSION="0.1.0-${GITHUB_SHA::7}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsp-daemon-linux-amd64
+          path: daemon/dist/gsp-daemon-linux-amd64
+          retention-days: 30

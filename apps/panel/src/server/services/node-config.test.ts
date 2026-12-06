@@ -29,4 +29,11 @@ describe("renderNodeConfig", () => {
     expect(nodeTlsMode({ scheme: "http", behindProxy: false })).toBe("off");
     expect(renderNodeConfig({ ...input, behindProxy: true })).not.toContain("domain:");
   });
+
+  it("lässt den Daemon hinter einem Proxy nur lokal lauschen", () => {
+    const config = renderNodeConfig({ ...input, behindProxy: true, daemonPort: 443 });
+    expect(config).toContain('  host: "127.0.0.1"\n  port: 8080\n');
+    expect(config).toContain("node1.lostevo.de:443 hierher weiter");
+    expect(renderNodeConfig(input)).toContain('  host: "0.0.0.0"\n  port: 8443\n');
+  });
 });

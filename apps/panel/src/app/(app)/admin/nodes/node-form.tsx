@@ -144,7 +144,12 @@ export function NodeForm({
           </Select>
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <Field name="daemonPort" label={t("daemonPort")} error={err("daemonPort")}>
+          <Field
+            name="daemonPort"
+            label={t("daemonPort")}
+            hint={t("daemonPortHint")}
+            error={err("daemonPort")}
+          >
             {number("daemonPort", { min: 1, max: 65535 })}
           </Field>
           <Field name="sftpPort" label={t("sftpPort")} error={err("sftpPort")}>

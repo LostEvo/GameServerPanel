@@ -1,9 +1,12 @@
 import { z } from "zod";
 
 /**
- * Vertrag zwischen Panel und Daemon (Go, apps/daemon). Der Daemon liefert diese Formen;
+ * Vertrag zwischen Panel und Daemon (Go, daemon/). Der Daemon liefert diese Formen;
  * Panel und Worker prüfen jede Antwort mit den Schemas, bevor sie etwas speichern.
  * Alle Größen in Byte, Zeitpunkte als ISO-8601 in UTC.
+ *
+ * Beispielantworten des echten Daemons liegen in daemon/testdata/contract; contract.test.ts prüft sie
+ * gegen diese Schemas, damit beide Seiten nicht auseinanderlaufen.
  */
 export const DAEMON_API_VERSION = 1;
 

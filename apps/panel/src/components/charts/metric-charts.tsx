@@ -29,6 +29,41 @@ function useTimeFormat(range: ChartRange) {
   return { short: (ts: number) => short.format(ts), long: (ts: number) => long.format(ts) };
 }
 
+/**
+ * Linien zeigen einzelne Werte zwischen Lücken nicht an (ein Pfad aus einem Punkt ist unsichtbar),
+ * z. B. direkt nach dem ersten Kontakt mit einer Node. Solche Werte bekommen einen Punkt (8 px).
+ */
+function isolatedDot(slots: MetricSlot[], key: SeriesSpec["key"], color: string) {
+  const hasValue = (index: number) => {
+    const value = slots[index]?.[key];
+    return value !== null && value !== undefined;
+  };
+  return function IsolatedDot(props: { cx?: number; cy?: number; index?: number }) {
+    const { cx, cy, index = 0 } = props;
+    if (
+      cx === undefined ||
+      cy === undefined ||
+      !hasValue(index) ||
+      hasValue(index - 1) ||
+      hasValue(index + 1)
+    ) {
+      return <g key={`dot-${key}-${index}`} />;
+    }
+    return (
+      <circle
+        key={`dot-${key}-${index}`}
+        className="isolated-dot"
+        cx={cx}
+        cy={cy}
+        r={4}
+        fill={color}
+        stroke="var(--panel)"
+        strokeWidth={2}
+      />
+    );
+  };
+}
+
 /** Einzelner Graph: eine Größe, eine y-Achse; bei zwei Reihen Legende mit aktuellen Werten. */
 function MetricChart({
   title,
@@ -194,7 +229,7 @@ function MetricChart({
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    dot={false}
+                    dot={isolatedDot(slots, spec.key, spec.color)}
                     activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--panel)" }}
                     connectNulls={false}
                     isAnimationActive={false}

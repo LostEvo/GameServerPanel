@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-06 · Status: **freigegeben**, Umsetzung läuft (Schritte 0–2 abgeschlossen)
+Stand: 2026-12-06 · Status: **freigegeben**, Umsetzung läuft (Schritte 0–3 abgeschlossen)
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -30,7 +30,7 @@ für den Aufbau.
 | ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `apps/panel`  | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui (Radix), Prisma 7, Auth.js v5 | Oberfläche, Rechte, Datenhaltung, öffentliche REST-API, Remote-API für Nodes          |
 | `apps/worker` | Node.js/TypeScript, BullMQ                                                                   | Telemetrie-Historie, Zeitpläne, Mails, Discord-Webhooks, Log- und Metrik-Aufräumen    |
-| `daemon/`     | Go 1.24, Docker SDK, `gorilla/websocket`, `pkg/sftp`                                         | Container-Lifecycle, Ressourcenlimits, Konsole, Dateien, SFTP, Backups, Konsolen-Logs |
+| `daemon/`     | Go 1.26, Moby-Client, `gorilla/websocket`, `pkg/sftp`                                        | Container-Lifecycle, Ressourcenlimits, Konsole, Dateien, SFTP, Backups, Konsolen-Logs |
 | Datenbank     | MariaDB 11                                                                                   | Gesamter Zustand des Panels                                                           |
 | Redis         | Redis 7                                                                                      | Queues, Rate-Limits, Pub/Sub, kurzlebige Caches                                       |
 
@@ -49,8 +49,8 @@ packages/
   shared/           Zod-Schemas, Typen, Rechte-Konstanten, gemeinsam für Panel und Worker
   daemon-api/       TypeScript-Typen der Daemon-API (aus OpenAPI des Daemons generiert)
   config/           tsconfig-, eslint- und tailwind-Basis
-daemon/             Go-Modul (cmd/daemon, internal/{api,docker,server,files,sftp,backup,logs,metrics,config})
-deploy/             docker-compose.yml, Caddyfile, install-daemon.sh, systemd-Unit
+daemon/             Go-Modul (cmd/gsp-daemon, internal/{api,config,docker,host,metrics,version}; später server,files,sftp,backup,logs)
+deploy/             docker-compose.yml, Caddyfile; daemon/ mit install-daemon.sh und systemd-Unit
 docs/               Architektur, API, Betrieb
 ```
 
@@ -211,12 +211,14 @@ Das Verdichten macht der Worker.
 
 **Node einrichten**
 
-1. Ein Admin legt die Node an. Das Panel erzeugt `tokenId` und `token` (32 Byte) und zeigt einen
-   Installationsbefehl an.
-2. `install-daemon.sh` installiert die Binary und eine systemd-Unit, schreibt
-   `/etc/gsp/config.yml` (Panel-URL, Token, Panel-Public-Key) und holt ein Let's-Encrypt-Zertifikat
-   für die FQDN der Node (ACME im Daemon über `autocert`).
-3. Der Daemon meldet sich beim Panel und lädt beim Start alle Server-Konfigurationen.
+1. Ein Admin legt die Node an. Das Panel erzeugt `tokenId` und `token` (32 Byte) und zeigt die fertige
+   `/etc/gsp/config.yml` an.
+2. `deploy/daemon/install-daemon.sh` installiert Binary und systemd-Unit; die Konfiguration wird aus dem
+   Panel kopiert (Anleitung: [`docs/DAEMON.md`](DAEMON.md)). TLS übernimmt entweder ein Reverse-Proxy
+   (Caddy auf demselben Host, Daemon lauscht auf `127.0.0.1:8080`) oder der Daemon selbst per ACME
+   (`autocert`, HTTP-01 auf Port 80).
+3. Der Worker fragt den Daemon jede Minute ab; ab Schritt 5 lädt der Daemon beim Start zusätzlich alle
+   Server-Konfigurationen vom Panel.
 
 **Authentifizierung**
 
@@ -458,7 +460,7 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
 ## 17. Technische Festlegungen aus Schritt 0
 
 - **Versionen:** Node.js 22, pnpm 10, Turborepo 2, Next.js 16, React 19, Tailwind CSS 4, Prisma 7 mit
-  MariaDB-Treiberadapter, Zod 4, ESLint 9, TypeScript 5.9, Vitest, Go 1.24 (Daemon).
+  MariaDB-Treiberadapter, Zod 4, ESLint 9, TypeScript 5.9, Vitest, Go 1.26 (Daemon; von den aktuellen Moby- und x/crypto-Modulen vorausgesetzt).
 - **Schriften** kommen aus npm (`@fontsource-variable/*`), damit Build und Betrieb keine Verbindung zu
   Google Fonts brauchen.
 - **Eine `.env`** im Wurzelverzeichnis für Panel, Worker und Prisma.
@@ -516,3 +518,25 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
   (`25565-25600, 27015`). Doppelte IP/Port-Kombinationen werden übersprungen; löschen lassen sich nur
   Allocations ohne Server.
 - **Kapazität:** vergebbar = Größe × (1 + Überbuchung/100). Negative Werte halten eine Reserve frei.
+
+## 19. Festlegungen aus Schritt 3 (Daemon-Grundgerüst)
+
+- **Aufbau:** `cmd/gsp-daemon` (Befehle `run`, `check-config`, `version`), `internal/config` (YAML mit
+  `KnownFields`, sammelt alle Fehler), `internal/host` (`/proc`, `statfs`, `uname`; Pfade für Tests
+  austauschbar), `internal/metrics` (Messung zu jeder vollen Minute, Ringpuffer mit 1440 Werten),
+  `internal/docker` (Moby-Client mit Aushandeln der API-Version), `internal/api` (HTTP-Server).
+- **Statische Binary** (`CGO_ENABLED=0`), Version per `-ldflags`; die CI baut sie bei jedem Lauf und
+  stellt sie als Artefakt bereit.
+- **Messwerte:** CPU aus der Differenz von `/proc/stat` (iowait zählt als Leerlauf), RAM als
+  `MemTotal − MemAvailable`, Disk über `statfs` des Datenverzeichnisses, Netzwerk als Summe der
+  physischen Schnittstellen (Docker-Bridges, veth und Tunnel zählen nicht, sonst doppelt). Zähler, die
+  zurückspringen, ergeben 0 statt riesiger Werte. Der Puffer wird alle 10 Minuten und beim Beenden in
+  `/var/lib/gsp/metrics.json` gespeichert.
+- **Vertragstest:** Der Go-Test schreibt die echten Antworten nach `daemon/testdata/contract`;
+  `packages/shared/src/daemon/contract.test.ts` prüft dieselben Dateien mit den Zod-Schemas. Die CI
+  bricht ab, wenn die Dateien nicht zum Code passen oder ein Schema sie ablehnt.
+- **Protokoll:** JSON über `slog` auf stdout (journald). Erfolgreiche Anfragen nur auf Debug-Ebene, da der
+  Worker jede Minute abfragt; abgelehnte Tokens als Warnung mit Absenderadresse (hinter einem lokalen
+  Proxy aus `X-Forwarded-For`).
+- **systemd:** läuft als root (Docker-Socket, später Dateien der Game-Server), mit `NoNewPrivileges`,
+  `ProtectSystem=full`, `ProtectHome` und `PrivateTmp`; `check-config` vor jedem Start.

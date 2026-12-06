@@ -15,11 +15,12 @@ Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · De
 | `packages/db`     | Prisma 7 (MariaDB), Schema, Migrationen, Seed                                        |
 | `packages/shared` | Rechte, Einstellungen, Validierung, Formatierung; serverseitig Krypto und Passwörter |
 | `packages/config` | Gemeinsame TypeScript- und ESLint-Konfiguration                                      |
-| `deploy/`         | Compose-Dateien für Entwicklung (später Produktion und Daemon-Installer)             |
+| `daemon`          | Go-Daemon für die Nodes (Systeminfos, Messwerte; später Server, Konsole, SFTP)       |
+| `deploy/`         | Compose-Dateien für Entwicklung, `daemon/` mit Installer und systemd-Unit            |
 
 ## Lokale Entwicklung
 
-Voraussetzungen: Node.js ≥ 22.12, pnpm 10, Docker (für MariaDB und Redis).
+Voraussetzungen: Node.js ≥ 22.12, pnpm 10, Docker (für MariaDB und Redis), Go 1.26 (nur für den Daemon).
 
 ```bash
 pnpm install
@@ -66,6 +67,9 @@ Ohne SMTP-Server funktioniert alles: Passwort-Resets und Einrichtungslinks erzeu
 | `pnpm db:migrate`                            | Neue Migration aus Schemaänderungen erzeugen (Entwicklung)        |
 | `pnpm db:deploy`                             | Vorhandene Migrationen anwenden                                   |
 | `pnpm db:seed`                               | Standard-Einstellungen und ersten Root-Admin anlegen (idempotent) |
+| `pnpm daemon:build` / `pnpm daemon:test`     | Daemon-Binary bauen bzw. Go-Tests ausführen                       |
 
 Der Worker-Integrationstest (`apps/worker`) läuft gegen die Datenbank aus `DATABASE_URL` und wird
 übersprungen, wenn keine gesetzt ist.
+
+Den Daemon auf einer Node einrichten: [docs/DAEMON.md](docs/DAEMON.md).
