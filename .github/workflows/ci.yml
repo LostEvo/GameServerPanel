@@ -150,13 +150,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: docker/setup-buildx-action@v3
-
+      # Das eingebaute BuildKit des Runners; die drei Ziele teilen sich die Stufen im lokalen Cache
       - name: Panel, Worker und Migrationen bauen
         run: |
           for target in migrate worker panel; do
-            docker buildx build --target "$target" --tag "gsp-$target:ci" \
-              --cache-from type=gha,scope=gsp --cache-to type=gha,mode=max,scope=gsp --load .
+            docker build --target "$target" --tag "gsp-$target:ci" .
           done
 
       - name: Compose-Datei prüfen
