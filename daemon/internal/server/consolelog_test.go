@@ -193,12 +193,11 @@ func TestBusDropsSlowSubscribers(t *testing.T) {
 	b := newBus()
 	fast := b.subscribe()
 	slow := b.subscribe()
-	go func() {
-		for range fast.Events() {
-		}
-	}()
+	// Der schnelle Abonnent liest jedes Ereignis sofort (synchron, damit er auf langsamen Runnern nicht
+	// selbst zurückfällt); der langsame liest nichts und läuft über.
 	for range subscriptionBuffer + 1 {
 		b.publish(Event{Type: EventConsole, Line: "x"})
+		<-fast.Events()
 	}
 	for range slow.Events() {
 	}
