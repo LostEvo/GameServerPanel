@@ -1,0 +1,8 @@
+{
+  "extends": "@gsp/config/tsconfig.library.json",
+  "compilerOptions": {
+    // page.evaluate() läuft im Browser
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["tests", "playwright.config.ts", "eslint.config.js"]
+}

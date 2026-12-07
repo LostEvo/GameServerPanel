@@ -18,7 +18,8 @@
     "db:generate": "pnpm --filter @gsp/db generate",
     "db:migrate": "pnpm --filter @gsp/db migrate:dev",
     "db:deploy": "pnpm --filter @gsp/db migrate:deploy",
-    "db:seed": "pnpm --filter @gsp/db seed"
+    "db:seed": "pnpm --filter @gsp/db seed",
+    "e2e": "pnpm --filter @gsp/e2e test:e2e"
   },
   "devDependencies": {
     "prettier": "3.10.2",

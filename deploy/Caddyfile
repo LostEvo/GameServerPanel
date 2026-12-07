@@ -1,0 +1,17 @@
+# Caddy holt und erneuert die TLS-Zertifikate selbst (Let's Encrypt). Werte kommen aus deploy/.env.
+{
+	email {$ACME_EMAIL}
+}
+
+{$PANEL_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy {$PANEL_UPSTREAM}
+	header -Server
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Weitere Seiten, z. B. der Daemon auf demselben Host: caddy/sites/node.caddy.example
+import /etc/caddy/sites/*.caddy

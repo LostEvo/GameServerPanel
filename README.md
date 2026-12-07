@@ -4,7 +4,8 @@ Panel zur Verwaltung von Game-Servern (Garry's Mod, Minecraft, FiveM u. a.) auf 
 Es besteht aus einem Next.js-Panel, einem Hintergrund-Worker und einem Go-Daemon auf jeder Node, der
 die Docker-Container steuert.
 
-Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Design-System: [`docs/DESIGN.md`](docs/DESIGN.md)
+Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Design-System: [`docs/DESIGN.md`](docs/DESIGN.md) ·
+Betrieb auf einem eigenen Server: [`docs/BETRIEB.md`](docs/BETRIEB.md)
 
 ## Aufbau
 
@@ -15,8 +16,9 @@ Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · De
 | `packages/db`     | Prisma 7 (MariaDB), Schema, Migrationen, Seed                                        |
 | `packages/shared` | Rechte, Einstellungen, Validierung, Formatierung; serverseitig Krypto und Passwörter |
 | `packages/config` | Gemeinsame TypeScript- und ESLint-Konfiguration                                      |
-| `daemon`          | Go-Daemon für die Nodes (Systeminfos, Messwerte; später Server, Konsole, SFTP)       |
-| `deploy/`         | Compose-Dateien für Entwicklung, `daemon/` mit Installer und systemd-Unit            |
+| `daemon`          | Go-Daemon für die Nodes: Docker-Server, Konsole, Dateien, SFTP, Messwerte            |
+| `deploy/`         | Compose-Dateien für Entwicklung und Betrieb, Caddy, Sicherung, Daemon-Installer      |
+| `e2e`             | Playwright-Browser-Tests ([`e2e/README.md`](e2e/README.md))                          |
 
 ## Lokale Entwicklung
 
@@ -71,6 +73,7 @@ Ohne SMTP-Server funktioniert alles: Passwort-Resets und Einrichtungslinks erzeu
 | `pnpm db:deploy`                             | Vorhandene Migrationen anwenden                                                  |
 | `pnpm db:seed`                               | Standard-Einstellungen, Standard-Eggs und ersten Root-Admin anlegen (idempotent) |
 | `pnpm daemon:build` / `pnpm daemon:test`     | Daemon-Binary bauen bzw. Go-Tests ausführen                                      |
+| `pnpm e2e`                                   | Playwright-Browser-Tests gegen das gebaute Panel (Anleitung in `e2e/README.md`)  |
 
 Der Worker-Integrationstest (`apps/worker`) läuft gegen die Datenbank aus `DATABASE_URL` und wird
 übersprungen, wenn keine gesetzt ist.

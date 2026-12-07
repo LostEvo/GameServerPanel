@@ -1,0 +1,157 @@
+# Produktivbetrieb des Panels: Caddy (TLS), Panel, Worker, MariaDB, Redis, tägliche Datenbank-Backups.
+# Anleitung: docs/BETRIEB.md
+#   cp deploy/.env.example deploy/.env   # Werte eintragen
+#   docker compose -f deploy/docker-compose.yml up -d --build
+# Der Daemon läuft nicht hier, sondern als systemd-Dienst auf jeder Node (deploy/daemon/).
+name: gsp
+
+x-app-env: &app-env
+  NODE_ENV: production
+  APP_URL: ${APP_URL:?APP_URL fehlt in deploy/.env}
+  APP_KEY: ${APP_KEY:?APP_KEY fehlt in deploy/.env}
+  AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET fehlt in deploy/.env}
+  TRUST_PROXY: "true"
+  DATABASE_URL: mysql://gsp:${DB_PASSWORD:?DB_PASSWORD fehlt in deploy/.env}@mariadb:3306/gsp
+  REDIS_URL: redis://redis:6379
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+# Gemeinsame Härtung der Node-Container: keine Root-Rechte, schreibgeschützt bis auf /tmp
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: gsp
+      MARIADB_USER: gsp
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD fehlt in deploy/.env}
+      MARIADB_AUTO_UPGRADE: "1"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "300 10"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  # Wendet Migrationen an und legt Standard-Einstellungen und -Eggs an; beendet sich danach.
+  migrate:
+    build:
+      context: ..
+      target: migrate
+    image: ${GSP_REGISTRY:-}gsp-migrate:${GSP_TAG:-local}
+    restart: "no"
+    environment:
+      DATABASE_URL: mysql://gsp:${DB_PASSWORD}@mariadb:3306/gsp
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    <<: *hardened
+
+  panel:
+    build:
+      context: ..
+      target: panel
+    image: ${GSP_REGISTRY:-}gsp-panel:${GSP_TAG:-local}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    # Nur lokal erreichbar; von außen kommt man ausschließlich über Caddy herein.
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    <<: *hardened
+    tmpfs:
+      - /tmp
+      # Next.js legt hier zur Laufzeit Caches an
+      - /app/apps/panel/.next/cache:uid=1000,gid=1000
+
+  worker:
+    build:
+      context: ..
+      target: worker
+    image: ${GSP_REGISTRY:-}gsp-worker:${GSP_TAG:-local}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    <<: *hardened
+
+  # Im Host-Netz, damit Caddy auch einen Daemon auf demselben Host (127.0.0.1:8080) erreicht
+  # und die echte Client-IP sieht. Belegt die Ports 80 und 443.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      PANEL_DOMAIN: ${PANEL_DOMAIN:?PANEL_DOMAIN fehlt in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL fehlt in deploy/.env}
+      PANEL_UPSTREAM: 127.0.0.1:${PANEL_PORT:-3000}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/sites:/etc/caddy/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - panel
+
+  # Tägliche Sicherung der Datenbank nach deploy/backups/ (gzip, alte Dateien werden gelöscht).
+  # Sofort sichern: docker compose -f deploy/docker-compose.yml exec backup bash /backup.sh now
+  backup:
+    image: mariadb:11.4
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/backup.sh"]
+    environment:
+      MARIADB_HOST: mariadb
+      MARIADB_PASSWORD: ${DB_ROOT_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-4}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    # Erst nach den Migrationen, sonst sichert der erste Lauf eine halb angelegte Datenbank
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  mariadb:
+  redis:
+  caddy_data:
+  caddy_config:

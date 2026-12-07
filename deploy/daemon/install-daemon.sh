@@ -14,6 +14,19 @@ DATA_DIR=/var/lib/gsp
 UNIT_TARGET=/etc/systemd/system/gsp-daemon.service
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
+firewall_hint() {
+  cat <<HINWEIS
+
+Firewall: Folgende Ports müssen von außen erreichbar sein (z. B. mit ufw):
+  sudo ufw allow 8443/tcp           # Daemon-API (bzw. 443, wenn Caddy davor steht)
+  sudo ufw allow 2022/tcp           # SFTP
+  sudo ufw allow 80/tcp             # nur bei tls.mode "acme" (Let's Encrypt)
+  sudo ufw allow 25565:25600/tcp    # Ports der Game-Server (Allocations im Panel), ggf. auch /udp
+Docker umgeht ufw für veröffentlichte Container-Ports; die Game-Server-Ports sind also offen,
+sobald ein Server läuft. Siehe docs/BETRIEB.md.
+HINWEIS
+}
+
 info() { printf '\033[1;35m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mWarnung:\033[0m %s\n' "$*" >&2; }
 fail() {
@@ -56,6 +69,7 @@ Noch keine Konfiguration vorhanden. Nächste Schritte:
   4. sudo systemctl restart gsp-daemon
   5. journalctl -u gsp-daemon -f   (Protokoll ansehen)
 HINWEIS
+  firewall_hint
   exit 0
 fi
 
@@ -65,6 +79,7 @@ systemctl restart gsp-daemon
 sleep 2
 if systemctl is-active --quiet gsp-daemon; then
   info "Daemon läuft. Protokoll: journalctl -u gsp-daemon -f"
+  firewall_hint
 else
   journalctl -u gsp-daemon -n 20 --no-pager >&2 || true
   fail "Daemon startet nicht, siehe Protokoll oben."

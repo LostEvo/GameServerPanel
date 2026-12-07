@@ -1,0 +1,9 @@
+# Daemon auf demselben Host wie das Panel (siehe docs/BETRIEB.md, Abschnitt Node):
+#   cp deploy/caddy/sites/node.caddy.example deploy/caddy/sites/node.caddy
+#   Domain anpassen, dann: docker compose -f deploy/docker-compose.yml restart caddy
+# Im Panel für die Node: Protokoll HTTPS, Daemon-Port 443, „Hinter einem Reverse-Proxy“ an.
+node1.example.com {
+	# Uploads gehen direkt an den Daemon; keine Größenbegrenzung durch Caddy
+	reverse_proxy 127.0.0.1:8080
+	header -Server
+}

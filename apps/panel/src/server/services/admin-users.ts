@@ -16,20 +16,25 @@ export type UserFilter = "all" | "admins" | "suspended" | "two_factor";
 
 export async function listUsers(input: { query: string; page: number; filter: UserFilter }) {
   const query = input.query.trim();
-  const where: Prisma.UserWhereInput = {
-    ...(query
-      ? {
-          OR: [
-            { email: { contains: query } },
-            { username: { contains: query.toLowerCase() } },
-            { displayName: { contains: query } },
-          ],
-        }
-      : {}),
-    ...(input.filter === "admins" ? { OR: [{ rootAdmin: true }, { adminRoleId: { not: null } }] } : {}),
-    ...(input.filter === "suspended" ? { suspended: true } : {}),
-    ...(input.filter === "two_factor" ? { totpEnabledAt: { not: null } } : {}),
-  };
+  // AND, damit sich Suche und Filter "Admins" (beide mit OR) nicht gegenseitig überschreiben
+  const conditions: Prisma.UserWhereInput[] = [];
+  if (query) {
+    conditions.push({
+      OR: [
+        { email: { contains: query } },
+        { username: { contains: query.toLowerCase() } },
+        { displayName: { contains: query } },
+      ],
+    });
+  }
+  if (input.filter === "admins") {
+    conditions.push({ OR: [{ rootAdmin: true }, { adminRoleId: { not: null } }] });
+  } else if (input.filter === "suspended") {
+    conditions.push({ suspended: true });
+  } else if (input.filter === "two_factor") {
+    conditions.push({ totpEnabledAt: { not: null } });
+  }
+  const where: Prisma.UserWhereInput = { AND: conditions };
   const [total, items] = await Promise.all([
     db().user.count({ where }),
     db().user.findMany({

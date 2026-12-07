@@ -2,7 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import NextAuth, { type NextAuthConfig } from "next-auth";
 import Discord, { type DiscordProfile } from "next-auth/providers/discord";
-import { LOCALE_COOKIE } from "@/i18n/locale";
+import { setLocaleCookie } from "@/i18n/cookie";
+import { isLocale } from "@/i18n/locale";
 import { logActivity } from "../activity";
 import { db } from "../db";
 import { env, isDiscordConfigured, secureCookies } from "../env";
@@ -123,12 +124,7 @@ function buildConfig(): NextAuthConfig {
           data: { lastLoginAt: new Date() },
           select: { locale: true },
         });
-        const cookieStore = await cookies();
-        cookieStore.set(LOCALE_COOKIE, updated.locale, {
-          path: "/",
-          maxAge: 60 * 60 * 24 * 365,
-          sameSite: "lax",
-        });
+        await setLocaleCookie(isLocale(updated.locale) ? updated.locale : "de");
         await logActivity({
           event: isNewUser ? "auth:register" : "auth:login.discord",
           actorId: user.id,

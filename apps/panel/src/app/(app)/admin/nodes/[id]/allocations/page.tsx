@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { cn } from "@/lib/utils";
+import { cn, parsePage } from "@/lib/utils";
 import { hasAdminPermission, requireAdminPermission } from "@/server/auth/guards";
 import { listAllocations, type AllocationFilter } from "@/server/services/allocations";
 import { getNode } from "@/server/services/nodes";
@@ -37,7 +37,7 @@ export default async function NodeAllocationsPage({
   }
   const query = (search.q ?? "").slice(0, 100);
   const filter = FILTERS.find((entry) => entry === search.filter) ?? "all";
-  const page = Math.max(1, Number.parseInt(search.page ?? "1", 10) || 1);
+  const page = parsePage(search.page);
   const [t, result] = await Promise.all([
     getTranslations("admin.allocations"),
     listAllocations(node.id, { query, page, filter }),

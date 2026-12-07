@@ -1,0 +1,296 @@
+# Betrieb
+
+Diese Anleitung beschreibt, wie das Panel auf einem eigenen Linux-Server läuft: Installation, Nodes,
+Updates, Sicherungen und Fehlersuche. Die lokale Entwicklung steht in der [README](../README.md),
+Details zum Daemon in [DAEMON.md](DAEMON.md).
+
+## Überblick
+
+`deploy/docker-compose.yml` startet alles, was das Panel braucht:
+
+| Dienst    | Aufgabe                                                                    |
+| --------- | -------------------------------------------------------------------------- |
+| `caddy`   | TLS mit Let's Encrypt, Reverse-Proxy auf Port 80/443 (Netzwerk des Hosts)  |
+| `panel`   | Next.js-Panel, nur unter `127.0.0.1:${PANEL_PORT}` erreichbar              |
+| `worker`  | Hintergrundaufgaben: Aufräumen, Node-Telemetrie, Verdichtung der Messwerte |
+| `mariadb` | Datenbank (Volume `mariadb`)                                               |
+| `redis`   | Warteschlangen, Rate-Limits, Cache (Volume `redis`)                        |
+| `migrate` | läuft bei jedem Start einmal: Migrationen und Seed, danach beendet er sich |
+| `backup`  | tägliche Sicherung der Datenbank nach `deploy/backups/`                    |
+
+Die Game-Server laufen nicht im Panel, sondern auf **Nodes**: Linux-Hosts mit Docker und dem Daemon
+`gsp-daemon`. Panel und Node dürfen derselbe Server sein.
+
+Alle Container laufen ohne Root-Rechte (außer MariaDB, Redis und Caddy in ihren offiziellen Images),
+mit schreibgeschütztem Dateisystem, ohne Linux-Capabilities und mit `no-new-privileges`.
+
+## Voraussetzungen
+
+- Linux-Server mit Docker Engine und dem Compose-Plugin
+  ([Installationsanleitung](https://docs.docker.com/engine/install/ubuntu/)), mindestens 2 GB RAM
+  und 10 GB freier Speicher für das Panel allein.
+- Eine Domain für das Panel. Ein **A-Record** (und bei IPv6 ein **AAAA-Record**) zeigt auf den Server,
+  z. B. `panel.example.com`.
+- Für jede Node mit eigener Domain (empfohlen) ebenfalls ein Record, z. B. `node1.example.com`.
+- Ports 80 und 443 sind frei und von außen erreichbar.
+
+## Installation
+
+1. Repository holen:
+
+   ```bash
+   git clone https://github.com/lostevo/gameserverpanel.git /opt/gsp
+   ```
+
+   ```bash
+   cd /opt/gsp
+   ```
+
+2. Umgebung anlegen:
+
+   ```bash
+   cp deploy/.env.example deploy/.env
+   ```
+
+   ```bash
+   chmod 600 deploy/.env
+   ```
+
+3. Geheimnisse erzeugen und in `deploy/.env` eintragen:
+
+   ```bash
+   printf 'APP_KEY=%s\nAUTH_SECRET=%s\nDB_PASSWORD=%s\nDB_ROOT_PASSWORD=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)"
+   ```
+
+   Die Ausgabe ersetzt die leeren Zeilen in `deploy/.env`. Außerdem `PANEL_DOMAIN`, `APP_URL`
+   (`https://` + Domain) und `ACME_EMAIL` setzen.
+
+   > `APP_KEY` verschlüsselt Daemon-Tokens, 2FA-Geheimnisse und weitere Daten in der Datenbank.
+   > Nach dem ersten Start darf er sich **nie** ändern. Bewahre `deploy/.env` zusätzlich an einem
+   > sicheren Ort auf (z. B. im Passwort-Manager).
+
+4. Optional den ersten Admin vorgeben (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_USERNAME`,
+   `SEED_ADMIN_PASSWORD`). Ohne diese Werte wird der erste Nutzer, der sich unter `/register`
+   registriert, Root-Admin. Dann direkt nach dem Start registrieren.
+
+5. Bauen und starten:
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml up -d --build
+   ```
+
+   Der erste Build dauert einige Minuten. Den Zustand zeigt:
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml ps
+   ```
+
+   `migrate` steht danach auf „Exited (0)“, alle anderen Dienste auf „healthy“ bzw. „running“.
+
+6. `https://<PANEL_DOMAIN>` öffnen und anmelden. Caddy holt das Zertifikat beim ersten Aufruf;
+   das kann einige Sekunden dauern.
+
+7. Unter **Admin → Einstellungen** Name, Registrierungsmodus und optional SMTP eintragen.
+   Discord-Login: [DISCORD.md](DISCORD.md).
+
+Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
+`required variable APP_KEY is missing a value` ab. Startet das Panel mit ungültigen Werten (z. B.
+`APP_KEY` nicht 32 Byte), beendet es sich und nennt den Fehler im Log.
+
+## Node einrichten
+
+1. Im Panel unter **Admin → Standorte** einen Standort und unter **Admin → Nodes** die Node anlegen.
+   Welche Einstellungen passen, steht in [DAEMON.md](DAEMON.md#welche-einstellungen-passen).
+2. Die Daemon-Binary herunterladen. Jedes Release enthält Binaries für amd64 und arm64, das
+   Installationsskript, die systemd-Unit und `SHA256SUMS`:
+
+   ```bash
+   VERSION=0.2.0
+   ```
+
+   ```bash
+   mkdir -p ~/gsp-daemon && cd ~/gsp-daemon
+   ```
+
+   ```bash
+   for f in gsp-daemon-linux-amd64 install-daemon.sh gsp-daemon.service SHA256SUMS; do curl -fLO "https://github.com/lostevo/gameserverpanel/releases/download/v$VERSION/$f"; done
+   ```
+
+   ```bash
+   sha256sum --check --ignore-missing SHA256SUMS
+   ```
+
+   Alle Zeilen müssen `OK` melden. Auf arm64-Hosts `gsp-daemon-linux-arm64` laden.
+
+3. Installieren und die Konfiguration aus **Nodes → Node → Konfiguration** nach
+   `/etc/gsp/config.yml` kopieren:
+
+   ```bash
+   chmod +x install-daemon.sh && sudo ./install-daemon.sh ./gsp-daemon-linux-amd64
+   ```
+
+   ```bash
+   sudo nano /etc/gsp/config.yml
+   ```
+
+   ```bash
+   sudo systemctl restart gsp-daemon
+   ```
+
+4. Innerhalb einer Minute steht die Node im Panel auf **Online**. Unter **Allocations** die Ports für
+   Game-Server hinzufügen (z. B. `25565-25600`).
+
+### Node auf demselben Server wie das Panel
+
+Caddy belegt bereits 80 und 443. Der Daemon lauscht deshalb lokal und Caddy leitet weiter:
+
+1. Im Panel für die Node Protokoll **HTTPS**, Daemon-Port **443** und **Hinter einem Reverse-Proxy**
+   wählen. Die erzeugte Konfiguration lässt den Daemon dann nur unter `127.0.0.1:8080` ohne eigenes
+   TLS lauschen.
+2. Die Caddy-Seite anlegen und die Domain der Node eintragen:
+
+   ```bash
+   cp deploy/caddy/sites/node.caddy.example deploy/caddy/sites/node.caddy
+   ```
+
+   ```bash
+   nano deploy/caddy/sites/node.caddy
+   ```
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml restart caddy
+   ```
+
+SFTP (Port 2022) und die Game-Server-Ports laufen nicht über Caddy und werden direkt freigegeben.
+
+### Firewall
+
+Von außen erreichbar sein müssen:
+
+| Port                      | Wofür                                                          |
+| ------------------------- | -------------------------------------------------------------- |
+| 80, 443/tcp               | Panel (Caddy); bei Nodes mit `tls.mode: acme` Port 80 für ACME |
+| 8443/tcp                  | Daemon-API, wenn kein Reverse-Proxy davor steht                |
+| 2022/tcp                  | SFTP                                                           |
+| Allocation-Ports, tcp+udp | Game-Server, z. B. 25565–25600                                 |
+
+Mit ufw:
+
+```bash
+sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 2022/tcp
+```
+
+```bash
+sudo ufw allow 25565:25600/tcp && sudo ufw allow 25565:25600/udp
+```
+
+Docker trägt veröffentlichte Container-Ports an ufw vorbei in iptables ein. Die Ports eines laufenden
+Game-Servers sind damit immer offen; die Firewall schützt nur die übrigen Dienste des Hosts. MariaDB,
+Redis und das Panel selbst veröffentlichen keine Ports nach außen (das Panel nur auf `127.0.0.1`).
+
+## Updates
+
+**Panel** (eigener Build):
+
+```bash
+cd /opt/gsp && git pull
+```
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Mit fertigen Images aus einem Release stattdessen in `deploy/.env` `GSP_REGISTRY=ghcr.io/lostevo/`
+und `GSP_TAG=<Version>` setzen, dann:
+
+```bash
+docker compose -f deploy/docker-compose.yml pull
+```
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d
+```
+
+`migrate` wendet neue Migrationen beim Start an, bevor Panel und Worker hochfahren. Vor größeren
+Updates eine Sicherung anlegen (siehe unten).
+
+**Daemon:** die neue Binary wie bei der Installation laden, prüfen und `install-daemon.sh` erneut
+ausführen. Konfiguration und Server bleiben erhalten, laufende Game-Server laufen weiter.
+
+## Sicherungen
+
+Der Dienst `backup` sichert die Datenbank täglich um `BACKUP_HOUR` Uhr (UTC) nach
+`deploy/backups/gsp-JJJJ-MM-TT_HHMMSS.sql.gz` und löscht Dateien älter als `BACKUP_KEEP_DAYS` Tage.
+Beim Start wird sofort gesichert, wenn es für den Tag noch keine Sicherung gibt.
+
+Sofort sichern:
+
+```bash
+docker compose -f deploy/docker-compose.yml exec backup /backup.sh now
+```
+
+Zum vollständigen Wiederherstellen gehören **die Datenbank-Sicherung und `deploy/.env`**: Ohne den
+passenden `APP_KEY` lassen sich die verschlüsselten Daten nicht mehr lesen. Kopiere beides regelmäßig
+auf einen anderen Rechner. Die Dateien der Game-Server liegen auf den Nodes unter
+`/var/lib/gsp/volumes/` und sind nicht Teil dieser Sicherung.
+
+Wiederherstellen (überschreibt die aktuelle Datenbank):
+
+```bash
+docker compose -f deploy/docker-compose.yml stop panel worker
+```
+
+```bash
+gunzip -c deploy/backups/gsp-2026-12-07_040000.sql.gz | docker compose -f deploy/docker-compose.yml exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"'
+```
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d
+```
+
+Die Sicherung enthält `DROP TABLE`-Anweisungen; Tabellen, die es in der Sicherung nicht gibt, bleiben
+bestehen. Für einen sauberen Stand vorher die Datenbank löschen und neu anlegen
+(`DROP DATABASE gsp; CREATE DATABASE gsp;`).
+
+## Protokolle und Zustand
+
+```bash
+docker compose -f deploy/docker-compose.yml logs -f panel worker
+```
+
+```bash
+curl -fsS https://<PANEL_DOMAIN>/api/health
+```
+
+Der Health-Check meldet `{"status":"ok"}`, wenn Datenbank und Redis erreichbar sind; andernfalls
+HTTP 503 mit `"status":"degraded"`; unter `checks` steht, welcher Teil fehlt. Docker nutzt ihn für den Zustand des `panel`-Containers.
+
+Das **Aktivitätsprotokoll** zeigt, wer was getan hat: Admins unter **Admin → Aktivität**, Nutzer für
+ihr Konto unter **Konto → Aktivität** und pro Server im Reiter **Aktivität** (mit dem Recht
+„Aktivität ansehen“). Einträge werden nach der eingestellten Aufbewahrung (Standard 90 Tage) gelöscht.
+
+## Sicherheit
+
+- Das Panel setzt eine Content-Security-Policy mit Nonce, `X-Frame-Options`, `Referrer-Policy` und
+  bei `https://` HSTS (1 Jahr). Cookies sind dann `Secure` und tragen das Präfix `__Host-`.
+- Anmeldungen sind gedrosselt (8 Versuche pro Konto, 30 pro IP im Zeitfenster). Hinter Caddy sieht
+  das Panel die echte Client-IP. Steht ein weiterer Proxy (z. B. Cloudflare) davor, muss Caddy dessen
+  Adressbereiche als `trusted_proxies` kennen, sonst gilt die Drosselung für die IP des Proxys.
+- Der Daemon läuft als root (er verwaltet Docker und die Dateirechte der Server), aber mit stark
+  eingeschränkter systemd-Unit: nur nötige Capabilities, schreibgeschützt außer `/var/lib/gsp`, keine
+  neuen Namespaces. Mit `systemd-analyze security gsp-daemon` lässt sich das prüfen.
+- Bei Verdacht auf ein kompromittiertes Node-Token: **Nodes → Node → Token zurücksetzen**,
+  Konfiguration neu kopieren und den Dienst neu starten.
+
+## Fehlersuche
+
+| Problem                                                 | Ursache und Lösung                                                                                                                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compose meldet `required variable … is missing a value` | Wert in `deploy/.env` fehlt                                                                                                                                           |
+| `migrate` endet mit Fehler                              | `docker compose -f deploy/docker-compose.yml logs migrate`; meist falsches `DB_PASSWORD` nach Änderung                                                                |
+| Panel startet nicht, Log nennt `APP_KEY`                | Wert ist kein Base64 von 32 Byte; mit `openssl rand -base64 32` erzeugen (nur bei Neuinstallation)                                                                    |
+| Kein Zertifikat, Browser meldet TLS-Fehler              | DNS zeigt nicht auf den Server oder Port 80 ist gesperrt; `docker compose … logs caddy`                                                                               |
+| Anmeldung klappt, aber man landet wieder auf dem Login  | `APP_URL` passt nicht zur aufgerufenen Adresse (Schema und Domain prüfen)                                                                                             |
+| „Zu viele Versuche“ beim Login                          | Drosselung abwarten (15 Minuten) oder Zähler leeren: `docker compose … exec redis redis-cli --scan --pattern 'ratelimit:login:*'` und die Schlüssel mit `del` löschen |
+| Konsole verbindet nicht                                 | Die Node muss vom Browser aus erreichbar sein (Domain, Port, Zertifikat); siehe [DAEMON.md](DAEMON.md)                                                                |
+| Node bleibt „Offline“                                   | [DAEMON.md, Fehlersuche](DAEMON.md#fehlersuche)                                                                                                                       |

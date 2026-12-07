@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PlusIcon, SearchIcon, UsersIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, parsePage } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export default async function AdminUsersPage({
   const params = await searchParams;
   const query = (params.q ?? "").slice(0, 100);
   const filter = FILTERS.find((entry) => entry === params.filter) ?? "all";
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const page = parsePage(params.page);
   const [t, format, result] = await Promise.all([
     getTranslations("admin.users"),
     getFormatter(),

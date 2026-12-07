@@ -45,6 +45,9 @@ export default async function ServerLayout({
           ...(canServer(access, "startup.read")
             ? [{ href: `${base}/startup` as Route, label: t("tabs.startup") }]
             : []),
+          ...(canServer(access, "activity.read")
+            ? [{ href: `${base}/activity` as Route, label: t("tabs.activity") }]
+            : []),
           ...(canServer(access, "settings.reinstall")
             ? [{ href: `${base}/manage` as Route, label: t("tabs.manage") }]
             : []),

@@ -14,6 +14,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           { href: "/account/security", label: t("tabs.security") },
           { href: "/account/sessions", label: t("tabs.sessions") },
           { href: "/account/ssh-keys", label: t("tabs.sshKeys") },
+          { href: "/account/activity", label: t("tabs.activity") },
         ]}
       />
       {children}

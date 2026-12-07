@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { parsePage } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,7 +30,7 @@ export default async function AdminServersPage({
   const current = await requireAdminPermission("servers.read");
   const params = await searchParams;
   const query = (params.q ?? "").slice(0, 100);
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const page = parsePage(params.page);
   const [t, result] = await Promise.all([getTranslations("admin.servers"), listServers({ query, page })]);
 
   return (

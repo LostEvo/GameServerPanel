@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-06 · Status: **freigegeben**, Umsetzung läuft (Schritte 0–3 abgeschlossen)
+Stand: 2026-12-07 · Status: **freigegeben**, Umsetzung läuft (Schritte 0–8 abgeschlossen)
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -704,3 +704,47 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
     Konfiguration, Pfad-Helfer.
   - Ende-zu-Ende im Browser plus SFTP-Client: Editor, Uploads, Drag & Drop, Downloads, Rechte,
     Archive, URL-Sperre, Sperrliste, SSH-Schlüssel, Sperren des Servers.
+
+## 24. Festlegungen aus Schritt 8 (Aktivitätsprotokoll, Härtung, Deployment)
+
+- **Aktivitätsprotokoll:**
+  - Ereignisnamen und Gruppen stehen in `apps/panel/src/lib/activity-events.ts` (auch im Browser nutzbar).
+    Die Übersetzung liegt unter `activity.events.<Ereignis>` mit `:` und `.` durch `_` ersetzt;
+    `ACTIVITY_PARAMS` legt die Platzhalter fest, ein Vitest prüft beide Sprachen dagegen.
+  - Drei Ansichten: Server (Recht `activity.read`, nur `server:*`-Ereignisse; IP-Adressen anderer
+    Nutzer sehen nur Admins), Konto (eigene `auth:`- und `account:`-Ereignisse) und Admin (alles,
+    Filter nach Gruppe, Nutzer, Server und IP). 50 Einträge pro Seite.
+  - Fehlgeschlagene Anmeldungen werden nur für existierende Konten gespeichert, damit das Protokoll
+    nicht mit erfundenen Namen gefüllt werden kann.
+  - Aufbewahrung über die Einstellung `activityRetentionDays` (Standard 90); der Worker löscht ältere
+    Einträge beim Aufräumen alle 15 Minuten.
+- **Härtung des Panels:**
+  - CSP mit Nonce pro Anfrage (`proxy.ts`, `lib/csp.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`,
+    `frame-ancestors 'none'`, `form-action 'self' https://discord.com`, bei HTTPS `upgrade-insecure-requests`
+    und HSTS. `style-src` erlaubt Inline-Styles (Radix und xterm setzen sie zur Laufzeit).
+  - `instrumentation.ts` prüft beim Start die Umgebung; im Produktionsbetrieb beendet sich das Panel bei
+    Fehlern, unsichere Werte (HTTP, localhost) erzeugen Warnungen im Log.
+  - Das Sprach-Cookie ist bei HTTPS `Secure`. Die Nutzersuche im Admin-Bereich verknüpft Suche und
+    Filter jetzt mit UND (vorher überschrieben sie sich).
+- **Daemon-Unit:** Capabilities auf `CHOWN`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `FOWNER`, `FSETID` und
+  `NET_BIND_SERVICE` begrenzt, `ProtectSystem=strict` mit `/var/lib/gsp` beschreibbar, Kernel-, Cgroup-
+  und Namespace-Schutz, nur Unix-, IP- und Netlink-Sockets. Abweichend von Abschnitt 13 läuft der
+  Daemon als root ohne eigenen Benutzer, weil er Dateien mit der UID der Container anlegen muss; der
+  Installer installiert Docker nicht selbst, sondern weist darauf hin.
+- **Deployment-Paket:**
+  - Ein `Dockerfile` mit den Zielen `panel` (Next.js standalone), `worker` und `migrate`
+    (`prisma migrate deploy` und idempotenter Seed). Alle laufen als Nutzer `node`.
+  - `deploy/docker-compose.yml`: MariaDB, Redis, `migrate`, Panel (nur `127.0.0.1`), Worker, Caddy im
+    Host-Netz und eine tägliche Datenbank-Sicherung. Schreibgeschützte Dateisysteme, keine Capabilities,
+    `no-new-privileges`. Pflichtwerte bricht Compose mit Meldung ab.
+  - Caddy liest weitere Seiten aus `deploy/caddy/sites/*.caddy`, z. B. den Daemon auf demselben Host.
+  - Releases (`v*`-Tags): Daemon-Binaries für amd64 und arm64 mit `SHA256SUMS`, Installer und Unit
+    als GitHub-Release; Images unter `ghcr.io/<owner>/gsp-{panel,worker,migrate}`. Ein eingebautes
+    `gsp-daemon update` gibt es noch nicht; Updates laufen über das Release und den Installer.
+  - Betriebsanleitung: `docs/BETRIEB.md`.
+- **Tests:**
+  - Playwright-Suite in `e2e/` (Sicherheits-Header und Nonces, blockierte Inline-Handler, Login-Fehlversuche,
+    SSH-Schlüssel, 2FA mit Wiederherstellungscode, Rechte von Mitgliedern, Aktivitätsprotokoll). Sie läuft
+    in der CI nach dem Build gegen eine frische Datenbank; der Admin meldet sich einmal an.
+  - Die CI baut alle Images und prüft die Compose-Datei mit und ohne Pflichtwerte.
+  - Vitest: CSP, Startprüfung, Ereignis-Übersetzungen (ICU-Parser für Platzhalter), Seiten-Parameter.

@@ -5,9 +5,10 @@ Systeminfos und Messwerte. Quelltext: [`daemon/`](../daemon), Installation: [`de
 
 ## Voraussetzungen
 
-- Linux mit systemd (getestet: Ubuntu 24.04), amd64
+- Linux mit systemd (getestet: Ubuntu 24.04), amd64 oder arm64
 - Docker Engine ([Installationsanleitung](https://docs.docker.com/engine/install/ubuntu/))
-- Ports in der Firewall: der Daemon-Port (direkt) bzw. 443 (hinter Caddy) und der SFTP-Port (Standard 2022)
+- Ports in der Firewall: der Daemon-Port (direkt) bzw. 443 (hinter Caddy) und der SFTP-Port (Standard 2022),
+  siehe [BETRIEB.md](BETRIEB.md#firewall)
 
 ## Binary bauen
 
@@ -18,7 +19,8 @@ pnpm daemon:build
 ```
 
 Die Binary liegt danach unter `daemon/dist/gsp-daemon-linux-amd64`. Alternativ steht sie bei jedem
-CI-Lauf als Artefakt `gsp-daemon-linux-amd64` bereit.
+CI-Lauf als Artefakt `gsp-daemon-linux-amd64` bereit. Fertige Binaries für amd64 und arm64 mit
+Prüfsummen hängen an jedem Release; Download und Prüfung stehen in [BETRIEB.md](BETRIEB.md#node-einrichten).
 
 ## Installieren
 
