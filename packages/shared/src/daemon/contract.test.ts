@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  daemonLogListSchema,
+  daemonLogPageSchema,
+  daemonServerMetricsSchema,
+  remoteActivitySchema,
+  wsServerMessageSchema,
+} from "./console";
 import { DAEMON_API_VERSION, daemonMetricsSchema, daemonSystemSchema } from "./protocol";
 import {
   daemonInstallLogSchema,
@@ -39,5 +46,35 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(detail.state).toBe("running");
     expect(detail.console.length).toBeGreaterThan(0);
     expect(daemonInstallLogSchema.parse(contract("server-install-log")).running).toBe(false);
+  });
+
+  it("WebSocket-Nachrichten passen zum Schema", () => {
+    const messages = wsServerMessageSchema.array().parse(contract("ws-messages"));
+    expect(messages.map((message) => message.type)).toEqual([
+      "ready",
+      "ready",
+      "console",
+      "install",
+      "status",
+      "stats",
+      "auth_ok",
+      "token_expiring",
+      "error",
+    ]);
+    const blind = messages[1];
+    expect(blind?.type === "ready" && blind.console).toBeNull();
+  });
+
+  it("Konsolen-Logs und Minutenwerte passen zu den Schemas", () => {
+    expect(daemonLogListSchema.parse(contract("server-logs")).files[0]?.date).toBe("2026-12-05");
+    const page = daemonLogPageSchema.parse(contract("server-log-page"));
+    expect(page.matches).toBe(page.lines.length);
+    const metrics = daemonServerMetricsSchema.parse(contract("server-metrics"));
+    expect(Object.values(metrics.servers)[0]?.[0]?.cpu).toBe(37.5);
+  });
+
+  it("Aktivitäten, die der Daemon meldet, nimmt das Panel an", () => {
+    const body = remoteActivitySchema.parse(contract("remote-activity"));
+    expect(body.events[0]?.properties).toEqual({ command: "say hallo" });
   });
 });

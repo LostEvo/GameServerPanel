@@ -25,20 +25,33 @@ import { ServerStateBadge } from "./server-state-badge";
 
 const FAST_POLL_MS = 2000;
 const SLOW_POLL_MS = 6000;
+/** Mit offener Konsolen-Verbindung kommen Statuswechsel sofort; die Abfrage gleicht nur den Panel-Status ab. */
+const LIVE_POLL_MS = 30_000;
+const STATUS_DEBOUNCE_MS = 150;
+
+/** Verbindung zur Konsole: Statuswechsel lösen sofort eine Abfrage aus. */
+export interface LiveSignal {
+  connected: boolean;
+  /** Ändert sich bei jedem Statuswechsel, den der Daemon meldet */
+  statusKey: string;
+}
 
 /**
- * Status, Power-Knöpfe und letzte Konsolenausgabe eines Servers. Fragt den Zustand regelmäßig ab,
- * schneller während Übergängen, und pausiert, solange der Tab nicht sichtbar ist.
+ * Status, Power-Knöpfe und (ohne live) letzte Konsolenausgabe eines Servers. Fragt den Zustand regelmäßig ab,
+ * schneller während Übergängen, und pausiert, solange der Tab nicht sichtbar ist. Mit live zeigt die
+ * Konsole die Ausgabe; die Abfrage läuft dann seltener und zusätzlich bei jedem gemeldeten Statuswechsel.
  */
 export function LiveStatus({
   shortId,
   initial,
   permitted,
+  live,
 }: {
   shortId: string;
   initial: ServerStateResponse;
   /** Aktionen, für die der Nutzer das Recht hat */
   permitted: Record<PowerAction, boolean>;
+  live?: LiveSignal;
 }) {
   const t = useTranslations("servers");
   const tc = useTranslations("common");
@@ -59,6 +72,19 @@ export function LiveStatus({
   }, [shortId]);
 
   const transitional = isTransitional(data.state);
+  const connected = live?.connected ?? false;
+  const statusKey = live?.statusKey;
+  useEffect(() => {
+    if (statusKey === undefined) {
+      return;
+    }
+    // Kurz warten: Statuswechsel kommen oft in schneller Folge (starting → running)
+    const timer = setTimeout(() => void refresh(), STATUS_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [refresh, statusKey]);
+
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -72,7 +98,7 @@ export function LiveStatus({
             }
           });
         },
-        transitional ? FAST_POLL_MS : SLOW_POLL_MS,
+        connected ? LIVE_POLL_MS : transitional ? FAST_POLL_MS : SLOW_POLL_MS,
       );
     };
     schedule();
@@ -87,9 +113,9 @@ export function LiveStatus({
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh, transitional]);
+  }, [refresh, transitional, connected]);
 
-  const lines = data.console;
+  const lines = live ? null : data.console;
   useEffect(() => {
     const element = consoleRef.current;
     if (element) {

@@ -213,6 +213,19 @@ func TestServerLifecycleWithDocker(t *testing.T) {
 		!slices.Contains(host.SecurityOpt, "no-new-privileges") || host.PidsLimit == nil || *host.PidsLimit != 64 {
 		t.Errorf("Container-Einstellungen: user=%s ro=%v mem=%d sec=%v", inspect.Container.Config.User, host.ReadonlyRootfs, host.Memory, host.SecurityOpt)
 	}
+	// Live-Werte aus dem Stats-Stream von Docker
+	waitFor(t, "Stats", 30*time.Second, func() bool {
+		_, ok := instance.LastStats()
+		return ok
+	})
+	stats, _ := instance.LastStats()
+	if stats.MemoryBytes <= 0 || stats.MemoryLimitBytes != 147*1024*1024 || stats.CPU < 0 || stats.UptimeSeconds < 0 {
+		t.Errorf("Stats: %+v", stats)
+	}
+	logFiles, err := instance.ListLogs()
+	if err != nil || len(logFiles) != 1 {
+		t.Errorf("Konsolen-Log: %v %v", logFiles, err)
+	}
 	if err := instance.SendCommand("hallo welt"); err != nil {
 		t.Fatal(err)
 	}

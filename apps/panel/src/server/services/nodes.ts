@@ -315,31 +315,29 @@ const RANGE_CONFIG: Record<MetricRange, { durationMs: number; stepMs: number }> 
   "7d": { durationMs: 7 * 24 * 60 * MINUTE_MS, stepMs: 30 * MINUTE_MS },
 };
 
-/** Zeitreihe für die Graphen: Minutenwerte (letzte 24 h) und 15-Minuten-Mittel (älter), auf ein festes Raster gelegt. */
-export async function loadNodeSeries(nodeId: string, range: MetricRange, now: number): Promise<MetricSlot[]> {
+/** Beginn des Zeitraums, den die Graphen für range zeigen. */
+export function metricRangeStart(range: MetricRange, now: number): Date {
+  return new Date(now - RANGE_CONFIG[range].durationMs);
+}
+
+/** Auflösungen, die für range gelesen werden: Minutenwerte (letzte 24 h), für 7 Tage auch 15-Minuten-Mittel. */
+export function metricRangeResolutions(range: MetricRange): ("MINUTE" | "QUARTER")[] {
+  return range === "7d" ? ["MINUTE", "QUARTER"] : ["MINUTE"];
+}
+
+/**
+ * Legt Minutenwerte und 15-Minuten-Mittel auf das feste Raster von range. Viertelstunden-Netzwerte beziehen
+ * sich auf 15 Minuten, Minutenwerte auf eine; daher getrennt auf das Raster legen. Minutenwerte haben Vorrang.
+ */
+export function buildMetricSeries(
+  points: readonly (MetricPoint & { resolution: string })[],
+  range: MetricRange,
+  now: number,
+): MetricSlot[] {
   const { durationMs, stepMs } = RANGE_CONFIG[range];
   const from = now - durationMs;
-  const rows = await db().nodeMetric.findMany({
-    where: {
-      nodeId,
-      ts: { gte: new Date(from) },
-      resolution: range === "7d" ? { in: ["MINUTE", "QUARTER"] } : "MINUTE",
-    },
-    orderBy: { ts: "asc" },
-  });
-  const toPoint = (row: (typeof rows)[number]): MetricPoint => ({
-    ts: row.ts,
-    cpu: row.cpu,
-    memUsed: Number(row.memUsed),
-    memTotal: Number(row.memTotal),
-    diskUsed: Number(row.diskUsed),
-    diskTotal: Number(row.diskTotal),
-    netRx: Number(row.netRx),
-    netTx: Number(row.netTx),
-  });
-  // Viertelstunden-Netzwerte beziehen sich auf 15 Minuten, Minutenwerte auf eine; daher getrennt auf das Raster legen.
   const minutes = toTimeline(
-    rows.filter((row) => row.resolution === "MINUTE").map(toPoint),
+    points.filter((point) => point.resolution === "MINUTE"),
     from,
     now,
     stepMs,
@@ -349,11 +347,38 @@ export async function loadNodeSeries(nodeId: string, range: MetricRange, now: nu
     return minutes;
   }
   const quarters = toTimeline(
-    rows.filter((row) => row.resolution === "QUARTER").map(toPoint),
+    points.filter((point) => point.resolution === "QUARTER"),
     from,
     now,
     stepMs,
     15 * MINUTE_MS,
   );
   return minutes.map((slot, index) => (slot.cpu === null ? (quarters[index] ?? slot) : slot));
+}
+
+/** Zeitreihe einer Node für die Graphen. */
+export async function loadNodeSeries(nodeId: string, range: MetricRange, now: number): Promise<MetricSlot[]> {
+  const rows = await db().nodeMetric.findMany({
+    where: {
+      nodeId,
+      ts: { gte: metricRangeStart(range, now) },
+      resolution: { in: metricRangeResolutions(range) },
+    },
+    orderBy: { ts: "asc" },
+  });
+  return buildMetricSeries(
+    rows.map((row) => ({
+      ts: row.ts,
+      resolution: row.resolution,
+      cpu: row.cpu,
+      memUsed: Number(row.memUsed),
+      memTotal: Number(row.memTotal),
+      diskUsed: Number(row.diskUsed),
+      diskTotal: Number(row.diskTotal),
+      netRx: Number(row.netRx),
+      netTx: Number(row.netTx),
+    })),
+    range,
+    now,
+  );
 }

@@ -78,3 +78,64 @@ export async function compactNodeMetrics(
     quartersDeleted: oldQuarters.count,
   };
 }
+
+/** Verdichtet die Minutenwerte der Server wie compactNodeMetrics (Mittel bzw. Summen je Viertelstunde). */
+export async function compactServerMetrics(
+  db: DatabaseClient,
+  now: Date = new Date(),
+): Promise<CompactionResult> {
+  const cutoff = new Date(bucketStart(now.getTime() - MINUTE_RETENTION_MS, QUARTER_MS));
+  const rows = await db.serverMetric.findMany({
+    where: { resolution: "MINUTE", ts: { lt: cutoff } },
+    orderBy: { ts: "asc" },
+  });
+
+  const byServer = new Map<string, MetricPoint[]>();
+  for (const row of rows) {
+    const point: MetricPoint = {
+      ts: row.ts,
+      cpu: row.cpu,
+      memUsed: Number(row.memUsed),
+      memTotal: 0,
+      diskUsed: Number(row.diskUsed),
+      diskTotal: 0,
+      netRx: Number(row.netRx),
+      netTx: Number(row.netTx),
+    };
+    const list = byServer.get(row.serverId);
+    if (list) {
+      list.push(point);
+    } else {
+      byServer.set(row.serverId, [point]);
+    }
+  }
+
+  const quarters = [...byServer.entries()].flatMap(([serverId, points]) =>
+    aggregateMetrics(points, QUARTER_MS).map((point) => ({
+      serverId,
+      ts: point.ts,
+      resolution: "QUARTER" as const,
+      cpu: point.cpu,
+      memUsed: BigInt(point.memUsed),
+      diskUsed: BigInt(point.diskUsed),
+      netRx: BigInt(point.netRx),
+      netTx: BigInt(point.netTx),
+    })),
+  );
+
+  const [written, minutes, oldQuarters] = await db.$transaction([
+    db.serverMetric.createMany({ data: quarters, skipDuplicates: true }),
+    db.serverMetric.deleteMany({ where: { resolution: "MINUTE", ts: { lt: cutoff } } }),
+    db.serverMetric.deleteMany({
+      where: {
+        resolution: { in: ["QUARTER", "RAW"] },
+        ts: { lt: new Date(now.getTime() - QUARTER_RETENTION_MS) },
+      },
+    }),
+  ]);
+  return {
+    quartersWritten: written.count,
+    minutesDeleted: minutes.count,
+    quartersDeleted: oldQuarters.count,
+  };
+}

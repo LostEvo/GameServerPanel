@@ -61,6 +61,7 @@ export const ACTIVITY_EVENTS = [
   "server:power.stop",
   "server:power.restart",
   "server:power.kill",
+  "server:console.command",
   "server:startup.updated",
   "server:reinstall",
   "server:install.completed",

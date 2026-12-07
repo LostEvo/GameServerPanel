@@ -9,6 +9,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 )
@@ -52,6 +53,7 @@ type Container struct {
 	exited    chan struct{}
 	exitCode  int
 	oomKilled bool
+	startedAt time.Time
 	stdinR    *io.PipeReader
 	stdinW    *io.PipeWriter
 	stdoutR   *io.PipeReader
@@ -84,6 +86,10 @@ type Runtime struct {
 	FailPull bool
 	Signals  []string
 	Gateway  string
+	// Stats liefert die Messwerte, die StreamStats für laufende Container meldet (Standard: feste Werte).
+	Stats func(name string, tick int) server.ContainerStats
+	// StatsInterval ist der Abstand der Messwerte (Standard 10 ms).
+	StatsInterval time.Duration
 }
 
 // NewRuntime erzeugt die Attrappe mit GameProgram und InstallProgram.
@@ -192,6 +198,7 @@ func (r *Runtime) StartContainer(_ context.Context, name string) error {
 		return errors.New("läuft bereits")
 	}
 	container.running = true
+	container.startedAt = time.Now()
 	container.exited = make(chan struct{})
 	container.mu.Unlock()
 	go func() {
@@ -254,7 +261,45 @@ func (r *Runtime) InspectContainer(_ context.Context, name string) (server.Conta
 	}
 	container.mu.Lock()
 	defer container.mu.Unlock()
-	return server.ContainerState{Exists: true, Running: container.running, ExitCode: container.exitCode, OOMKilled: container.oomKilled}, nil
+	state := server.ContainerState{Exists: true, Running: container.running, ExitCode: container.exitCode, OOMKilled: container.oomKilled}
+	if container.running {
+		state.StartedAt = container.startedAt
+	}
+	return state, nil
+}
+
+// StreamStats meldet in festen Abständen Messwerte, solange der Container läuft.
+func (r *Runtime) StreamStats(ctx context.Context, name string, fn func(server.ContainerStats)) error {
+	container, err := r.lookup(name)
+	if err != nil {
+		return err
+	}
+	r.mu.Lock()
+	interval, source := r.StatsInterval, r.Stats
+	r.mu.Unlock()
+	if interval <= 0 {
+		interval = 10 * time.Millisecond
+	}
+	if source == nil {
+		source = func(_ string, tick int) server.ContainerStats {
+			return server.ContainerStats{CPU: 50, Memory: 256 << 20, MemoryLimit: 1 << 30, NetRx: uint64(tick) * 1000, NetTx: uint64(tick) * 500}
+		}
+	}
+	container.mu.Lock()
+	exited := container.exited
+	container.mu.Unlock()
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for tick := 1; ; tick++ {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-exited:
+			return nil
+		case <-ticker.C:
+			fn(source(name, tick))
+		}
+	}
 }
 
 // Reporter zeichnet gemeldete Install-Ergebnisse auf.

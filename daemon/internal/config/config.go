@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -68,8 +69,10 @@ type System struct {
 	ContainerGID int `yaml:"container_gid"`
 	// StopTimeoutSeconds: so lange wartet der Daemon nach dem Stoppbefehl, bevor er SIGTERM schickt.
 	StopTimeoutSeconds int `yaml:"stop_timeout_seconds"`
-	// Timezone wird Containern als TZ mitgegeben.
+	// Timezone wird Containern als TZ mitgegeben und bestimmt den Tageswechsel der Konsolen-Logs.
 	Timezone string `yaml:"timezone"`
+	// LogRetentionDays: so viele Tage bleiben die Konsolen-Logs jedes Servers erhalten.
+	LogRetentionDays int `yaml:"log_retention_days"`
 }
 
 // Docker beschreibt die Verbindung zum Docker-Daemon und die Container-Vorgaben.
@@ -171,6 +174,9 @@ func (c *Config) applyDefaults() {
 	if c.System.Timezone == "" {
 		c.System.Timezone = "Etc/UTC"
 	}
+	if c.System.LogRetentionDays == 0 {
+		c.System.LogRetentionDays = 14
+	}
 	c.API.TLS.Domain = strings.ToLower(strings.TrimSpace(c.API.TLS.Domain))
 }
 
@@ -245,6 +251,11 @@ func (c *Config) Validate() error {
 	}
 	if !timezonePattern.MatchString(c.System.Timezone) {
 		fail("system.timezone: Zeitzone wie Europe/Berlin erwartet")
+	} else if _, err := time.LoadLocation(c.System.Timezone); err != nil {
+		fail("system.timezone: Zeitzone %q ist unbekannt", c.System.Timezone)
+	}
+	if c.System.LogRetentionDays < 1 || c.System.LogRetentionDays > 365 {
+		fail("system.log_retention_days: 1–365 erwartet")
 	}
 	return errors.Join(errs...)
 }
@@ -269,7 +280,7 @@ func (c *Config) VolumesDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "volumes")
 }
 
-// LogsDirectory enthält Install-Logs (<uuid>/install.log).
+// LogsDirectory enthält je Server Install-Log und Konsolen-Logs (<uuid>/install.log, <uuid>/console-<datum>.log).
 func (c *Config) LogsDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "logs")
 }

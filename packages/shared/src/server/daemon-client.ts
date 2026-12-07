@@ -11,6 +11,15 @@ import {
   type PowerAction,
 } from "../daemon/servers";
 import {
+  daemonLogListSchema,
+  daemonLogPageSchema,
+  daemonServerMetricsSchema,
+  LOG_DATE_PATTERN,
+  type DaemonLogList,
+  type DaemonLogPage,
+  type DaemonServerMetrics,
+} from "../daemon/console";
+import {
   daemonMetricsSchema,
   daemonSystemSchema,
   type DaemonMetrics,
@@ -261,4 +270,90 @@ export function fetchDaemonInstallLog(
   options?: DaemonRequestOptions,
 ): Promise<DaemonInstallLog> {
   return daemonGet(target, `${serverPath(uuid)}/install-log`, daemonInstallLogSchema, options);
+}
+
+/** Minutenwerte aller Server der Node nach since. */
+export function fetchDaemonServerMetrics(
+  target: DaemonTarget,
+  since: Date,
+  options?: DaemonRequestOptions,
+): Promise<DaemonServerMetrics> {
+  return daemonGet(
+    target,
+    `/api/metrics/servers?since=${encodeURIComponent(since.toISOString())}`,
+    daemonServerMetricsSchema,
+    options,
+  );
+}
+
+/**
+ * Sperrt alle bisher ausgestellten Konsolen-Tokens für den Server: für die genannten Nutzer oder, mit leerer
+ * Liste, für alle. Offene Verbindungen dieser Nutzer trennt der Daemon sofort.
+ */
+export async function revokeDaemonTokens(
+  target: DaemonTarget,
+  uuid: string,
+  users: readonly string[],
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "POST", `${serverPath(uuid)}/ws/revoke`, { users: [...users] }, null, options);
+}
+
+/** Konsolen-Logs eines Servers, neueste zuerst. */
+export function fetchDaemonLogs(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonLogList> {
+  return daemonGet(target, `${serverPath(uuid)}/logs`, daemonLogListSchema, options);
+}
+
+export interface DaemonLogQuery {
+  /** Suchtext (ohne Beachtung der Groß-/Kleinschreibung) */
+  text?: string;
+  /** Nur Zeilen des Daemons und der Installation */
+  systemOnly?: boolean;
+  limit?: number;
+}
+
+function logPath(uuid: string, date: string): string {
+  if (!LOG_DATE_PATTERN.test(date)) {
+    throw new DaemonError("http", "Ungültiges Datum.", 400, "log_not_found");
+  }
+  return `${serverPath(uuid)}/logs/${date}`;
+}
+
+/** Die letzten passenden Zeilen eines Tages. */
+export async function fetchDaemonLog(
+  target: DaemonTarget,
+  uuid: string,
+  date: string,
+  query: DaemonLogQuery = {},
+  options?: DaemonRequestOptions,
+): Promise<DaemonLogPage> {
+  const params = new URLSearchParams();
+  if (query.text) {
+    params.set("q", query.text);
+  }
+  if (query.systemOnly) {
+    params.set("system", "1");
+  }
+  if (query.limit !== undefined) {
+    params.set("limit", String(query.limit));
+  }
+  const suffix = params.size > 0 ? `?${params.toString()}` : "";
+  return daemonGet(target, `${logPath(uuid, date)}${suffix}`, daemonLogPageSchema, {
+    timeoutMs: 30_000,
+    ...options,
+  });
+}
+
+/** Lädt ein Tages-Log als Datenstrom (text/plain), z. B. zum Durchreichen als Download. */
+export async function downloadDaemonLog(
+  target: DaemonTarget,
+  uuid: string,
+  date: string,
+  options?: DaemonRequestOptions,
+): Promise<Response> {
+  return send(target, "GET", `${logPath(uuid, date)}/download`, undefined, { timeoutMs: 30_000, ...options });
 }

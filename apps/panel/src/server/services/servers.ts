@@ -24,6 +24,7 @@ import { logActivity, type ActivityEvent } from "../activity";
 import type { CurrentSession } from "../auth/session";
 import { db } from "../db";
 import { getRequestMeta } from "../request";
+import { revokeConsoleAccess } from "./console";
 import { daemonTarget } from "./nodes";
 
 export const SERVERS_PAGE_SIZE = 25;
@@ -480,6 +481,10 @@ export async function updateServerDetails(
     return { status: "error", error: "owner_not_found" };
   }
   await db().server.update({ where: { id }, data: input });
+  if (server.ownerId !== input.ownerId) {
+    // Der bisherige Besitzer verliert sofort den Zugriff auf die Konsole.
+    await revokeConsoleAccess(id, [server.ownerId]);
+  }
   await logServerEvent(actor, "admin:server.updated", id, {
     section: "details",
     ...(server.ownerId !== input.ownerId ? { previousOwnerId: server.ownerId, ownerId: input.ownerId } : {}),

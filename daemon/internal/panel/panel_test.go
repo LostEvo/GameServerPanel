@@ -59,3 +59,33 @@ func TestServersPagesAndReportInstall(t *testing.T) {
 		t.Errorf("Fehler: %v", err)
 	}
 }
+
+func TestKeysAndReportActivity(t *testing.T) {
+	var events map[string][]Activity
+	keysBody := `{"keys":[{"kid":"a1","publicKey":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}]}`
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/remote/keys":
+			_, _ = io.WriteString(w, keysBody)
+		case r.Method == http.MethodPost && r.URL.Path == "/api/remote/activity":
+			_ = json.NewDecoder(r.Body).Decode(&events)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer backend.Close()
+	client, _ := New(backend.URL, "abc", "geheim", "test")
+	keys, err := client.Keys(context.Background())
+	if err != nil || len(keys["a1"]) != 32 {
+		t.Fatalf("Schlüssel: %v %v", keys, err)
+	}
+	err = client.ReportActivity(context.Background(), []Activity{{Event: "server:console.command", Server: "s", User: "u", Properties: map[string]string{"command": "list"}}})
+	if err != nil || len(events["events"]) != 1 || events["events"][0].Properties["command"] != "list" {
+		t.Errorf("Aktivität: %v %v", events, err)
+	}
+	keysBody = `{"keys":[{"kid":"a1","publicKey":"kurz"}]}`
+	if _, err := client.Keys(context.Background()); err == nil {
+		t.Error("ungültiger Schlüssel wurde angenommen")
+	}
+}

@@ -63,6 +63,10 @@ type Env struct {
 	// CrashBackoff sind die Wartezeiten vor dem 1., 2., 3. … Neustart nach einem Absturz.
 	CrashBackoff []time.Duration
 	Now          func() time.Time
+	// Location bestimmt den Tageswechsel der Konsolen-Logs (Standard UTC).
+	Location *time.Location
+	// LogRetentionDays: so viele Tage bleiben Konsolen-Logs erhalten (Standard 14).
+	LogRetentionDays int
 }
 
 // Snapshot ist der Zustand für die API (daemonServerStateSchema in packages/shared).
@@ -70,6 +74,7 @@ type Snapshot struct {
 	UUID       string  `json:"uuid"`
 	State      State   `json:"state"`
 	Installing bool    `json:"installing"`
+	Suspended  bool    `json:"suspended"`
 	DiskBytes  int64   `json:"diskBytes"`
 	Crashes    int     `json:"crashes"`
 	ExitCode   *int    `json:"exitCode"`
@@ -101,8 +106,18 @@ type Server struct {
 	// exited wird geschlossen, sobald der Server wieder offline ist.
 	exited chan struct{}
 
+	// outputMu hält Verlauf und Ereignisse in derselben Reihenfolge (Sperr-Reihenfolge: mu vor outputMu).
+	outputMu   sync.Mutex
 	console    *ring
 	installLog *ring
+	events     *bus
+	log        *consoleLog
+	metrics    *metricRecorder
+
+	// Messwerte des laufenden Containers
+	lastStats   *Stats
+	startedAt   time.Time
+	statsCancel context.CancelFunc
 }
 
 func newServer(env *Env, cfg Config) *Server {
@@ -116,6 +131,9 @@ func newServer(env *Env, cfg Config) *Server {
 		exited:     exited,
 		console:    newRing(consoleLines),
 		installLog: newRing(installLines),
+		events:     newBus(),
+		log:        newConsoleLog(filepath.Join(env.LogsDir, cfg.UUID), env.Location, env.Now, env.Logger.With("server", cfg.UUID)),
+		metrics:    newMetricRecorder(),
 	}
 }
 
@@ -145,11 +163,16 @@ func (s *Server) logger() *slog.Logger {
 func (s *Server) Snapshot() Snapshot {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.snapshotLocked()
+}
+
+func (s *Server) snapshotLocked() Snapshot {
 	s.pruneCrashes()
 	snapshot := Snapshot{
 		UUID:       s.cfg.UUID,
 		State:      s.state,
 		Installing: s.installing,
+		Suspended:  s.cfg.Suspended,
 		DiskBytes:  s.diskBytes,
 		Crashes:    len(s.crashes),
 		ExitCode:   s.exitCode,
@@ -167,8 +190,59 @@ func (s *Server) Console(limit int) []string { return s.console.snapshot(limit) 
 // InstallLog liefert die letzten Zeilen der Installation.
 func (s *Server) InstallLog(limit int) []string { return s.installLog.snapshot(limit) }
 
+// notifyLocked meldet den aktuellen Zustand an alle Abonnenten.
+func (s *Server) notifyLocked() {
+	s.events.publish(Event{Type: EventStatus, Status: s.snapshotLocked()})
+}
+
+// Subscribe abonniert die Ereignisse des Servers. Der Aufrufer muss Close aufrufen.
+func (s *Server) Subscribe() *Subscription {
+	return s.events.subscribe()
+}
+
+// History ist der Stand eines Servers beim Abonnieren.
+type History struct {
+	Status  Snapshot
+	Stats   *Stats
+	Console []string
+	Install []string
+}
+
+// SubscribeWithHistory abonniert die Ereignisse und liefert gleichzeitig den Verlauf: jede Zeile und
+// jeder Zustand steht entweder im Verlauf oder kommt als Ereignis, nie beides und nie keins.
+func (s *Server) SubscribeWithHistory(consoleLimit, installLimit int) (*Subscription, History) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.outputMu.Lock()
+	defer s.outputMu.Unlock()
+	history := History{
+		Status:  s.snapshotLocked(),
+		Console: s.console.snapshot(consoleLimit),
+		Install: s.installLog.snapshot(installLimit),
+	}
+	if s.lastStats != nil && s.state != StateOffline {
+		stats := *s.lastStats
+		history.Stats = &stats
+	}
+	return s.events.subscribe(), history
+}
+
+// Subscribers ist die Zahl der aktiven Abonnements.
+func (s *Server) Subscribers() int {
+	return s.events.count()
+}
+
+// addConsole nimmt eine Konsolenzeile auf: Verlauf, Logdatei und Abonnenten.
+func (s *Server) addConsole(line string) {
+	s.outputMu.Lock()
+	s.console.add(line)
+	s.events.publish(Event{Type: EventConsole, Line: line})
+	s.outputMu.Unlock()
+	s.log.write(line)
+}
+
 func (s *Server) systemLine(format string, args ...any) {
-	s.console.add(systemPrefix + fmt.Sprintf(format, args...))
+	s.addConsole(systemPrefix + fmt.Sprintf(format, args...))
 }
 
 func (s *Server) pruneCrashes() {
@@ -185,8 +259,12 @@ func (s *Server) pruneCrashes() {
 // update übernimmt eine neue Konfiguration; sie gilt ab dem nächsten Start.
 func (s *Server) update(cfg Config) {
 	s.mu.Lock()
+	suspensionChanged := s.cfg.Suspended != cfg.Suspended
 	s.cfg = cfg
 	stop := cfg.Suspended && s.state != StateOffline
+	if suspensionChanged {
+		s.notifyLocked()
+	}
 	s.mu.Unlock()
 	if stop {
 		s.systemLine("Server wurde gesperrt und wird gestoppt.")
@@ -226,6 +304,7 @@ func (s *Server) Start() error {
 	s.lastError = ""
 	s.exited = make(chan struct{})
 	cfg := s.cfg
+	s.notifyLocked()
 	go s.boot(cfg)
 	return nil
 }
@@ -245,6 +324,7 @@ func (s *Server) abortBoot(message string, err error) {
 	s.attachment = nil
 	s.restartAfterStop = false
 	close(s.exited)
+	s.notifyLocked()
 }
 
 func (s *Server) stopWhileBooting() bool {
@@ -298,7 +378,9 @@ func (s *Server) boot(cfg Config) {
 	s.attachment = attachment
 	if len(cfg.StartupDone) == 0 && s.state == StateStarting {
 		s.state = StateRunning
+		s.notifyLocked()
 	}
+	s.startStatsLocked(s.env.Now())
 	stopNow, killNow := s.stopRequested, s.killRequested
 	s.mu.Unlock()
 	go s.readOutput(attachment, cfg.StartupDone)
@@ -315,7 +397,7 @@ func (s *Server) boot(cfg Config) {
 }
 
 // attach verbindet sich nach einem Neustart des Daemons mit einem bereits laufenden Container.
-func (s *Server) attach(ctx context.Context) error {
+func (s *Server) attach(ctx context.Context, startedAt time.Time) error {
 	attachment, err := s.env.Runtime.AttachContainer(ctx, s.containerName())
 	if err != nil {
 		return err
@@ -326,6 +408,8 @@ func (s *Server) attach(ctx context.Context) error {
 	s.stopRequested = false
 	s.killRequested = false
 	s.exited = make(chan struct{})
+	s.startStatsLocked(startedAt)
+	s.notifyLocked()
 	s.mu.Unlock()
 	s.systemLine("Daemon neu gestartet, Konsole wieder verbunden.")
 	go s.readOutput(attachment, nil)
@@ -339,12 +423,13 @@ func (s *Server) readOutput(attachment Attachment, done []string) {
 	flush := func() {
 		text := sanitizeLine(line.String())
 		line.Reset()
-		s.console.add(text)
+		s.addConsole(text)
 		s.mu.Lock()
 		if s.state == StateStarting {
 			for _, marker := range done {
 				if strings.Contains(text, marker) {
 					s.state = StateRunning
+					s.notifyLocked()
 					break
 				}
 			}
@@ -415,6 +500,7 @@ func (s *Server) waitForExit() {
 	restart := s.restartAfterStop
 	s.restartAfterStop = false
 	s.state = StateOffline
+	s.stopStatsLocked()
 	close(s.exited)
 	if s.deleted {
 		s.mu.Unlock()
@@ -430,6 +516,7 @@ func (s *Server) waitForExit() {
 	default:
 		s.systemLine("Server hat sich beendet (Exit-Code 0).")
 	}
+	s.notifyLocked()
 	s.mu.Unlock()
 	if restart {
 		if err := s.Start(); err != nil {
@@ -533,6 +620,7 @@ func (s *Server) Stop() error {
 	s.state = StateStopping
 	s.stopRequested = true
 	s.systemLine("Server wird gestoppt …")
+	s.notifyLocked()
 	s.sendStopLocked()
 	return nil
 }
@@ -556,6 +644,7 @@ func (s *Server) Kill() error {
 	s.killRequested = true
 	s.restartAfterStop = false
 	s.systemLine("Server wird hart beendet (SIGKILL).")
+	s.notifyLocked()
 	if s.attachment != nil {
 		name := s.containerName()
 		go func() { _ = s.env.Runtime.SignalContainer(context.Background(), name, "SIGKILL") }()

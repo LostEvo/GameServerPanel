@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/lostevo/gameserverpanel/daemon/internal/activity"
 	"github.com/lostevo/gameserverpanel/daemon/internal/api"
 	"github.com/lostevo/gameserverpanel/daemon/internal/config"
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
@@ -21,6 +22,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
 	"github.com/lostevo/gameserverpanel/daemon/internal/panel"
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
+	"github.com/lostevo/gameserverpanel/daemon/internal/token"
 	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
 
@@ -130,22 +132,28 @@ func run(configPath string, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	location, err := time.LoadLocation(cfg.System.Timezone)
+	if err != nil {
+		return fmt.Errorf("Zeitzone %s: %w", cfg.System.Timezone, err)
+	}
 	manager := server.NewManager(&server.Env{
-		Runtime:         dockerClient.Runtime(),
-		Reporter:        panelClient,
-		Logger:          logger,
-		VolumesDir:      cfg.VolumesDirectory(),
-		LogsDir:         cfg.LogsDirectory(),
-		InstallDir:      cfg.InstallDirectory(),
-		Network:         cfg.Docker.Network,
-		ContainerUID:    cfg.System.ContainerUID,
-		ContainerGID:    cfg.System.ContainerGID,
-		Timezone:        cfg.System.Timezone,
-		PidsLimit:       int64(cfg.Docker.PidsLimit),
-		TmpfsSizeMB:     cfg.Docker.TmpfsSizeMB,
-		InstallerMemory: int64(cfg.Docker.InstallerMemoryMB) * 1024 * 1024,
-		StopTimeout:     time.Duration(cfg.System.StopTimeoutSeconds) * time.Second,
-		TermTimeout:     termTimeout,
+		Runtime:          dockerClient.Runtime(),
+		Reporter:         panelClient,
+		Logger:           logger,
+		VolumesDir:       cfg.VolumesDirectory(),
+		LogsDir:          cfg.LogsDirectory(),
+		InstallDir:       cfg.InstallDirectory(),
+		Network:          cfg.Docker.Network,
+		ContainerUID:     cfg.System.ContainerUID,
+		ContainerGID:     cfg.System.ContainerGID,
+		Timezone:         cfg.System.Timezone,
+		PidsLimit:        int64(cfg.Docker.PidsLimit),
+		TmpfsSizeMB:      cfg.Docker.TmpfsSizeMB,
+		InstallerMemory:  int64(cfg.Docker.InstallerMemoryMB) * 1024 * 1024,
+		StopTimeout:      time.Duration(cfg.System.StopTimeoutSeconds) * time.Second,
+		TermTimeout:      termTimeout,
+		Location:         location,
+		LogRetentionDays: cfg.System.LogRetentionDays,
 	}, cfg.ServersDirectory())
 	if err := manager.LoadFromDisk(); err != nil {
 		return fmt.Errorf("gespeicherte Server nicht lesbar: %w", err)
@@ -159,6 +167,14 @@ func run(configPath string, logger *slog.Logger) error {
 	} else {
 		logger.Info("Server-Konfigurationen vom Panel geladen", "servers", synced)
 	}
+	verifier := token.NewVerifier(cfg.UUID, panelClient.Keys, time.Now)
+	keysCtx, cancelKeys := context.WithTimeout(ctx, 15*time.Second)
+	if err := verifier.Refresh(keysCtx); err != nil {
+		logger.Warn("Schlüssel für die Konsole nicht vom Panel geladen; neuer Versuch bei der ersten Verbindung", "error", err)
+	}
+	cancelKeys()
+	activityQueue := activity.NewQueue(panelClient, logger)
+
 	recoverCtx, cancelRecover := context.WithTimeout(ctx, time.Minute)
 	manager.Recover(recoverCtx)
 	cancelRecover()
@@ -181,6 +197,9 @@ func run(configPath string, logger *slog.Logger) error {
 	collector := metrics.NewCollector(h, cfg.System.DataDirectory, buffer, logger)
 	background.Go(func() { collector.Run(ctx) })
 	background.Go(func() { manager.RunDiskMonitor(ctx) })
+	background.Go(func() { manager.RunMetrics(ctx) })
+	background.Go(func() { manager.RunLogMaintenance(ctx) })
+	background.Go(func() { activityQueue.Run(ctx) })
 	background.Go(func() {
 		ticker := time.NewTicker(metricsSaveInterval)
 		defer ticker.Stop()
@@ -195,13 +214,15 @@ func run(configPath string, logger *slog.Logger) error {
 	})
 
 	server := api.New(api.Options{
-		Config:  cfg,
-		Host:    h,
-		Metrics: buffer,
-		Docker:  dockerClient,
-		Servers: manager,
-		Logger:  logger,
-		Version: version.Version,
+		Config:   cfg,
+		Host:     h,
+		Metrics:  buffer,
+		Docker:   dockerClient,
+		Servers:  manager,
+		Tokens:   verifier,
+		Activity: activityQueue,
+		Logger:   logger,
+		Version:  version.Version,
 	})
 	runErr := server.Run(ctx)
 	stop()

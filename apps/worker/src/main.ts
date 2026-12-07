@@ -3,7 +3,7 @@ import { Redis } from "ioredis";
 import { createDatabaseClient } from "@gsp/db";
 import { loadEnv } from "./env";
 import { runCleanup } from "./jobs/cleanup";
-import { compactNodeMetrics } from "./jobs/metrics-compaction";
+import { compactNodeMetrics, compactServerMetrics } from "./jobs/metrics-compaction";
 import { pollNodeTelemetry } from "./jobs/node-telemetry";
 import { createLogger } from "./logger";
 import { MAINTENANCE_JOBS, QUEUE_NAMES, TELEMETRY_JOBS } from "./queues";
@@ -55,9 +55,10 @@ async function main(): Promise<void> {
           return result;
         }
         case MAINTENANCE_JOBS.compactMetrics: {
-          const result = await compactNodeMetrics(db);
-          logger.info({ job: job.id, ...result }, "Messwerte verdichtet");
-          return result;
+          const nodes = await compactNodeMetrics(db);
+          const servers = await compactServerMetrics(db);
+          logger.info({ job: job.id, nodes, servers }, "Messwerte verdichtet");
+          return { nodes, servers };
         }
         default:
           throw new Error(`Unbekannter Job "${job.name}" in Queue ${QUEUE_NAMES.maintenance}`);
@@ -73,14 +74,31 @@ async function main(): Promise<void> {
         throw new Error(`Unbekannter Job "${job.name}" in Queue ${QUEUE_NAMES.telemetry}`);
       }
       const result = await pollNodeTelemetry(db, env.APP_KEY);
-      for (const entry of result.results.filter((item) => !item.ok)) {
-        logger.warn({ nodeId: entry.nodeId, error: entry.error }, "Node nicht erreichbar");
+      for (const entry of result.results) {
+        if (!entry.ok) {
+          logger.warn({ nodeId: entry.nodeId, error: entry.error }, "Node nicht erreichbar");
+        } else if (entry.serverMetricsError) {
+          logger.warn(
+            { nodeId: entry.nodeId, error: entry.serverMetricsError },
+            "Messwerte der Server nicht abrufbar",
+          );
+        }
       }
       logger.debug(
-        { nodes: result.nodes, reachable: result.reachable, samples: result.samples },
+        {
+          nodes: result.nodes,
+          reachable: result.reachable,
+          samples: result.samples,
+          serverSamples: result.serverSamples,
+        },
         "Telemetrie abgefragt",
       );
-      return { nodes: result.nodes, reachable: result.reachable, samples: result.samples };
+      return {
+        nodes: result.nodes,
+        reachable: result.reachable,
+        samples: result.samples,
+        serverSamples: result.serverSamples,
+      };
     },
     { connection, concurrency: 1 },
   );

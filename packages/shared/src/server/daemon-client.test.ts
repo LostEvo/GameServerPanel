@@ -4,7 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   DaemonError,
   daemonBaseUrl,
+  downloadDaemonLog,
+  fetchDaemonLog,
   fetchDaemonMetrics,
+  revokeDaemonTokens,
   fetchDaemonSystem,
   powerDaemonServer,
   putDaemonServer,
@@ -60,6 +63,19 @@ describe("Daemon-Client", () => {
           response
             .writeHead(409, { "content-type": "application/json" })
             .end(JSON.stringify({ error: "server_installing", message: "Der Server wird installiert." }));
+        } else if (request.url === "/api/servers/u1/ws/revoke") {
+          response.writeHead(204).end();
+        } else if (request.url?.startsWith("/api/servers/u1/logs/2026-12-05/download")) {
+          response.writeHead(200, { "content-type": "text/plain" }).end("12:00:00 Hallo\n");
+        } else if (request.url?.startsWith("/api/servers/u1/logs/2026-12-05")) {
+          response.writeHead(200, { "content-type": "application/json" }).end(
+            JSON.stringify({
+              date: "2026-12-05",
+              lines: ["12:00:00 [GSP] x"],
+              matches: 1,
+              truncated: false,
+            }),
+          );
         } else if (request.url === "/api/servers/u2" && request.method === "PUT") {
           response
             .writeHead(200, { "content-type": "application/json" })
@@ -125,5 +141,23 @@ describe("Daemon-Client", () => {
   it("prüft Antworten auf Schreibanfragen", async () => {
     const config = { uuid: "u2" } as unknown as Parameters<typeof putDaemonServer>[1];
     await expect(putDaemonServer(target, config)).rejects.toMatchObject({ kind: "invalid_response" });
+  });
+
+  it("sperrt Konsolen-Tokens", async () => {
+    await revokeDaemonTokens(target, "u1", ["user1"]);
+    expect(requests.at(-1)).toMatchObject({ method: "POST", body: JSON.stringify({ users: ["user1"] }) });
+  });
+
+  it("liest und lädt Konsolen-Logs", async () => {
+    const page = await fetchDaemonLog(target, "u1", "2026-12-05", {
+      text: "a b",
+      systemOnly: true,
+      limit: 10,
+    });
+    expect(page.matches).toBe(1);
+    expect(requests.at(-1)?.url).toBe("/api/servers/u1/logs/2026-12-05?q=a+b&system=1&limit=10");
+    const download = await downloadDaemonLog(target, "u1", "2026-12-05");
+    await expect(download.text()).resolves.toBe("12:00:00 Hallo\n");
+    await expect(fetchDaemonLog(target, "u1", "../../etc")).rejects.toMatchObject({ code: "log_not_found" });
   });
 });

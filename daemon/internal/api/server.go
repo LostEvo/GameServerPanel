@@ -21,6 +21,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
+	"github.com/lostevo/gameserverpanel/daemon/internal/token"
 )
 
 // DockerStatus liefert den Zustand der Docker-Engine.
@@ -35,18 +36,32 @@ type Options struct {
 	Metrics *metrics.Buffer
 	Docker  DockerStatus
 	Servers *server.Manager
-	Logger  *slog.Logger
-	Version string
+	// Tokens prüft die Anmeldung von Browsern am WebSocket; ohne Prüfung ist die Konsole abgeschaltet.
+	Tokens *token.Verifier
+	// Activity nimmt Konsolenbefehle für das Aktivitätsprotokoll des Panels an (optional).
+	Activity ActivitySink
+	Logger   *slog.Logger
+	Version  string
 }
 
 // Server beantwortet die Anfragen des Panels.
 type Server struct {
 	opts Options
+	hub  *wsHub
+	// baseCtx endet beim Herunterfahren und trennt dann alle WebSocket-Verbindungen.
+	baseCtx   context.Context
+	cancelAll context.CancelFunc
 }
 
 // New erzeugt den Server.
 func New(opts Options) *Server {
-	return &Server{opts: opts}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &Server{opts: opts, hub: newHub(), baseCtx: ctx, cancelAll: cancel}
+}
+
+// CloseConnections trennt alle WebSocket-Verbindungen (beim Herunterfahren).
+func (s *Server) CloseConnections() {
+	s.cancelAll()
 }
 
 // Handler enthält alle Routen samt Middleware.
@@ -66,6 +81,13 @@ func (s *Server) Handler() http.Handler {
 	routes(mux, "/api/servers/{uuid}/install-log", methods{http.MethodGet: auth(s.handleInstallLog)})
 	routes(mux, "/api/servers/{uuid}/power", methods{http.MethodPost: auth(s.handlePower)})
 	routes(mux, "/api/servers/{uuid}/commands", methods{http.MethodPost: auth(s.handleCommand)})
+	routes(mux, "/api/servers/{uuid}/logs", methods{http.MethodGet: auth(s.handleListLogs)})
+	routes(mux, "/api/servers/{uuid}/logs/{date}", methods{http.MethodGet: auth(s.handleReadLog)})
+	routes(mux, "/api/servers/{uuid}/logs/{date}/download", methods{http.MethodGet: auth(s.handleDownloadLog)})
+	routes(mux, "/api/servers/{uuid}/ws/revoke", methods{http.MethodPost: auth(s.handleRevokeTokens)})
+	routes(mux, "/api/metrics/servers", methods{http.MethodGet: auth(s.handleServerMetrics)})
+	// Browser melden sich mit einem Token des Panels in der ersten Nachricht an, nicht mit dem Node-Token.
+	routes(mux, "/api/servers/{uuid}/ws", methods{http.MethodGet: http.HandlerFunc(s.handleWebsocket)})
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Unbekannter Endpunkt.")
 	})
@@ -104,6 +126,8 @@ func (s *Server) Run(ctx context.Context) error {
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(s.opts.Logger.Handler(), slog.LevelWarn),
 	}
+	// Shutdown wartet nicht auf übernommene (WebSocket-)Verbindungen; sie werden hier getrennt.
+	api.RegisterOnShutdown(s.CloseConnections)
 	listener, err := net.Listen("tcp", cfg.Address())
 	if err != nil {
 		return fmt.Errorf("API-Port %s nicht verfügbar: %w", cfg.Address(), err)

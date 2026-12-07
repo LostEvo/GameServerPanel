@@ -107,6 +107,8 @@ export const daemonServerStateSchema = z.object({
   uuid: z.uuid(),
   state: z.enum(SERVER_POWER_STATES),
   installing: z.boolean(),
+  /** Gesperrt: der Daemon nimmt weder Start noch Befehle an */
+  suspended: z.boolean(),
   /** Belegter Speicher des Volumes in Byte (Messung höchstens 60 s alt) */
   diskBytes: z.number().int().nonnegative(),
   /** Abstürze in den letzten 10 Minuten */

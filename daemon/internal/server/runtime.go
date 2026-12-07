@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"io"
+	"time"
 )
 
 // Mount bindet ein Verzeichnis der Node in den Container.
@@ -47,6 +48,8 @@ type ContainerState struct {
 	Running   bool
 	ExitCode  int
 	OOMKilled bool
+	// StartedAt ist der Startzeitpunkt eines laufenden Containers.
+	StartedAt time.Time
 }
 
 // Attachment ist die Verbindung zu Ein- und Ausgabe eines Containers (TTY).
@@ -72,6 +75,9 @@ type Runtime interface {
 	// RemoveContainer entfernt den Container (auch laufend); fehlt er, ist das kein Fehler.
 	RemoveContainer(ctx context.Context, name string) error
 	InspectContainer(ctx context.Context, name string) (ContainerState, error)
+	// StreamStats ruft fn etwa einmal pro Sekunde mit Messwerten auf, bis ctx endet oder der Container
+	// nicht mehr läuft.
+	StreamStats(ctx context.Context, name string, fn func(ContainerStats)) error
 }
 
 // InstallReporter meldet das Ergebnis einer Installation an das Panel.

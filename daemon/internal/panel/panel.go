@@ -4,6 +4,7 @@ package panel
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lostevo/gameserverpanel/daemon/internal/token"
 )
 
 const (
@@ -136,4 +139,43 @@ func (c *Client) Servers(ctx context.Context) ([]json.RawMessage, error) {
 func (c *Client) ReportInstall(ctx context.Context, uuid string, successful, reinstall bool) error {
 	body := map[string]bool{"successful": successful, "reinstall": reinstall}
 	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/install", nil, body, nil)
+}
+
+type keyList struct {
+	Keys []struct {
+		ID        string `json:"kid"`
+		PublicKey string `json:"publicKey"`
+	} `json:"keys"`
+}
+
+// Keys lädt die öffentlichen Schlüssel, mit denen das Panel Tokens für Browser signiert.
+func (c *Client) Keys(ctx context.Context) (map[string]ed25519.PublicKey, error) {
+	var list keyList
+	if err := c.do(ctx, http.MethodGet, "/api/remote/keys", nil, nil, &list); err != nil {
+		return nil, err
+	}
+	keys := make(map[string]ed25519.PublicKey, len(list.Keys))
+	for _, entry := range list.Keys {
+		key, err := token.ParsePublicKey(entry.PublicKey)
+		if err != nil || entry.ID == "" {
+			return nil, fmt.Errorf("Schlüssel %q des Panels ungültig", entry.ID)
+		}
+		keys[entry.ID] = key
+	}
+	return keys, nil
+}
+
+// Activity ist ein Eintrag für das Aktivitätsprotokoll des Panels (remoteActivitySchema in packages/shared).
+type Activity struct {
+	Event      string            `json:"event"`
+	Server     string            `json:"server"`
+	User       string            `json:"user"`
+	IP         string            `json:"ip"`
+	At         time.Time         `json:"at"`
+	Properties map[string]string `json:"properties"`
+}
+
+// ReportActivity schickt Einträge für das Aktivitätsprotokoll.
+func (c *Client) ReportActivity(ctx context.Context, events []Activity) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/activity", nil, map[string][]Activity{"events": events}, nil)
 }

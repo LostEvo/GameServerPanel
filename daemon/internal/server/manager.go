@@ -39,6 +39,12 @@ func NewManager(env *Env, configsDir string) *Manager {
 	if len(env.CrashBackoff) == 0 {
 		env.CrashBackoff = []time.Duration{10 * time.Second, 30 * time.Second, 60 * time.Second}
 	}
+	if env.Location == nil {
+		env.Location = time.UTC
+	}
+	if env.LogRetentionDays <= 0 {
+		env.LogRetentionDays = 14
+	}
 	return &Manager{env: env, configsDir: configsDir, servers: map[string]*Server{}}
 }
 
@@ -115,7 +121,7 @@ func (m *Manager) Recover(ctx context.Context) {
 			continue
 		}
 		if state.Running {
-			if err := server.attach(ctx); err != nil {
+			if err := server.attach(ctx, state.StartedAt); err != nil {
 				logger.Warn("Laufender Container nicht verbunden", "error", err)
 			} else {
 				logger.Info("Laufenden Server wieder verbunden")
@@ -190,7 +196,9 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 		server.stopTimer.Stop()
 		server.stopTimer = nil
 	}
+	server.stopStatsLocked()
 	server.mu.Unlock()
+	server.events.shutdown(Event{Type: EventDeleted})
 	server.cancelInstall()
 
 	var errs []error
@@ -200,6 +208,7 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 		}
 	}
 	server.waitOffline(10 * time.Second)
+	server.log.close()
 	for _, path := range []string{
 		server.VolumePath(),
 		filepath.Join(m.env.LogsDir, uuid),
@@ -284,6 +293,62 @@ func directorySize(ctx context.Context, root string) (int64, error) {
 	return total, err
 }
 
+// MetricsSince liefert die Minutenwerte aller Server nach since; Server ohne Werte fehlen.
+func (m *Manager) MetricsSince(since time.Time) map[string][]MetricSample {
+	result := map[string][]MetricSample{}
+	for _, server := range m.List() {
+		if samples := server.Metrics(since); len(samples) > 0 {
+			result[server.UUID()] = samples
+		}
+	}
+	return result
+}
+
+// RunMetrics schließt zu jeder vollen Minute die Minutenwerte aller Server ab.
+func (m *Manager) RunMetrics(ctx context.Context) {
+	for {
+		now := m.env.Now()
+		next := now.Truncate(time.Minute).Add(time.Minute)
+		timer := time.NewTimer(next.Sub(now))
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+		minute := next.Add(-time.Minute)
+		for _, server := range m.List() {
+			server.metrics.flush(minute)
+		}
+	}
+}
+
+// logMaintenanceInterval: so oft werden alte Konsolen-Logs komprimiert und gelöscht.
+const logMaintenanceInterval = time.Hour
+
+// RunLogMaintenance komprimiert und löscht alte Konsolen-Logs, beim Start und danach stündlich.
+func (m *Manager) RunLogMaintenance(ctx context.Context) {
+	ticker := time.NewTicker(logMaintenanceInterval)
+	defer ticker.Stop()
+	for {
+		m.MaintainLogs()
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+// MaintainLogs führt die Log-Wartung einmal für alle Server aus.
+func (m *Manager) MaintainLogs() {
+	for _, server := range m.List() {
+		if err := maintainLogs(server.logDirectory(), server.log.today(), m.env.LogRetentionDays, m.env.Location); err != nil {
+			server.logger().Warn("Konsolen-Logs nicht aufgeräumt", "error", err)
+		}
+	}
+}
+
 // Shutdown hält beim Beenden des Daemons keine Server an: sie laufen weiter und werden beim nächsten
 // Start wieder verbunden. Geplante Neustarts entfallen; eine laufende Installation meldet Recover beim
 // nächsten Start als fehlgeschlagen.
@@ -294,7 +359,13 @@ func (m *Manager) Shutdown() {
 			server.crashTimer.Stop()
 			server.crashTimer = nil
 		}
+		if server.statsCancel != nil {
+			server.statsCancel()
+			server.statsCancel = nil
+		}
 		server.mu.Unlock()
+		server.events.shutdown(Event{Type: EventStatus, Status: server.Snapshot()})
+		server.log.close()
 	}
 }
 

@@ -1366,13 +1366,14 @@
       "lastError": "Last error",
       "console": "Latest output",
       "consoleEmpty": "No output yet.",
-      "consoleHint": "The interactive console arrives with step 6.",
+      "consoleHint": "The interactive console is in the server view.",
       "unreachable": "The node is not responding. The state updates once it is reachable again."
     },
     "tabs": {
       "overview": "Overview",
       "startup": "Startup",
-      "manage": "Manage"
+      "manage": "Manage",
+      "logs": "Logs"
     },
     "overview": {
       "details": "Details",
@@ -1435,6 +1436,86 @@
       "unauthorized": "The node rejected the token. Is the daemon configuration correct?",
       "http": "The node answered with HTTP {status}: {message}",
       "invalid_response": "The node's response was invalid. Does the daemon version match the panel?"
+    },
+    "stats": {
+      "cpu": "CPU",
+      "memory": "Memory",
+      "network": "Network",
+      "uptime": "Uptime",
+      "received": "Received",
+      "sent": "Sent",
+      "ofLimit": "of {limit}",
+      "unlimited": "no limit",
+      "totals": "Since start: {received} received, {sent} sent",
+      "disk": "Disk used: {used}",
+      "diskOf": "Disk: {used} of {limit}",
+      "notRunning": "Server is not running",
+      "noConnection": "No connection to the node",
+      "disconnected": "Console disconnected"
+    },
+    "console": {
+      "title": "Console",
+      "output": "Console output",
+      "command": "Command",
+      "placeholder": "Type a command …",
+      "send": "Send",
+      "historyHint": "Use ↑ and ↓ to browse your recent commands.",
+      "notConnected": "Not connected to the console. The connection is restored automatically.",
+      "notRunning": "Commands are possible once the server is running.",
+      "unreachable": "The node can't be reached right now. Reconnection attempts continue in the background.",
+      "noReadPermission": "You don't have permission to view the console.",
+      "search": "Search output",
+      "previous": "Previous match",
+      "next": "Next match",
+      "scrollToBottom": "Jump to end",
+      "noMatch": "No match",
+      "connection": {
+        "connecting": "Connecting …",
+        "open": "Connected",
+        "reconnecting": "Reconnecting …",
+        "closed": "Disconnected"
+      },
+      "closed": {
+        "suspended": "The server is suspended. The console is available again once it's unsuspended.",
+        "deleted": "The server was deleted.",
+        "signed_out": "Your session has expired. Sign in again to use the console.",
+        "not_found": "You no longer have access to this server."
+      },
+      "errors": {
+        "forbidden": "You're not allowed to send commands.",
+        "invalid_command": "A command must be a single line of 1 to 4000 characters.",
+        "rate_limited": "Too many commands. Wait a moment and try again.",
+        "command_failed": "The command couldn't be sent.",
+        "server_not_running": "The server isn't running.",
+        "server_installing": "The server is being installed.",
+        "server_suspended": "The server is suspended."
+      }
+    },
+    "history": {
+      "title": "History",
+      "range": "Time range",
+      "ranges": {
+        "1h": "1 hour",
+        "24h": "24 hours",
+        "7d": "7 days"
+      },
+      "noData": "No measurements yet",
+      "noDataDescription": "Values are recorded while the server is running and appear here after about a minute."
+    },
+    "logs": {
+      "title": "Console logs",
+      "empty": "No logs yet",
+      "emptyDescription": "Console output is saved per day as soon as the server prints something.",
+      "date": "Day",
+      "search": "Search",
+      "searchPlaceholder": "Text in the lines …",
+      "systemOnly": "Only panel and installation messages",
+      "show": "Show",
+      "matches": "{count, plural, =0 {No lines} one {# line} other {# lines}}",
+      "matchesTruncated": "{count, plural, one {# line} other {# lines}}, showing the last {shown}",
+      "download": "Download",
+      "noMatches": "No matching lines.",
+      "content": "Log content"
     }
   }
 }

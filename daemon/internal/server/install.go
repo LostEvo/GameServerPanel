@@ -39,13 +39,16 @@ func (s *Server) Install(reinstall bool) error {
 		s.crashTimer = nil
 	}
 	s.installing = true
+	s.notifyLocked()
 	running := s.state != StateOffline
 	ctx, cancel := context.WithTimeout(context.Background(), installTimeout)
 	s.installCancel = cancel
 	cfg := s.cfg
 	s.mu.Unlock()
 
+	s.outputMu.Lock()
 	s.installLog.reset()
+	s.outputMu.Unlock()
 	if err := s.writeInstallFiles(cfg, reinstall); err != nil {
 		s.finishInstall(cancel, false, reinstall, fmt.Errorf("Install-Skript nicht geschrieben: %w", err))
 		return err
@@ -103,7 +106,19 @@ func (s *Server) pendingInstall() (pending, reinstall bool) {
 }
 
 func (s *Server) installLine(format string, args ...any) {
-	s.installLog.add(systemPrefix + fmt.Sprintf(format, args...))
+	s.addInstall(systemPrefix + fmt.Sprintf(format, args...))
+}
+
+// installLogPrefix kennzeichnet Zeilen der Installation im Konsolen-Log.
+const installLogPrefix = "[Installation] "
+
+// addInstall nimmt eine Zeile der Installation auf: Verlauf, Konsolen-Log und Abonnenten.
+func (s *Server) addInstall(line string) {
+	s.outputMu.Lock()
+	s.installLog.add(line)
+	s.events.publish(Event{Type: EventInstall, Line: line})
+	s.outputMu.Unlock()
+	s.log.write(installLogPrefix + line)
 }
 
 func (s *Server) runInstaller(ctx context.Context, cfg Config) error {
@@ -117,7 +132,7 @@ func (s *Server) runInstaller(ctx context.Context, cfg Config) error {
 	}
 	defer logFile.Close()
 	logLine := func(line string) {
-		s.installLog.add(line)
+		s.addInstall(line)
 		_, _ = io.WriteString(logFile, line+"\n")
 	}
 	logLine(systemPrefix + "Lade Install-Image " + cfg.Install.Image + " …")
@@ -249,6 +264,7 @@ func (s *Server) finishInstall(cancel context.CancelFunc, successful, reinstall 
 		s.lastError = ""
 	}
 	uuid := s.cfg.UUID
+	s.notifyLocked()
 	s.mu.Unlock()
 	if deleted {
 		return

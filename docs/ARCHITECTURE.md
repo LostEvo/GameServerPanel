@@ -604,3 +604,58 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
   Docker (`make integration`) und ein Ende-zu-Ende-Test im Browser (Anlegen, Installation, Start,
   Config-Patch, Neustart, Nutzeransicht, Variablen, Kill, Ressourcen, Neuinstallation, Sperre,
   Löschen).
+
+## 22. Festlegungen aus Schritt 6 (Konsole und Graphen)
+
+- **Verbindung:**
+  - Der Browser spricht direkt mit dem Daemon (`/api/servers/{uuid}/ws`).
+  - Das Panel stellt nur Tickets aus (`POST /api/servers/{shortId}/websocket`):
+    - prüft dabei Same-Origin, CSRF, Rechte und Sperre;
+    - erlaubt höchstens 60 Tickets pro Minute und Nutzer;
+    - antwortet bei fremden Servern mit 404 und bei gesperrten mit 409.
+- **Token:**
+  - JWT mit Ed25519, 10 Minuten gültig.
+  - Der Schlüssel wird per HKDF-SHA256 aus `APP_KEY` abgeleitet (`gsp:daemon-jwt:v1`).
+  - `kid` sind die ersten 16 Zeichen von base64url(SHA-256 des öffentlichen Schlüssels).
+  - Claims: `iss`, `sub` (Nutzer), `aud` (Node), `server_uuid`, `permissions`, `jti`, `iat`, `exp`.
+  - Erneuerung im laufenden Betrieb nach `token_expiring`. Der neue Token muss zu Nutzer und Server
+    passen.
+  - Bei einem Besitzerwechsel trennt `POST /api/servers/{uuid}/ws/revoke` die Konsolen des
+    bisherigen Besitzers sofort (später auch beim Entfernen von Subusern).
+- **Protokoll:**
+  - Die Schemas liegen in `packages/shared/src/daemon/console.ts`: Nachrichten, Schließcodes,
+    Fehlercodes und Rechte.
+  - Go-Tests schreiben JSON-Beispiele nach `daemon/testdata/contract/`, die Vitest gegen die Schemas
+    prüft (`ws-messages`, `server-logs`, `server-log-page`, `server-metrics`, `remote-activity`).
+- **Aktivität:**
+  - Konsolenbefehle meldet der Daemon gebündelt an `POST /api/remote/activity` (1–100 Ereignisse,
+    höchstens 256 KiB).
+  - Bei 400 oder 422 verwirft er den Stapel. Bei vorübergehenden Fehlern versucht er es erneut,
+    mit begrenzter Warteschlange.
+- **Oberfläche:**
+  - xterm.js wird erst im Browser geladen.
+  - Suche mit ↑/↓, Links nur `http(s)`.
+  - Befehlsverlauf in `localStorage`, höchstens 100 Einträge pro Server.
+  - Kacheln für CPU, RAM, Netzwerk und Laufzeit mit Sparkline der letzten 60 s.
+  - Der Status reagiert auf `status`-Nachrichten. Solange die Konsole verbunden ist, fragt die Seite
+    nur noch alle 30 s ab.
+  - Gesperrte, gelöschte oder entzogene Konsolen zeigen einen Hinweis statt still neu zu verbinden.
+- **Verlauf:**
+  - Der Worker holt Server-Minutenwerte (`GET /api/metrics/servers?since=`) zusammen mit der
+    Node-Telemetrie.
+  - Er verdichtet sie wie bei den Nodes: Minuten 24 h, Viertelstunden 7 Tage.
+  - Die Übersicht zeigt 1 h / 24 h / 7 Tage mit denselben Diagrammen wie die Node-Seite.
+- **Logs-Tab:**
+  - Datumsauswahl, Suche mit Markierung, Filter „Nur Systemzeilen“, Download über das Panel
+    (`logs.download`).
+  - Das Datum wird gegen `YYYY-MM-DD` geprüft, bevor es an die Node geht.
+- **Tests:**
+  - Go-Tests für WebSocket (Origin, Anmeldung, Ablauf, Erneuerung, Rechte, Rate-Limit, Entzug,
+    Sperre, Löschen, Shutdown), Aktivitäts-Warteschlange und Logs.
+  - Vitest für Token, Socket-Zustandsmaschine, Verlauf und Formatierung.
+  - Ein Ende-zu-Ende-Test im Browser deckt ab:
+    - Live-Ausgabe, Befehle, Suche und Kacheln;
+    - Verlauf und Aktivitätsprotokoll;
+    - Sicherheitsprüfungen;
+    - Logs;
+    - Sperre, Besitzerwechsel und Löschen.

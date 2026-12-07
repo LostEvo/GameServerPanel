@@ -1366,13 +1366,14 @@
       "lastError": "Letzter Fehler",
       "console": "Letzte Ausgabe",
       "consoleEmpty": "Noch keine Ausgabe.",
-      "consoleHint": "Die interaktive Konsole folgt mit Schritt 6.",
+      "consoleHint": "Die interaktive Konsole findest du in der Server-Ansicht.",
       "unreachable": "Die Node antwortet nicht. Der Zustand wird aktualisiert, sobald sie wieder erreichbar ist."
     },
     "tabs": {
       "overview": "Übersicht",
       "startup": "Startparameter",
-      "manage": "Verwaltung"
+      "manage": "Verwaltung",
+      "logs": "Logs"
     },
     "overview": {
       "details": "Details",
@@ -1435,6 +1436,86 @@
       "unauthorized": "Die Node hat den Token abgelehnt. Stimmt die Daemon-Konfiguration?",
       "http": "Die Node antwortete mit HTTP {status}: {message}",
       "invalid_response": "Die Antwort der Node war ungültig. Passt die Daemon-Version zum Panel?"
+    },
+    "stats": {
+      "cpu": "CPU",
+      "memory": "Arbeitsspeicher",
+      "network": "Netzwerk",
+      "uptime": "Laufzeit",
+      "received": "Empfangen",
+      "sent": "Gesendet",
+      "ofLimit": "von {limit}",
+      "unlimited": "ohne Limit",
+      "totals": "Seit Start: {received} empfangen, {sent} gesendet",
+      "disk": "Speicher belegt: {used}",
+      "diskOf": "Speicher: {used} von {limit}",
+      "notRunning": "Server läuft nicht",
+      "noConnection": "Keine Verbindung zur Node",
+      "disconnected": "Konsole getrennt"
+    },
+    "console": {
+      "title": "Konsole",
+      "output": "Konsolenausgabe",
+      "command": "Befehl",
+      "placeholder": "Befehl eingeben …",
+      "send": "Senden",
+      "historyHint": "Mit ↑ und ↓ blätterst du durch deine letzten Befehle.",
+      "notConnected": "Keine Verbindung zur Konsole. Sie wird automatisch wiederhergestellt.",
+      "notRunning": "Befehle sind möglich, sobald der Server läuft.",
+      "unreachable": "Die Node ist gerade nicht erreichbar. Neue Verbindungsversuche laufen im Hintergrund.",
+      "noReadPermission": "Du hast keine Berechtigung, die Konsole zu sehen.",
+      "search": "In Ausgabe suchen",
+      "previous": "Vorheriger Treffer",
+      "next": "Nächster Treffer",
+      "scrollToBottom": "Zum Ende springen",
+      "noMatch": "Kein Treffer",
+      "connection": {
+        "connecting": "Verbinde …",
+        "open": "Verbunden",
+        "reconnecting": "Verbinde erneut …",
+        "closed": "Getrennt"
+      },
+      "closed": {
+        "suspended": "Der Server ist gesperrt. Die Konsole ist erst nach der Entsperrung wieder verfügbar.",
+        "deleted": "Der Server wurde gelöscht.",
+        "signed_out": "Deine Sitzung ist abgelaufen. Melde dich neu an, um die Konsole zu nutzen.",
+        "not_found": "Du hast keinen Zugriff mehr auf diesen Server."
+      },
+      "errors": {
+        "forbidden": "Du darfst keine Befehle senden.",
+        "invalid_command": "Ein Befehl muss eine Zeile mit 1 bis 4000 Zeichen sein.",
+        "rate_limited": "Zu viele Befehle. Warte kurz und versuche es erneut.",
+        "command_failed": "Der Befehl konnte nicht gesendet werden.",
+        "server_not_running": "Der Server läuft nicht.",
+        "server_installing": "Der Server wird gerade installiert.",
+        "server_suspended": "Der Server ist gesperrt."
+      }
+    },
+    "history": {
+      "title": "Verlauf",
+      "range": "Zeitraum",
+      "ranges": {
+        "1h": "1 Stunde",
+        "24h": "24 Stunden",
+        "7d": "7 Tage"
+      },
+      "noData": "Noch keine Messwerte",
+      "noDataDescription": "Werte entstehen, solange der Server läuft, und erscheinen hier nach etwa einer Minute."
+    },
+    "logs": {
+      "title": "Konsolen-Logs",
+      "empty": "Noch keine Logs",
+      "emptyDescription": "Die Ausgabe der Konsole wird pro Tag gespeichert, sobald der Server etwas ausgibt.",
+      "date": "Tag",
+      "search": "Suche",
+      "searchPlaceholder": "Text in den Zeilen …",
+      "systemOnly": "Nur Meldungen des Panels und der Installation",
+      "show": "Anzeigen",
+      "matches": "{count, plural, =0 {Keine Zeilen} one {# Zeile} other {# Zeilen}}",
+      "matchesTruncated": "{count, plural, one {# Zeile} other {# Zeilen}}, die letzten {shown} werden angezeigt",
+      "download": "Herunterladen",
+      "noMatches": "Keine passenden Zeilen.",
+      "content": "Log-Inhalt"
     }
   }
 }

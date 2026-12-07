@@ -93,11 +93,12 @@ selbst über HTTPS läuft.
 `/etc/gsp/config.yml` erzeugt das Panel. Unbekannte Felder sind ein Fehler, damit Tippfehler
 auffallen. Optionale Felder mit Standardwert:
 
-| Feld                | Standard               | Bedeutung                                        |
-| ------------------- | ---------------------- | ------------------------------------------------ |
-| `api.tls.email`     | leer                   | E-Mail für Ablaufwarnungen von Let's Encrypt     |
-| `api.tls.http_port` | `80`                   | Port für die ACME-Prüfung (nur bei `mode: acme`) |
-| `docker.socket`     | `/var/run/docker.sock` | Docker-Socket                                    |
+| Feld                        | Standard               | Bedeutung                                                  |
+| --------------------------- | ---------------------- | ---------------------------------------------------------- |
+| `api.tls.email`             | leer                   | E-Mail für Ablaufwarnungen von Let's Encrypt               |
+| `api.tls.http_port`         | `80`                   | Port für die ACME-Prüfung (nur bei `mode: acme`)           |
+| `docker.socket`             | `/var/run/docker.sock` | Docker-Socket                                              |
+| `system.log_retention_days` | `14`                   | Tage, die Konsolen-Logs je Server erhalten bleiben (1–365) |
 
 Prüfen ohne Neustart:
 
@@ -107,19 +108,25 @@ sudo gsp-daemon check-config
 
 ## Was der Daemon bisher kann
 
-| Endpunkt                              | Token | Inhalt                                                     |
-| ------------------------------------- | ----- | ---------------------------------------------------------- |
-| `GET /api/health`                     | nein  | `{"status":"ok"}` für Proxy- und Monitoring-Checks         |
-| `GET /api/system`                     | ja    | Version, Betriebssystem, Kernel, CPU, RAM, Disk, Docker    |
-| `GET /api/metrics?since`              | ja    | Minutenwerte der letzten 24 h (CPU, RAM, Disk, Netzwerk)   |
-| `GET /api/servers`                    | ja    | Zustand aller Server der Node                              |
-| `PUT /api/servers/{uuid}`             | ja    | Konfiguration vom Panel übernehmen (201 neu, 200 geändert) |
-| `GET /api/servers/{uuid}`             | ja    | Zustand und die letzten 500 Konsolenzeilen                 |
-| `DELETE /api/servers/{uuid}`          | ja    | Container, Dateien, Protokolle und Konfiguration löschen   |
-| `POST /api/servers/{uuid}/install`    | ja    | `{"reinstall":bool}` – Install-Skript im Install-Container |
-| `GET /api/servers/{uuid}/install-log` | ja    | `{"running":bool,"lines":[…]}`                             |
-| `POST /api/servers/{uuid}/power`      | ja    | `{"action":"start"\|"stop"\|"restart"\|"kill"}` → 202      |
-| `POST /api/servers/{uuid}/commands`   | ja    | `{"command":"…"}` an die Konsole → 204                     |
+| Endpunkt                                       | Token | Inhalt                                                     |
+| ---------------------------------------------- | ----- | ---------------------------------------------------------- |
+| `GET /api/health`                              | nein  | `{"status":"ok"}` für Proxy- und Monitoring-Checks         |
+| `GET /api/system`                              | ja    | Version, Betriebssystem, Kernel, CPU, RAM, Disk, Docker    |
+| `GET /api/metrics?since`                       | ja    | Minutenwerte der letzten 24 h (CPU, RAM, Disk, Netzwerk)   |
+| `GET /api/servers`                             | ja    | Zustand aller Server der Node                              |
+| `PUT /api/servers/{uuid}`                      | ja    | Konfiguration vom Panel übernehmen (201 neu, 200 geändert) |
+| `GET /api/servers/{uuid}`                      | ja    | Zustand und die letzten 500 Konsolenzeilen                 |
+| `DELETE /api/servers/{uuid}`                   | ja    | Container, Dateien, Protokolle und Konfiguration löschen   |
+| `POST /api/servers/{uuid}/install`             | ja    | `{"reinstall":bool}` – Install-Skript im Install-Container |
+| `GET /api/servers/{uuid}/install-log`          | ja    | `{"running":bool,"lines":[…]}`                             |
+| `POST /api/servers/{uuid}/power`               | ja    | `{"action":"start"\|"stop"\|"restart"\|"kill"}` → 202      |
+| `POST /api/servers/{uuid}/commands`            | ja    | `{"command":"…"}` an die Konsole → 204                     |
+| `GET /api/servers/{uuid}/logs`                 | ja    | Tage mit Konsolen-Log (Datum, Größe, komprimiert)          |
+| `GET /api/servers/{uuid}/logs/{date}`          | ja    | `?q=&system=1&limit=` – Zeilen eines Tages, höchstens 5000 |
+| `GET /api/servers/{uuid}/logs/{date}/download` | ja    | Log eines Tages als Textdatei                              |
+| `POST /api/servers/{uuid}/ws/revoke`           | ja    | `{"users":[…]}` – offene Konsolen dieser Nutzer trennen    |
+| `GET /api/metrics/servers?since`               | ja    | Minutenwerte aller Server (CPU, RAM, Disk, Netzwerk)       |
+| `GET /api/servers/{uuid}/ws`                   | JWT   | WebSocket der Browser-Konsole, siehe unten                 |
 
 Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler kommen als
 `{"error":"<code>","message":"…"}`, z. B. `server_not_found` (404), `server_installing`,
@@ -155,7 +162,39 @@ Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler
 - **Speicherplatz:** Der Daemon misst die Server-Verzeichnisse jede Minute. Wer sein Limit überschreitet,
   wird gestoppt und lässt sich erst nach dem Aufräumen wieder starten.
 
-Konsole im Browser, Dateien und SFTP folgen in den nächsten Schritten.
+Dateien und SFTP folgen im nächsten Schritt.
+
+### Konsole (WebSocket)
+
+Der Browser verbindet sich direkt mit dem Daemon, das Panel liegt nicht dazwischen.
+
+1. Der Browser holt beim Panel ein Ticket (`POST /api/servers/{shortId}/websocket`). Das Panel prüft
+   Sitzung, Rechte und Sperre und gibt die WebSocket-Adresse und einen Token zurück.
+2. Der Token ist ein JWT mit Ed25519 (`EdDSA`), 10 Minuten gültig, höchstens 15. Er enthält Node,
+   Server, Nutzer, Rechte und eine eindeutige ID. Den Schlüssel leitet das Panel aus `APP_KEY` ab.
+   Die öffentlichen Schlüssel holt der Daemon über `GET {panel_url}/api/remote/keys`.
+3. Der `Origin` des Browsers muss zu `panel_url` passen. Die erste Nachricht muss innerhalb von
+   10 s `{"type":"auth","token":"…"}` sein.
+4. Danach schickt der Daemon `auth_ok`, `ready` mit den letzten 500 Zeilen und dem Zustand, und dann
+   laufend `console`, `install`, `status` und jede Sekunde `stats`. Kurz vor Ablauf kommt
+   `token_expiring`; der Browser schickt dann einen neuen Token, ohne die Verbindung zu trennen.
+5. Befehle (`{"type":"command"}`) brauchen das Recht `console.write`. Höchstens 10 pro Sekunde
+   (20 auf einmal) sind erlaubt. Jeder Befehl wird ans Panel gemeldet
+   (`POST {panel_url}/api/remote/activity`) und landet im Aktivitätsprotokoll.
+
+Schließcodes: `4001` Anmeldung fehlgeschlagen, `4002` Token abgelaufen, `4003` Zugriff entzogen
+(z. B. nach einem Besitzerwechsel), `4004` Server gelöscht, `4005` Server gesperrt, `4008` Client
+zu langsam, `1001` Daemon fährt herunter. Bei 4002, 4003 und 4008 holt der Browser sofort einen neuen
+Token. Bei 4004 und 4005 bleibt die Verbindung zu. Sonst versucht er es nach 1, 2, 5, 10 und 30 s erneut.
+
+### Konsolen-Logs und Messwerte
+
+- Die gesamte Ausgabe, Installation und Meldungen des Daemons (`[GSP]`) landen mit Zeitstempel unter
+  `/var/lib/gsp/logs/<uuid>/console-YYYY-MM-DD.log`. Ab dem Folgetag werden die Dateien mit gzip
+  komprimiert, nach `log_retention_days` gelöscht.
+- Die Suche läuft auf der Node. „Nur Systemzeilen“ zeigt Zeilen von Daemon und Installation.
+- Für jeden laufenden Server speichert der Daemon 24 h Minutenwerte. Sie bleiben über Neustarts
+  erhalten. Der Worker des Panels holt sie jede Minute ab.
 
 ### Integrationstest mit Docker
 

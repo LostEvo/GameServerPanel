@@ -15,6 +15,11 @@ describe("byteTicks", () => {
     expect(ticks.at(-1)).toBeGreaterThanOrEqual(123_456);
   });
 
+  it("nutzt bei sehr kleinen Werten ganze Bytes", () => {
+    expect(byteTicks(1.4)).toEqual([0, 1, 2]);
+    expect(byteTicks(3)).toEqual([0, 1, 2, 3]);
+  });
+
   it("fällt bei fehlenden Daten auf eine Mindestskala zurück", () => {
     expect(byteTicks(0)).toEqual([0, 1024]);
     expect(byteTicks(Number.NaN)).toEqual([0, 1024]);

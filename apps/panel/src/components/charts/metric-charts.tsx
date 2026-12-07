@@ -244,8 +244,28 @@ function MetricChart({
   );
 }
 
-/** CPU, RAM, Disk und Netzwerk als vier Graphen mit gemeinsamer Zeitachse. */
-export function MetricCharts({ slots, range }: { slots: MetricSlot[]; range: ChartRange }) {
+/** Vier gleichmäßige Achsenwerte von 0 bis max. */
+function linearTicks(max: number): number[] {
+  return [0, max / 4, max / 2, (max * 3) / 4, max];
+}
+
+/**
+ * CPU, RAM, Disk und Netzwerk als vier Graphen mit gemeinsamer Zeitachse.
+ * Für Nodes ist cpu die Auslastung aller Kerne (0–100 %). Für Server ist cpu Prozent eines Kerns; cpuMax
+ * setzt dann das Maximum der Achse (Limit des Servers, ohne Limit aus den Werten gerundet). capacity gibt
+ * feste Obergrenzen für RAM und Disk in Byte vor (0 = ohne Limit, Achse folgt den Werten).
+ */
+export function MetricCharts({
+  slots,
+  range,
+  cpuMax = 100,
+  capacity,
+}: {
+  slots: MetricSlot[];
+  range: ChartRange;
+  cpuMax?: number;
+  capacity?: { memory: number; disk: number };
+}) {
   const t = useTranslations("charts");
   const locale = useLocale();
   const bytes = (value: number) => formatBytes(value, locale);
@@ -253,7 +273,7 @@ export function MetricCharts({ slots, range }: { slots: MetricSlot[]; range: Cha
   const max = (key: keyof Omit<MetricSlot, "ts">) => Math.max(0, ...slots.map((slot) => slot[key] ?? 0));
   // RAM und Disk bis zur Gesamtgröße skalieren, damit die Füllhöhe direkt die Auslastung zeigt.
   const capacityTicks = (total: number, used: number) =>
-    total > 0 ? [0, total / 2, total] : byteTicks(used);
+    total > 0 && total >= used ? [0, total / 2, total] : byteTicks(used);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <MetricChart
@@ -262,7 +282,7 @@ export function MetricCharts({ slots, range }: { slots: MetricSlot[]; range: Cha
         range={range}
         series={[{ key: "cpu", label: t("cpu"), color: "var(--chart-1)" }]}
         format={(value) => formatPercent(value, locale, 0)}
-        ticks={[0, 25, 50, 75, 100]}
+        ticks={linearTicks(max("cpu") > cpuMax ? Math.ceil(max("cpu") / 100) * 100 : cpuMax)}
       />
       <MetricChart
         title={t("memory")}
@@ -270,7 +290,7 @@ export function MetricCharts({ slots, range }: { slots: MetricSlot[]; range: Cha
         range={range}
         series={[{ key: "memUsed", label: t("memory"), color: "var(--chart-1)" }]}
         format={bytes}
-        ticks={capacityTicks(max("memTotal"), max("memUsed"))}
+        ticks={capacityTicks(capacity ? capacity.memory : max("memTotal"), max("memUsed"))}
       />
       <MetricChart
         title={t("disk")}
@@ -278,7 +298,7 @@ export function MetricCharts({ slots, range }: { slots: MetricSlot[]; range: Cha
         range={range}
         series={[{ key: "diskUsed", label: t("disk"), color: "var(--chart-1)" }]}
         format={bytes}
-        ticks={capacityTicks(max("diskTotal"), max("diskUsed"))}
+        ticks={capacityTicks(capacity ? capacity.disk : max("diskTotal"), max("diskUsed"))}
       />
       <MetricChart
         title={t("network")}

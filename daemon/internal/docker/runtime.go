@@ -2,8 +2,10 @@ package docker
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/netip"
 	"strconv"
 	"strings"
@@ -259,10 +261,69 @@ func (r *Runtime) InspectContainer(ctx context.Context, name string) (server.Con
 	if state == nil {
 		return server.ContainerState{Exists: true}, nil
 	}
-	return server.ContainerState{
+	containerState := server.ContainerState{
 		Exists:    true,
 		Running:   state.Running,
 		ExitCode:  state.ExitCode,
 		OOMKilled: state.OOMKilled,
-	}, nil
+	}
+	if startedAt, err := time.Parse(time.RFC3339Nano, state.StartedAt); err == nil && state.Running {
+		containerState.StartedAt = startedAt
+	}
+	return containerState, nil
+}
+
+// StreamStats liest den Stats-Stream von Docker (ein Wert pro Sekunde), bis ctx endet oder der
+// Container stoppt.
+func (r *Runtime) StreamStats(ctx context.Context, name string, fn func(server.ContainerStats)) error {
+	result, err := r.api.ContainerStats(ctx, name, client.ContainerStatsOptions{Stream: true})
+	if err != nil {
+		return err
+	}
+	defer result.Body.Close()
+	decoder := json.NewDecoder(result.Body)
+	for {
+		var response container.StatsResponse
+		if err := decoder.Decode(&response); err != nil {
+			if errors.Is(err, io.EOF) || ctx.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		// Ein gestoppter Container liefert Nullwerte ohne Zeitstempel.
+		if response.Read.IsZero() {
+			continue
+		}
+		fn(convertStats(response))
+	}
+}
+
+// convertStats rechnet wie "docker stats": CPU relativ zur Systemzeit mal Zahl der Kerne, Arbeitsspeicher
+// ohne inaktiven Seitencache.
+func convertStats(response container.StatsResponse) server.ContainerStats {
+	stats := server.ContainerStats{MemoryLimit: response.MemoryStats.Limit}
+	cpu, pre := response.CPUStats, response.PreCPUStats
+	if pre.SystemUsage > 0 && cpu.SystemUsage > pre.SystemUsage && cpu.CPUUsage.TotalUsage >= pre.CPUUsage.TotalUsage {
+		online := float64(cpu.OnlineCPUs)
+		if online == 0 {
+			online = float64(len(cpu.CPUUsage.PercpuUsage))
+		}
+		cpuDelta := float64(cpu.CPUUsage.TotalUsage - pre.CPUUsage.TotalUsage)
+		systemDelta := float64(cpu.SystemUsage - pre.SystemUsage)
+		stats.CPU = cpuDelta / systemDelta * online * 100
+	}
+	memory := response.MemoryStats.Usage
+	inactive, ok := response.MemoryStats.Stats["inactive_file"]
+	if !ok {
+		inactive = response.MemoryStats.Stats["total_inactive_file"]
+	}
+	if inactive < memory {
+		memory -= inactive
+	}
+	stats.Memory = memory
+	for _, network := range response.Networks {
+		stats.NetRx += network.RxBytes
+		stats.NetTx += network.TxBytes
+	}
+	return stats
 }
