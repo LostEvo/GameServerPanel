@@ -24,7 +24,8 @@
     "userMenu": "User menu",
     "account": "Account",
     "security": "Security",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "delete": "Delete"
   },
   "nav": {
     "label": "Main navigation",
@@ -248,7 +249,8 @@
     "tabs": {
       "profile": "Profile",
       "security": "Security",
-      "sessions": "Sessions"
+      "sessions": "Sessions",
+      "sshKeys": "SSH keys"
     },
     "profile": {
       "title": "Profile",
@@ -367,6 +369,34 @@
       "errors": {
         "current": "Use sign out to end the current session.",
         "notFound": "The session no longer exists."
+      }
+    },
+    "sshKeys": {
+      "title": "SSH keys",
+      "description": "For passwordless SFTP login. {count} of {max} keys saved.",
+      "emptyTitle": "No keys yet",
+      "emptyDescription": "Add a public key to log in to SFTP with a key.",
+      "name": "Name",
+      "fingerprint": "Fingerprint",
+      "added": "Added",
+      "addTitle": "Add key",
+      "addDescription": "Paste only the public key (the file ending in .pub). Never share your private key.",
+      "namePlaceholder": "e.g. Laptop",
+      "publicKey": "Public key",
+      "publicKeyHint": "Ed25519, ECDSA or RSA with at least 2048 bits, one line as in authorized_keys.",
+      "add": "Add",
+      "addedMessage": "Key added.",
+      "deleteTitle": "Delete key",
+      "deleteDescription": "“{name}” will no longer be able to log in via SFTP. Existing connections stay open until they disconnect.",
+      "deleteLabel": "Delete {name}",
+      "deleted": "Key deleted.",
+      "errors": {
+        "invalid_format": "This is not a valid public SSH key.",
+        "unsupported_type": "This key type is not supported. Use Ed25519, ECDSA or RSA.",
+        "rsa_too_short": "RSA keys must be at least 2048 bits long.",
+        "duplicate": "This key is already saved.",
+        "limit": "You can save at most {max} keys.",
+        "notFound": "The key no longer exists."
       }
     }
   },
@@ -1371,6 +1401,7 @@
     },
     "tabs": {
       "overview": "Overview",
+      "files": "Files",
       "startup": "Startup",
       "manage": "Manage",
       "logs": "Logs"
@@ -1516,6 +1547,246 @@
       "download": "Download",
       "noMatches": "No matching lines.",
       "content": "Log content"
+    },
+    "files": {
+      "title": "Files",
+      "breadcrumbs": "Current folder",
+      "refresh": "Reload",
+      "newFolder": "New folder",
+      "newFile": "New file",
+      "pull": "Load from URL",
+      "upload": "Upload",
+      "uploadFiles": "Files",
+      "uploadFolder": "Folder",
+      "selected": "{count, plural, one {# item} other {# items}} selected",
+      "clearSelection": "Clear selection",
+      "dropHere": "Drop to upload to {directory}",
+      "up": "Up one level",
+      "empty": "This folder is empty",
+      "emptyUpload": "Drag files here or use “Upload”.",
+      "tableLabel": "Files and folders",
+      "selectAll": "Select all",
+      "select": "Select {name}",
+      "actionsFor": "Actions for {name}",
+      "denied": "Locked by the server's template",
+      "symlink": "Link",
+      "truncated": "This folder has more than 10,000 entries; only the first are shown. Use SFTP for very large folders.",
+      "batchFailed": "{count, plural, one {# item} other {# items}} failed: {message}",
+      "columns": {
+        "name": "Name",
+        "size": "Size",
+        "modified": "Modified",
+        "permissions": "Mode",
+        "actions": "Actions"
+      },
+      "actions": {
+        "open": "Open",
+        "edit": "Edit",
+        "view": "View",
+        "rename": "Rename",
+        "move": "Move",
+        "copy": "Copy",
+        "chmod": "Change permissions",
+        "compress": "Compress",
+        "decompress": "Extract",
+        "download": "Download",
+        "delete": "Delete"
+      },
+      "messages": {
+        "folderCreated": "Folder created.",
+        "renamed": "Renamed.",
+        "moved": "{count, plural, one {# item} other {# items}} moved.",
+        "copied": "Copy created.",
+        "chmod": "Permissions of {count, plural, one {# item} other {# items}} changed.",
+        "deleted": "{count, plural, one {# item} other {# items}} deleted.",
+        "jobStarted": "Job started. Progress is shown below."
+      },
+      "uploads": {
+        "title": "Uploads ({active} of {total} pending)",
+        "clear": "Hide finished",
+        "cancel": "Cancel upload of {name}",
+        "retry": "Upload {name} again",
+        "tooLarge": "{count, plural, one {# file is} other {# files are}} larger than {limit} and will be skipped.",
+        "truncated": "Only the first {count} files will be uploaded.",
+        "status": {
+          "queued": "Queued",
+          "uploading": "Uploading",
+          "done": "Done",
+          "failed": "Failed",
+          "canceled": "Canceled"
+        }
+      },
+      "jobs": {
+        "title": "Jobs",
+        "cancel": "Cancel job",
+        "skipped": "{count, plural, one {# entry was} other {# entries were}} skipped for safety (links, locked or invalid paths).",
+        "kind": {
+          "compress": "Compress",
+          "decompress": "Extract",
+          "pull": "Download"
+        },
+        "status": {
+          "running": "Running",
+          "completed": "Done",
+          "failed": "Failed",
+          "canceled": "Canceled"
+        }
+      },
+      "dialogs": {
+        "name": "Name",
+        "directory": "Target folder",
+        "directoryHint": "Absolute (/plugins) or relative to the current folder (../backup).",
+        "invalidName": "Please enter a valid name without /.",
+        "invalidPath": "The path is outside the server.",
+        "folder": {
+          "title": "New folder",
+          "description": "Creates a folder in the current directory.",
+          "confirm": "Create"
+        },
+        "rename": {
+          "title": "Rename",
+          "description": "New name for “{name}”.",
+          "confirm": "Rename"
+        },
+        "move": {
+          "title": "Move",
+          "description": "{count, plural, one {# item is} other {# items are}} moved to another folder.",
+          "confirm": "Move"
+        },
+        "copy": {
+          "title": "Copy",
+          "description": "Name of the copy of “{name}”.",
+          "confirm": "Copy"
+        },
+        "chmod": {
+          "title": "Change permissions",
+          "description": "Unix permissions for {count, plural, one {# item} other {# items}}.",
+          "confirm": "Apply",
+          "who": "Who",
+          "owner": "Owner",
+          "group": "Group",
+          "other": "Others",
+          "read": "Read",
+          "write": "Write",
+          "execute": "Execute",
+          "octal": "Octal",
+          "invalid": "Three digits from 0 to 7, e.g. 644."
+        },
+        "compress": {
+          "title": "Compress",
+          "description": "Packs {count, plural, one {# item} other {# items}} into an archive in the current folder.",
+          "confirm": "Compress",
+          "format": "Format"
+        },
+        "decompress": {
+          "title": "Extract",
+          "description": "Extracts “{name}”. Existing files are overwritten; links and paths outside the server are skipped.",
+          "confirm": "Extract"
+        },
+        "pull": {
+          "title": "Load from URL",
+          "description": "The server downloads the file directly into the current folder. Local network addresses are blocked.",
+          "confirm": "Load",
+          "url": "Address",
+          "name": "File name (optional)",
+          "nameHint": "Leave empty to use the name from the response or the address.",
+          "invalidUrl": "Please enter an http or https address."
+        },
+        "delete": {
+          "title": "Delete",
+          "description": "{count, plural, one {# item is} other {# items are}} deleted permanently, folders including all their contents.",
+          "confirm": "Delete permanently",
+          "more": "… and {count} more"
+        }
+      },
+      "editor": {
+        "label": "File content",
+        "newTitle": "New file",
+        "back": "Back to files",
+        "discard": "Discard unsaved changes?",
+        "name": "File name",
+        "namePlaceholder": "server.cfg",
+        "unsaved": "Unsaved",
+        "readOnly": "Read only",
+        "language": "Highlighting",
+        "save": "Save",
+        "saving": "Saving …",
+        "saveHint": "Ctrl+S",
+        "saved": "Saved.",
+        "tooLarge": "The editor saves at most 5 MiB. Please upload larger files or edit them via SFTP.",
+        "invalidName": "Please enter a valid file name without /.",
+        "languages": {
+          "text": "Plain text",
+          "properties": "Properties / INI / CFG",
+          "yaml": "YAML",
+          "toml": "TOML",
+          "json": "JSON",
+          "shell": "Shell",
+          "lua": "Lua",
+          "javascript": "JavaScript",
+          "typescript": "TypeScript",
+          "python": "Python",
+          "xml": "XML",
+          "html": "HTML",
+          "css": "CSS",
+          "nginx": "Nginx",
+          "dockerfile": "Dockerfile",
+          "diff": "Diff"
+        }
+      },
+      "sftp": {
+        "title": "SFTP",
+        "description": "For large files and programs like FileZilla or WinSCP.",
+        "address": "Address",
+        "username": "Username",
+        "passwordHint": "Password: your panel password. You can also log in with an <keys>SSH key</keys>."
+      },
+      "errors": {
+        "unknown": "Unknown error ({code}).",
+        "network": "No connection. Please check your internet connection.",
+        "invalid_response": "Unexpected response from the server.",
+        "forbidden": "You don't have permission to do that.",
+        "unauthorized": "Your session has expired. Please log in again.",
+        "not_found": "The server no longer exists.",
+        "rate_limited": "Too many requests. Please wait a moment.",
+        "server_suspended": "The server is suspended.",
+        "server_installing": "The server is being installed. Files can be changed afterwards.",
+        "daemon_unreachable": "The node is not reachable.",
+        "daemon_error": "The node reported an error.",
+        "body_too_large": "The request is too large.",
+        "invalid_body": "Invalid input.",
+        "invalid_path": "Invalid path.",
+        "file_not_found": "The file or folder does not exist.",
+        "file_exists": "A file or folder with this name already exists at the target.",
+        "not_a_directory": "This is not a folder.",
+        "is_a_directory": "This is a folder.",
+        "not_a_file": "This is not a regular file.",
+        "file_denied": "This file is locked by the server's template.",
+        "root_protected": "The main folder cannot be changed.",
+        "into_itself": "A folder cannot be moved into itself.",
+        "file_too_large": "The file is too large for the editor (at most 5 MiB). You can download it.",
+        "file_binary": "This is not a text file. You can download it.",
+        "disk_exceeded": "The server's disk space is full.",
+        "invalid_archive": "The archive is damaged or not supported.",
+        "too_many_jobs": "Three jobs are already running. Please wait until one finishes.",
+        "job_not_found": "The job no longer exists.",
+        "invalid_mode": "Invalid permissions.",
+        "invalid_url": "The address is invalid or not allowed (e.g. local network).",
+        "permission_denied": "You don't have permission to do that.",
+        "upload_too_large": "The file is larger than allowed.",
+        "too_many_uploads": "Too many simultaneous uploads. Please wait a moment.",
+        "upload_not_found": "The upload has expired. Please try again.",
+        "chunk_too_large": "A chunk was too large.",
+        "chunk_failed": "The connection was interrupted.",
+        "token_invalid": "Access is invalid. Please reload the page.",
+        "token_expired": "Access has expired. Please try again.",
+        "token_revoked": "Your access was revoked.",
+        "origin_not_allowed": "The node doesn't accept requests from this address. Check the panel URL in the node configuration.",
+        "uploads_disabled": "Uploads are not set up on this node.",
+        "downloads_disabled": "Downloads are not set up on this node.",
+        "pull_failed": "The file could not be downloaded.",
+        "canceled": "Canceled."
+      }
     }
   }
 }

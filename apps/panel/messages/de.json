@@ -24,7 +24,8 @@
     "userMenu": "Benutzermenü",
     "account": "Konto",
     "security": "Sicherheit",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "delete": "Löschen"
   },
   "nav": {
     "label": "Hauptnavigation",
@@ -248,7 +249,8 @@
     "tabs": {
       "profile": "Profil",
       "security": "Sicherheit",
-      "sessions": "Sitzungen"
+      "sessions": "Sitzungen",
+      "sshKeys": "SSH-Schlüssel"
     },
     "profile": {
       "title": "Profil",
@@ -367,6 +369,34 @@
       "errors": {
         "current": "Die aktuelle Sitzung beendest du über Abmelden.",
         "notFound": "Die Sitzung existiert nicht mehr."
+      }
+    },
+    "sshKeys": {
+      "title": "SSH-Schlüssel",
+      "description": "Für die Anmeldung per SFTP ohne Passwort. {count} von {max} Schlüsseln gespeichert.",
+      "emptyTitle": "Noch keine Schlüssel",
+      "emptyDescription": "Füge einen öffentlichen Schlüssel hinzu, um dich per SFTP mit Schlüssel anzumelden.",
+      "name": "Name",
+      "fingerprint": "Fingerabdruck",
+      "added": "Hinzugefügt",
+      "addTitle": "Schlüssel hinzufügen",
+      "addDescription": "Nur den öffentlichen Schlüssel einfügen (Datei mit der Endung .pub). Den privaten Schlüssel gibst du nie weiter.",
+      "namePlaceholder": "z. B. Laptop",
+      "publicKey": "Öffentlicher Schlüssel",
+      "publicKeyHint": "Ed25519, ECDSA oder RSA ab 2048 Bit, eine Zeile wie in authorized_keys.",
+      "add": "Hinzufügen",
+      "addedMessage": "Schlüssel hinzugefügt.",
+      "deleteTitle": "Schlüssel löschen",
+      "deleteDescription": "„{name}“ kann sich danach nicht mehr per SFTP anmelden. Bestehende Verbindungen bleiben bis zum Trennen offen.",
+      "deleteLabel": "{name} löschen",
+      "deleted": "Schlüssel gelöscht.",
+      "errors": {
+        "invalid_format": "Das ist kein gültiger öffentlicher SSH-Schlüssel.",
+        "unsupported_type": "Dieser Schlüsseltyp wird nicht unterstützt. Nutze Ed25519, ECDSA oder RSA.",
+        "rsa_too_short": "RSA-Schlüssel müssen mindestens 2048 Bit lang sein.",
+        "duplicate": "Dieser Schlüssel ist bereits gespeichert.",
+        "limit": "Du kannst höchstens {max} Schlüssel speichern.",
+        "notFound": "Der Schlüssel existiert nicht mehr."
       }
     }
   },
@@ -1371,6 +1401,7 @@
     },
     "tabs": {
       "overview": "Übersicht",
+      "files": "Dateien",
       "startup": "Startparameter",
       "manage": "Verwaltung",
       "logs": "Logs"
@@ -1516,6 +1547,246 @@
       "download": "Herunterladen",
       "noMatches": "Keine passenden Zeilen.",
       "content": "Log-Inhalt"
+    },
+    "files": {
+      "title": "Dateien",
+      "breadcrumbs": "Aktueller Ordner",
+      "refresh": "Neu laden",
+      "newFolder": "Neuer Ordner",
+      "newFile": "Neue Datei",
+      "pull": "Von URL laden",
+      "upload": "Hochladen",
+      "uploadFiles": "Dateien",
+      "uploadFolder": "Ordner",
+      "selected": "{count, plural, one {# Eintrag} other {# Einträge}} ausgewählt",
+      "clearSelection": "Auswahl aufheben",
+      "dropHere": "Zum Hochladen nach {directory} ablegen",
+      "up": "Eine Ebene höher",
+      "empty": "Dieser Ordner ist leer",
+      "emptyUpload": "Ziehe Dateien hierher oder nutze „Hochladen“.",
+      "tableLabel": "Dateien und Ordner",
+      "selectAll": "Alle auswählen",
+      "select": "{name} auswählen",
+      "actionsFor": "Aktionen für {name}",
+      "denied": "Gesperrt durch die Vorlage des Servers",
+      "symlink": "Verknüpfung",
+      "truncated": "Der Ordner enthält mehr als 10.000 Einträge; nur die ersten werden angezeigt. Nutze SFTP für sehr große Ordner.",
+      "batchFailed": "{count, plural, one {# Eintrag} other {# Einträge}} fehlgeschlagen: {message}",
+      "columns": {
+        "name": "Name",
+        "size": "Größe",
+        "modified": "Geändert",
+        "permissions": "Rechte",
+        "actions": "Aktionen"
+      },
+      "actions": {
+        "open": "Öffnen",
+        "edit": "Bearbeiten",
+        "view": "Ansehen",
+        "rename": "Umbenennen",
+        "move": "Verschieben",
+        "copy": "Kopieren",
+        "chmod": "Rechte ändern",
+        "compress": "Packen",
+        "decompress": "Entpacken",
+        "download": "Herunterladen",
+        "delete": "Löschen"
+      },
+      "messages": {
+        "folderCreated": "Ordner angelegt.",
+        "renamed": "Umbenannt.",
+        "moved": "{count, plural, one {# Eintrag} other {# Einträge}} verschoben.",
+        "copied": "Kopie angelegt.",
+        "chmod": "Rechte von {count, plural, one {# Eintrag} other {# Einträgen}} geändert.",
+        "deleted": "{count, plural, one {# Eintrag} other {# Einträge}} gelöscht.",
+        "jobStarted": "Auftrag gestartet. Der Fortschritt steht unten."
+      },
+      "uploads": {
+        "title": "Uploads ({active} von {total} offen)",
+        "clear": "Fertige ausblenden",
+        "cancel": "Upload von {name} abbrechen",
+        "retry": "{name} erneut hochladen",
+        "tooLarge": "{count, plural, one {# Datei ist größer als {limit} und wird übersprungen} other {# Dateien sind größer als {limit} und werden übersprungen}}.",
+        "truncated": "Nur die ersten {count} Dateien werden hochgeladen.",
+        "status": {
+          "queued": "Wartet",
+          "uploading": "Lädt hoch",
+          "done": "Fertig",
+          "failed": "Fehlgeschlagen",
+          "canceled": "Abgebrochen"
+        }
+      },
+      "jobs": {
+        "title": "Aufträge",
+        "cancel": "Auftrag abbrechen",
+        "skipped": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} aus Sicherheitsgründen übersprungen (Verknüpfungen, gesperrte oder ungültige Pfade).",
+        "kind": {
+          "compress": "Packen",
+          "decompress": "Entpacken",
+          "pull": "Download"
+        },
+        "status": {
+          "running": "Läuft",
+          "completed": "Fertig",
+          "failed": "Fehlgeschlagen",
+          "canceled": "Abgebrochen"
+        }
+      },
+      "dialogs": {
+        "name": "Name",
+        "directory": "Zielordner",
+        "directoryHint": "Absolut (/plugins) oder relativ zum aktuellen Ordner (../backup).",
+        "invalidName": "Bitte einen gültigen Namen ohne / angeben.",
+        "invalidPath": "Der Pfad liegt außerhalb des Servers.",
+        "folder": {
+          "title": "Neuer Ordner",
+          "description": "Legt einen Ordner im aktuellen Verzeichnis an.",
+          "confirm": "Anlegen"
+        },
+        "rename": {
+          "title": "Umbenennen",
+          "description": "Neuer Name für „{name}“.",
+          "confirm": "Umbenennen"
+        },
+        "move": {
+          "title": "Verschieben",
+          "description": "{count, plural, one {# Eintrag wird} other {# Einträge werden}} in einen anderen Ordner verschoben.",
+          "confirm": "Verschieben"
+        },
+        "copy": {
+          "title": "Kopieren",
+          "description": "Name der Kopie von „{name}“.",
+          "confirm": "Kopieren"
+        },
+        "chmod": {
+          "title": "Rechte ändern",
+          "description": "Unix-Rechte für {count, plural, one {# Eintrag} other {# Einträge}}.",
+          "confirm": "Übernehmen",
+          "who": "Wer",
+          "owner": "Besitzer",
+          "group": "Gruppe",
+          "other": "Andere",
+          "read": "Lesen",
+          "write": "Schreiben",
+          "execute": "Ausführen",
+          "octal": "Oktal",
+          "invalid": "Drei Ziffern von 0 bis 7, z. B. 644."
+        },
+        "compress": {
+          "title": "Packen",
+          "description": "Packt {count, plural, one {# Eintrag} other {# Einträge}} in ein Archiv im aktuellen Ordner.",
+          "confirm": "Packen",
+          "format": "Format"
+        },
+        "decompress": {
+          "title": "Entpacken",
+          "description": "Entpackt „{name}“. Bestehende Dateien werden überschrieben; Verknüpfungen und Pfade außerhalb des Servers werden übersprungen.",
+          "confirm": "Entpacken"
+        },
+        "pull": {
+          "title": "Von URL laden",
+          "description": "Der Server lädt die Datei direkt in den aktuellen Ordner. Adressen im lokalen Netz sind gesperrt.",
+          "confirm": "Laden",
+          "url": "Adresse",
+          "name": "Dateiname (optional)",
+          "nameHint": "Leer lassen, um den Namen aus der Antwort oder der Adresse zu übernehmen.",
+          "invalidUrl": "Bitte eine http- oder https-Adresse angeben."
+        },
+        "delete": {
+          "title": "Löschen",
+          "description": "{count, plural, one {# Eintrag wird} other {# Einträge werden}} endgültig gelöscht, Ordner mit ihrem gesamten Inhalt.",
+          "confirm": "Endgültig löschen",
+          "more": "… und {count} weitere"
+        }
+      },
+      "editor": {
+        "label": "Dateiinhalt",
+        "newTitle": "Neue Datei",
+        "back": "Zurück zu den Dateien",
+        "discard": "Ungespeicherte Änderungen verwerfen?",
+        "name": "Dateiname",
+        "namePlaceholder": "server.cfg",
+        "unsaved": "Nicht gespeichert",
+        "readOnly": "Nur lesen",
+        "language": "Hervorhebung",
+        "save": "Speichern",
+        "saving": "Speichert …",
+        "saveHint": "Strg+S",
+        "saved": "Gespeichert.",
+        "tooLarge": "Der Editor speichert höchstens 5 MiB. Größere Dateien bitte hochladen oder per SFTP bearbeiten.",
+        "invalidName": "Bitte einen gültigen Dateinamen ohne / angeben.",
+        "languages": {
+          "text": "Text",
+          "properties": "Properties / INI / CFG",
+          "yaml": "YAML",
+          "toml": "TOML",
+          "json": "JSON",
+          "shell": "Shell",
+          "lua": "Lua",
+          "javascript": "JavaScript",
+          "typescript": "TypeScript",
+          "python": "Python",
+          "xml": "XML",
+          "html": "HTML",
+          "css": "CSS",
+          "nginx": "Nginx",
+          "dockerfile": "Dockerfile",
+          "diff": "Diff"
+        }
+      },
+      "sftp": {
+        "title": "SFTP",
+        "description": "Für große Dateien und Programme wie FileZilla oder WinSCP.",
+        "address": "Adresse",
+        "username": "Benutzername",
+        "passwordHint": "Passwort: dein Panel-Passwort. Alternativ meldest du dich mit einem <keys>SSH-Schlüssel</keys> an."
+      },
+      "errors": {
+        "unknown": "Unbekannter Fehler ({code}).",
+        "network": "Keine Verbindung. Bitte prüfe deine Internetverbindung.",
+        "invalid_response": "Unerwartete Antwort vom Server.",
+        "forbidden": "Dafür fehlt dir die Berechtigung.",
+        "unauthorized": "Deine Sitzung ist abgelaufen. Bitte melde dich neu an.",
+        "not_found": "Der Server existiert nicht mehr.",
+        "rate_limited": "Zu viele Anfragen. Bitte kurz warten.",
+        "server_suspended": "Der Server ist gesperrt.",
+        "server_installing": "Der Server wird gerade installiert. Dateien können erst danach geändert werden.",
+        "daemon_unreachable": "Die Node ist nicht erreichbar.",
+        "daemon_error": "Die Node hat einen Fehler gemeldet.",
+        "body_too_large": "Die Anfrage ist zu groß.",
+        "invalid_body": "Ungültige Eingabe.",
+        "invalid_path": "Ungültiger Pfad.",
+        "file_not_found": "Die Datei oder der Ordner existiert nicht.",
+        "file_exists": "Am Ziel gibt es bereits eine Datei oder einen Ordner mit diesem Namen.",
+        "not_a_directory": "Das ist kein Ordner.",
+        "is_a_directory": "Das ist ein Ordner.",
+        "not_a_file": "Das ist keine normale Datei.",
+        "file_denied": "Diese Datei ist durch die Vorlage des Servers gesperrt.",
+        "root_protected": "Der Hauptordner kann nicht verändert werden.",
+        "into_itself": "Ein Ordner kann nicht in sich selbst verschoben werden.",
+        "file_too_large": "Die Datei ist zu groß für den Editor (höchstens 5 MiB). Du kannst sie herunterladen.",
+        "file_binary": "Das ist keine Textdatei. Du kannst sie herunterladen.",
+        "disk_exceeded": "Der Speicherplatz des Servers ist voll.",
+        "invalid_archive": "Das Archiv ist beschädigt oder wird nicht unterstützt.",
+        "too_many_jobs": "Es laufen schon drei Aufträge. Bitte warte, bis einer fertig ist.",
+        "job_not_found": "Der Auftrag existiert nicht mehr.",
+        "invalid_mode": "Ungültige Rechte.",
+        "invalid_url": "Die Adresse ist ungültig oder nicht erlaubt (z. B. lokales Netz).",
+        "permission_denied": "Dafür fehlt dir die Berechtigung.",
+        "upload_too_large": "Die Datei ist größer als erlaubt.",
+        "too_many_uploads": "Zu viele gleichzeitige Uploads. Bitte kurz warten.",
+        "upload_not_found": "Der Upload ist abgelaufen. Bitte erneut versuchen.",
+        "chunk_too_large": "Ein Teilstück war zu groß.",
+        "chunk_failed": "Die Verbindung ist abgebrochen.",
+        "token_invalid": "Der Zugang ist ungültig. Bitte die Seite neu laden.",
+        "token_expired": "Der Zugang ist abgelaufen. Bitte erneut versuchen.",
+        "token_revoked": "Dein Zugriff wurde entzogen.",
+        "origin_not_allowed": "Die Node nimmt keine Anfragen von dieser Adresse an. Prüfe die Panel-Adresse in der Node-Konfiguration.",
+        "uploads_disabled": "Uploads sind auf dieser Node nicht eingerichtet.",
+        "downloads_disabled": "Downloads sind auf dieser Node nicht eingerichtet.",
+        "pull_failed": "Die Datei konnte nicht geladen werden.",
+        "canceled": "Abgebrochen."
+      }
     }
   }
 }

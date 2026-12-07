@@ -30,6 +30,8 @@ export interface ServerConfigSource {
     installContainer: string;
     installEntrypoint: string;
     installScript: string;
+    /** Json aus der Datenbank; ungültige Einträge werden verworfen */
+    fileDenylist: unknown;
   };
   /** Wert je Egg-Variable (Serverwert, sonst Standardwert) */
   variables: readonly { envName: string; value: string }[];
@@ -98,6 +100,28 @@ export function normalizeConfigFiles(configFiles: unknown): { files: DaemonConfi
   return { files, skipped };
 }
 
+/** Übernimmt nur gültige Muster (1–255 Zeichen, höchstens 200, ohne Duplikate). */
+export function normalizeFileDenylist(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const patterns: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") {
+      continue;
+    }
+    const pattern = entry.trim();
+    if (pattern.length === 0 || pattern.length > 255 || patterns.includes(pattern)) {
+      continue;
+    }
+    patterns.push(pattern);
+    if (patterns.length === 200) {
+      break;
+    }
+  }
+  return patterns;
+}
+
 /** Baut die Konfiguration, die das Panel dem Daemon schickt, und prüft sie gegen das Schema. */
 export function buildDaemonServerConfig(source: ServerConfigSource): DaemonServerConfig {
   const environment: Record<string, string> = {};
@@ -136,6 +160,7 @@ export function buildDaemonServerConfig(source: ServerConfigSource): DaemonServe
       script: source.egg.installScript.replace(/\r\n?/g, "\n"),
     },
     crashRestart: { enabled: source.crashRestartEnabled, max: source.crashRestartMax },
+    fileDenylist: normalizeFileDenylist(source.egg.fileDenylist),
   } satisfies DaemonServerConfig);
 }
 

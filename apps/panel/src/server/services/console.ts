@@ -76,6 +76,7 @@ export async function issueConsoleTicket(access: ServerAccess): Promise<ConsoleT
     nodeUuid: server.node.uuid,
     serverUuid: server.uuid,
     permissions,
+    purpose: "console",
   });
   const base = daemonBaseUrl(server.node).replace(/^http/, "ws");
   return {

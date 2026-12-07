@@ -89,7 +89,7 @@ func (f *wsFixture) token(t *testing.T, user string, permissions []string, issue
 	claims, _ := json.Marshal(token.Claims{
 		Issuer: panelOrigin, Subject: user, Audience: testNodeUUID, ServerUUID: serverUUID,
 		Permissions: permissions, ID: user + "-" + issued.String(),
-		IssuedAt: issued.Unix(), ExpiresAt: issued.Add(lifetime).Unix(),
+		IssuedAt: issued.Unix(), ExpiresAt: issued.Add(lifetime).Unix(), Purpose: token.PurposeConsole,
 	})
 	input := base64.RawURLEncoding.EncodeToString(head) + "." + base64.RawURLEncoding.EncodeToString(claims)
 	return input + "." + base64.RawURLEncoding.EncodeToString(ed25519.Sign(f.key, []byte(input)))
@@ -463,10 +463,20 @@ func TestActivityQueueIsOptional(t *testing.T) {
 // TestRemoteActivityContract schreibt den Rumpf, den der Daemon an POST /api/remote/activity schickt.
 func TestRemoteActivityContract(t *testing.T) {
 	at := time.Date(2026, 12, 6, 12, 3, 4, 123456789, time.UTC)
-	body, err := json.Marshal(map[string][]panel.Activity{"events": {{
-		Event: activityCommand, Server: serverUUID, User: "ck3x0d1q50000u8l2b1z9a7wq", IP: "2001:db8::1",
-		At: at, Properties: map[string]string{"command": "say hallo"},
-	}}})
+	user := "ck3x0d1q50000u8l2b1z9a7wq"
+	entry := func(event string, properties map[string]string) panel.Activity {
+		return panel.Activity{Event: event, Server: serverUUID, User: user, IP: "2001:db8::1", At: at, Properties: properties}
+	}
+	// Alle Ereignisse, die Daemon-Pakete melden: Konsole (api), Up- und Downloads (api), SFTP (sftpd).
+	body, err := json.Marshal(map[string][]panel.Activity{"events": {
+		entry(activityCommand, map[string]string{"command": "say hallo"}),
+		entry("server:file.upload", map[string]string{"path": "/maps/de_dust.bsp", "size": "4096"}),
+		entry("server:file.download", map[string]string{"path": "/server.properties"}),
+		entry("server:sftp.write", map[string]string{"path": "/plugins/config.yml"}),
+		entry("server:sftp.rename", map[string]string{"from": "/a.txt", "to": "/b.txt"}),
+		entry("server:sftp.delete", map[string]string{"path": "/old.log"}),
+		entry("server:sftp.create-directory", map[string]string{"path": "/plugins"}),
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"strings"
@@ -18,10 +19,12 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/api"
 	"github.com/lostevo/gameserverpanel/daemon/internal/config"
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
+	"github.com/lostevo/gameserverpanel/daemon/internal/files"
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
 	"github.com/lostevo/gameserverpanel/daemon/internal/panel"
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
+	"github.com/lostevo/gameserverpanel/daemon/internal/sftpd"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
 	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
@@ -154,6 +157,10 @@ func run(configPath string, logger *slog.Logger) error {
 		TermTimeout:      termTimeout,
 		Location:         location,
 		LogRetentionDays: cfg.System.LogRetentionDays,
+		FilePull: files.PullOptions{
+			MaxBytes:  int64(cfg.API.UploadLimitMB) << 20,
+			UserAgent: "gsp-daemon/" + version.Version,
+		},
 	}, cfg.ServersDirectory())
 	if err := manager.LoadFromDisk(); err != nil {
 		return fmt.Errorf("gespeicherte Server nicht lesbar: %w", err)
@@ -213,6 +220,23 @@ func run(configPath string, logger *slog.Logger) error {
 		}
 	})
 
+	sftpServer, err := sftpd.New(sftpd.Options{
+		Address:     cfg.SFTPAddress(),
+		HostKeyPath: cfg.SFTPHostKeyFile(),
+		Auth:        panelClient,
+		Servers:     manager,
+		Activity:    activityQueue,
+		Logger:      logger,
+	})
+	if err != nil {
+		return err
+	}
+	logger.Info("SFTP-Host-Schlüssel", "fingerprint", sftpServer.HostKeyFingerprint())
+	sftpListener, err := net.Listen("tcp", cfg.SFTPAddress())
+	if err != nil {
+		return fmt.Errorf("SFTP-Port %s nicht verfügbar: %w", cfg.SFTPAddress(), err)
+	}
+
 	server := api.New(api.Options{
 		Config:   cfg,
 		Host:     h,
@@ -221,8 +245,18 @@ func run(configPath string, logger *slog.Logger) error {
 		Servers:  manager,
 		Tokens:   verifier,
 		Activity: activityQueue,
+		SFTP:     sftpServer,
 		Logger:   logger,
 		Version:  version.Version,
+	})
+	if err := server.ResetUploads(); err != nil {
+		logger.Warn("Reste alter Uploads nicht gelöscht", "error", err)
+	}
+	background.Go(func() { server.RunUploadJanitor(ctx) })
+	background.Go(func() {
+		if err := sftpServer.Serve(ctx, sftpListener); err != nil {
+			logger.Error("SFTP-Server beendet", "error", err)
+		}
 	})
 	runErr := server.Run(ctx)
 	stop()

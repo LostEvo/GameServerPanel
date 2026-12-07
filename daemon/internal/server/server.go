@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/configfiles"
+	"github.com/lostevo/gameserverpanel/daemon/internal/files"
 )
 
 // State ist der Power-Zustand eines Servers.
@@ -67,6 +68,8 @@ type Env struct {
 	Location *time.Location
 	// LogRetentionDays: so viele Tage bleiben Konsolen-Logs erhalten (Standard 14).
 	LogRetentionDays int
+	// FilePull steuert Downloads per URL in den Dateimanager.
+	FilePull files.PullOptions
 }
 
 // Snapshot ist der Zustand für die API (daemonServerStateSchema in packages/shared).
@@ -113,6 +116,7 @@ type Server struct {
 	events     *bus
 	log        *consoleLog
 	metrics    *metricRecorder
+	files      *files.Filesystem
 
 	// Messwerte des laufenden Containers
 	lastStats   *Stats
@@ -123,7 +127,7 @@ type Server struct {
 func newServer(env *Env, cfg Config) *Server {
 	exited := make(chan struct{})
 	close(exited)
-	return &Server{
+	s := &Server{
 		env:        env,
 		uuid:       cfg.UUID,
 		cfg:        cfg,
@@ -135,6 +139,8 @@ func newServer(env *Env, cfg Config) *Server {
 		log:        newConsoleLog(filepath.Join(env.LogsDir, cfg.UUID), env.Location, env.Now, env.Logger.With("server", cfg.UUID)),
 		metrics:    newMetricRecorder(),
 	}
+	s.files = s.newFilesystem(cfg)
+	return s
 }
 
 // UUID des Servers.
@@ -261,6 +267,7 @@ func (s *Server) update(cfg Config) {
 	s.mu.Lock()
 	suspensionChanged := s.cfg.Suspended != cfg.Suspended
 	s.cfg = cfg
+	s.files.SetDenylist(cfg.FileDenylist)
 	stop := cfg.Suspended && s.state != StateOffline
 	if suspensionChanged {
 		s.notifyLocked()

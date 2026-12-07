@@ -99,6 +99,8 @@ export const daemonServerConfigSchema = z.object({
     /** Höchstens so viele Neustarts in 10 Minuten */
     max: z.number().int().min(0).max(20),
   }),
+  /** Gesperrte Dateien für Dateimanager und SFTP (Muster wie .gitignore, aus dem Egg) */
+  fileDenylist: z.array(z.string().min(1).max(255)).max(200),
 });
 export type DaemonServerConfig = z.infer<typeof daemonServerConfigSchema>;
 

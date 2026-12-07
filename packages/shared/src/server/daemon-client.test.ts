@@ -9,8 +9,13 @@ import {
   fetchDaemonMetrics,
   revokeDaemonTokens,
   fetchDaemonSystem,
+  listDaemonFiles,
   powerDaemonServer,
   putDaemonServer,
+  readDaemonFile,
+  writeDaemonFile,
+  deleteDaemonFiles,
+  cancelDaemonFileJob,
   type DaemonTarget,
 } from "./daemon-client";
 
@@ -26,6 +31,17 @@ const system = {
   diskTotal: 536_870_912_000,
   uptimeSeconds: 3600,
   docker: { version: "27.3.1", running: true, containersRunning: 4, containersTotal: 4 },
+};
+
+const fileEntry = {
+  name: "server.cfg",
+  type: "file",
+  symlink: false,
+  size: 14,
+  mode: "-rw-r-----",
+  permissions: "640",
+  modifiedAt: "2026-12-05T12:00:00Z",
+  denied: false,
 };
 
 describe("Daemon-Client", () => {
@@ -76,6 +92,24 @@ describe("Daemon-Client", () => {
               truncated: false,
             }),
           );
+        } else if (request.url === "/api/servers/u1/files/list?path=config") {
+          response
+            .writeHead(200, { "content-type": "application/json" })
+            .end(JSON.stringify({ path: "/config", entries: [fileEntry], truncated: false }));
+        } else if (request.url === "/api/servers/u1/files/contents?path=config%2Fserver.cfg") {
+          response
+            .writeHead(200, {
+              "content-type": "text/plain",
+              "x-file-permissions": "640",
+              "x-file-modified": "2026-12-05T12:00:00Z",
+            })
+            .end("hostname Test\n");
+        } else if (request.url === "/api/servers/u1/files/write?path=config%2Fserver.cfg") {
+          response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(fileEntry));
+        } else if (request.url === "/api/servers/u1/files/delete") {
+          response
+            .writeHead(403, { "content-type": "application/json" })
+            .end(JSON.stringify({ error: "file_denied", message: "Gesperrt." }));
         } else if (request.url === "/api/servers/u2" && request.method === "PUT") {
           response
             .writeHead(200, { "content-type": "application/json" })
@@ -159,5 +193,26 @@ describe("Daemon-Client", () => {
     const download = await downloadDaemonLog(target, "u1", "2026-12-05");
     await expect(download.text()).resolves.toBe("12:00:00 Hallo\n");
     await expect(fetchDaemonLog(target, "u1", "../../etc")).rejects.toMatchObject({ code: "log_not_found" });
+  });
+
+  it("liest und schreibt Dateien", async () => {
+    const listing = await listDaemonFiles(target, "u1", "config");
+    expect(listing.entries[0]?.name).toBe("server.cfg");
+    await expect(readDaemonFile(target, "u1", "config/server.cfg")).resolves.toEqual({
+      content: "hostname Test\n",
+      permissions: "640",
+      modifiedAt: "2026-12-05T12:00:00Z",
+    });
+    await writeDaemonFile(target, "u1", "config/server.cfg", "hostname Neu\n");
+    expect(requests.at(-1)).toMatchObject({ method: "POST", body: "hostname Neu\n" });
+  });
+
+  it("unterscheidet gesperrte Dateien von falschem Token", async () => {
+    await expect(deleteDaemonFiles(target, "u1", ["secret.key"])).rejects.toMatchObject({
+      kind: "http",
+      status: 403,
+      code: "file_denied",
+    });
+    await expect(cancelDaemonFileJob(target, "u1", "../x")).rejects.toMatchObject({ code: "job_not_found" });
   });
 });

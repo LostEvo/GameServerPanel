@@ -10,7 +10,8 @@ export function TabNav({
   items,
   className,
 }: {
-  items: { href: Route; label: string }[];
+  /** prefix: auch Unterseiten (href/…) markieren den Tab als aktiv */
+  items: { href: Route; label: string; prefix?: boolean }[];
   className?: string;
 }) {
   const pathname = usePathname();
@@ -18,7 +19,8 @@ export function TabNav({
     <nav className={cn("mb-6 overflow-x-auto", className)}>
       <div className="inline-flex h-9 items-center gap-0.5 rounded-md border border-line bg-sunken p-0.5">
         {items.map((item) => {
-          const active = pathname === item.href;
+          const active =
+            pathname === item.href || (item.prefix === true && pathname.startsWith(`${item.href}/`));
           return (
             <Link
               key={item.href}

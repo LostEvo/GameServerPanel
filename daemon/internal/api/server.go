@@ -40,14 +40,31 @@ type Options struct {
 	Tokens *token.Verifier
 	// Activity nimmt Konsolenbefehle für das Aktivitätsprotokoll des Panels an (optional).
 	Activity ActivitySink
-	Logger   *slog.Logger
-	Version  string
+	// SFTP trennt SFTP-Sitzungen bei Entzug, Sperre und Löschen (optional).
+	SFTP    SessionCloser
+	Logger  *slog.Logger
+	Version string
+}
+
+// SessionCloser trennt Sitzungen eines Servers: der genannten Nutzer oder, ohne Nutzer, alle.
+type SessionCloser interface {
+	Disconnect(serverUUID string, users []string)
+}
+
+// closeSessions trennt neben WebSocket-Verbindungen auch SFTP und verwirft unfertige Uploads.
+func (s *Server) closeSessions(serverUUID string, users []string) {
+	if s.opts.SFTP != nil {
+		s.opts.SFTP.Disconnect(serverUUID, users)
+	}
+	s.uploads.dropServer(serverUUID, users)
 }
 
 // Server beantwortet die Anfragen des Panels.
 type Server struct {
 	opts Options
 	hub  *wsHub
+	// uploads sind unfertige Uploads aus dem Browser.
+	uploads *uploadStore
 	// baseCtx endet beim Herunterfahren und trennt dann alle WebSocket-Verbindungen.
 	baseCtx   context.Context
 	cancelAll context.CancelFunc
@@ -56,7 +73,10 @@ type Server struct {
 // New erzeugt den Server.
 func New(opts Options) *Server {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Server{opts: opts, hub: newHub(), baseCtx: ctx, cancelAll: cancel}
+	return &Server{
+		opts: opts, hub: newHub(), baseCtx: ctx, cancelAll: cancel,
+		uploads: newUploadStore(opts.Config.UploadsDirectory(), opts.Logger),
+	}
 }
 
 // CloseConnections trennt alle WebSocket-Verbindungen (beim Herunterfahren).
@@ -86,6 +106,31 @@ func (s *Server) Handler() http.Handler {
 	routes(mux, "/api/servers/{uuid}/logs/{date}/download", methods{http.MethodGet: auth(s.handleDownloadLog)})
 	routes(mux, "/api/servers/{uuid}/ws/revoke", methods{http.MethodPost: auth(s.handleRevokeTokens)})
 	routes(mux, "/api/metrics/servers", methods{http.MethodGet: auth(s.handleServerMetrics)})
+	routes(mux, "/api/servers/{uuid}/files/list", methods{http.MethodGet: auth(s.handleListFiles)})
+	routes(mux, "/api/servers/{uuid}/files/contents", methods{http.MethodGet: auth(s.handleFileContents)})
+	routes(mux, "/api/servers/{uuid}/files/write", methods{http.MethodPost: auth(s.handleWriteFile)})
+	routes(mux, "/api/servers/{uuid}/files/create-folder", methods{http.MethodPost: auth(s.handleCreateFolder)})
+	routes(mux, "/api/servers/{uuid}/files/rename", methods{http.MethodPost: auth(s.handleRenameFiles)})
+	routes(mux, "/api/servers/{uuid}/files/copy", methods{http.MethodPost: auth(s.handleCopyFile)})
+	routes(mux, "/api/servers/{uuid}/files/delete", methods{http.MethodPost: auth(s.handleDeleteFiles)})
+	routes(mux, "/api/servers/{uuid}/files/chmod", methods{http.MethodPost: auth(s.handleChmodFiles)})
+	routes(mux, "/api/servers/{uuid}/files/compress", methods{http.MethodPost: auth(s.handleCompressFiles)})
+	routes(mux, "/api/servers/{uuid}/files/decompress", methods{http.MethodPost: auth(s.handleDecompressFile)})
+	routes(mux, "/api/servers/{uuid}/files/pull", methods{http.MethodPost: auth(s.handlePullFile)})
+	routes(mux, "/api/servers/{uuid}/files/jobs", methods{http.MethodGet: auth(s.handleListFileJobs)})
+	routes(mux, "/api/servers/{uuid}/files/jobs/{id}", methods{http.MethodDelete: auth(s.handleCancelFileJob)})
+	// Browser laden direkt hoch und herunter, mit einem Token des Panels statt des Node-Tokens.
+	routes(mux, "/api/servers/{uuid}/uploads", methods{
+		http.MethodPost:    http.HandlerFunc(s.handleCreateUpload),
+		http.MethodOptions: s.handleUploadPreflight("POST, OPTIONS"),
+	})
+	routes(mux, "/api/servers/{uuid}/uploads/{id}", methods{
+		http.MethodGet:     http.HandlerFunc(s.handleUploadStatus),
+		http.MethodPut:     http.HandlerFunc(s.handleUploadChunk),
+		http.MethodDelete:  http.HandlerFunc(s.handleAbortUpload),
+		http.MethodOptions: s.handleUploadPreflight("GET, PUT, DELETE, OPTIONS"),
+	})
+	routes(mux, "/api/servers/{uuid}/download", methods{http.MethodGet: http.HandlerFunc(s.handleDownload)})
 	// Browser melden sich mit einem Token des Panels in der ersten Nachricht an, nicht mit dem Node-Token.
 	routes(mux, "/api/servers/{uuid}/ws", methods{http.MethodGet: http.HandlerFunc(s.handleWebsocket)})
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {

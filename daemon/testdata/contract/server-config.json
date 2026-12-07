@@ -43,5 +43,9 @@
   "crashRestart": {
     "enabled": true,
     "max": 3
-  }
+  },
+  "fileDenylist": [
+    "*.secret",
+    "/config/locked.cfg"
+  ]
 }

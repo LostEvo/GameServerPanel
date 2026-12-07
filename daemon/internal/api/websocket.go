@@ -325,7 +325,7 @@ func (s *Server) wsAuthenticate(ctx context.Context, conn *websocket.Conn, serve
 	if err != nil || message.Type != "auth" {
 		return token.Claims{}, token.ErrInvalid
 	}
-	return s.opts.Tokens.Verify(authCtx, message.Token, serverUUID)
+	return s.opts.Tokens.Verify(authCtx, message.Token, serverUUID, token.PurposeConsole)
 }
 
 func decodeClientMessage(data []byte) (wsClientMessage, error) {
@@ -512,7 +512,7 @@ func (s *Server) wsServe(ctx context.Context, client *wsClient, instance *server
 func (s *Server) wsHandleMessage(ctx context.Context, client *wsClient, instance *server.Server, message wsClientMessage) (any, websocket.StatusCode) {
 	switch message.Type {
 	case "auth":
-		claims, err := s.opts.Tokens.Verify(ctx, message.Token, instance.UUID())
+		claims, err := s.opts.Tokens.Verify(ctx, message.Token, instance.UUID(), token.PurposeConsole)
 		current := client.currentClaims()
 		if err != nil || claims.Subject != current.Subject {
 			return nil, closeAuthFailed
@@ -577,5 +577,6 @@ func (s *Server) handleRevokeTokens(w http.ResponseWriter, r *http.Request) {
 		s.opts.Tokens.Revoke(instance.UUID(), body.Users)
 	}
 	s.hub.kick(instance.UUID(), body.Users, closeTokenRevoked, "Zugriff entzogen.")
+	s.closeSessions(instance.UUID(), body.Users)
 	w.WriteHeader(http.StatusNoContent)
 }

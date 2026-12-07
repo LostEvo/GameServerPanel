@@ -106,6 +106,9 @@ func (s *Server) handlePutServer(w http.ResponseWriter, r *http.Request) {
 		s.writeServerError(w, err)
 		return
 	}
+	if cfg.Suspended {
+		s.closeSessions(cfg.UUID, nil)
+	}
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
@@ -118,6 +121,7 @@ func (s *Server) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
 		s.writeServerError(w, err)
 		return
 	}
+	s.closeSessions(r.PathValue("uuid"), nil)
 	w.WriteHeader(http.StatusNoContent)
 }
 

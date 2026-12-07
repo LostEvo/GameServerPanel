@@ -99,6 +99,9 @@ export const DAEMON_TOKEN_PERMISSIONS: readonly ServerPermission[] = [
 ];
 
 /** Inhalt der Tokens (Claims in daemon/internal/token). */
+export const DAEMON_TOKEN_PURPOSES = ["console", "upload", "download"] as const;
+export type DaemonTokenPurpose = (typeof DAEMON_TOKEN_PURPOSES)[number];
+
 export const daemonTokenClaimsSchema = z.object({
   iss: z.string().min(1).max(255),
   sub: z.string().min(1).max(64),
@@ -108,6 +111,10 @@ export const daemonTokenClaimsSchema = z.object({
   jti: z.string().min(1).max(64),
   iat: z.number().int().positive(),
   exp: z.number().int().positive(),
+  /** Ein Token gilt nur für einen Zweck: Konsole, Upload in einen Ordner oder Download einer Datei. */
+  purpose: z.enum(DAEMON_TOKEN_PURPOSES),
+  /** Upload: Zielordner, Download: Datei (Schreibweise für Nutzer) */
+  path: z.string().min(1).max(4096).optional(),
 });
 export type DaemonTokenClaims = z.infer<typeof daemonTokenClaimsSchema>;
 
@@ -179,7 +186,15 @@ export const remoteKeysSchema = z.object({
 export type RemoteKeys = z.infer<typeof remoteKeysSchema>;
 
 /** Aktionen, die der Daemon für das Aktivitätsprotokoll meldet. */
-export const REMOTE_ACTIVITY_EVENTS = ["server:console.command"] as const;
+export const REMOTE_ACTIVITY_EVENTS = [
+  "server:console.command",
+  "server:file.upload",
+  "server:file.download",
+  "server:sftp.write",
+  "server:sftp.rename",
+  "server:sftp.delete",
+  "server:sftp.create-directory",
+] as const;
 export const REMOTE_ACTIVITY_BATCH_SIZE = 100;
 
 /** POST /api/remote/activity */

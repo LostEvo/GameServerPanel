@@ -8,6 +8,12 @@ import {
   remoteActivitySchema,
   wsServerMessageSchema,
 } from "./console";
+import {
+  daemonFileBatchSchema,
+  daemonFileJobListSchema,
+  daemonFileListSchema,
+  daemonUploadStateSchema,
+} from "./files";
 import { DAEMON_API_VERSION, daemonMetricsSchema, daemonSystemSchema } from "./protocol";
 import {
   daemonInstallLogSchema,
@@ -36,6 +42,7 @@ describe("Vertrag mit dem Go-Daemon", () => {
 
   it("Server-Konfiguration, die der Daemon annimmt, passt zum Schema des Panels", () => {
     const config = daemonServerConfigSchema.parse(contract("server-config"));
+    expect(config.fileDenylist).toEqual(["*.secret", "/config/locked.cfg"]);
     expect(config.stop).toEqual({ type: "command", value: "stop" });
   });
 
@@ -76,5 +83,23 @@ describe("Vertrag mit dem Go-Daemon", () => {
   it("Aktivitäten, die der Daemon meldet, nimmt das Panel an", () => {
     const body = remoteActivitySchema.parse(contract("remote-activity"));
     expect(body.events[0]?.properties).toEqual({ command: "say hallo" });
+    expect(body.events.map((event) => event.event)).toContain("server:sftp.create-directory");
+  });
+
+  it("Datei-Antworten passen zu den Schemas", () => {
+    const list = daemonFileListSchema.parse(contract("file-list"));
+    expect(list.path).toBe("/");
+    expect(list.entries.find((entry) => entry.name === "app.secret")?.denied).toBe(true);
+    expect(list.entries[0]?.type).toBe("directory");
+    const batch = daemonFileBatchSchema.parse(contract("file-batch"));
+    expect(batch.results.map((result) => result.error?.error ?? null)).toEqual([
+      null,
+      "file_not_found",
+      "file_denied",
+    ]);
+    const jobs = daemonFileJobListSchema.parse(contract("file-jobs"));
+    expect(jobs.jobs.map((job) => job.status)).toEqual(["running", "completed", "failed"]);
+    const states = daemonUploadStateSchema.array().parse(contract("upload-states"));
+    expect(states[1]?.entry?.name).toBe("map.bsp");
   });
 });

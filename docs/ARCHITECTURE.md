@@ -306,9 +306,8 @@ Das Verdichten macht der Worker.
 ## 10. Dateimanager
 
 - **Path-Traversal-Schutz im Daemon:**
-  - Jeder Pfad wird gegen die Volume-Wurzel aufgelöst und mit `filepath.EvalSymlinks` geprüft.
-  - Symlinks, die aus dem Volume zeigen, werden abgelehnt.
-  - Alle Operationen laufen über `os.Root` (Go 1.24).
+  - Alle Operationen laufen über `os.Root`; Pfade mit `..` oder Symlinks, die aus dem Volume
+    zeigen, werden abgelehnt (Details in Abschnitt 23).
   - Die `fileDenylist` des Eggs gilt auch hier.
 - **UI:**
   - Brotkrumen-Navigation, Mehrfachauswahl und Drag-and-Drop.
@@ -659,3 +658,49 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
     - Sicherheitsprüfungen;
     - Logs;
     - Sperre, Besitzerwechsel und Löschen.
+
+## 23. Festlegungen aus Schritt 7 (Dateien und SFTP)
+
+- **Dateisystem im Daemon** (`daemon/internal/files`):
+  - Jede Operation läuft über `os.Root` (Go 1.26); damit sind `..` und Symlinks nach außen ausgeschlossen,
+    ohne eigene Pfadprüfung mit `EvalSymlinks`.
+  - Schreiben ist atomar (Temp-Datei + Rename, Rechte bleiben). Uploads werden relativ zum
+    Datei-Deskriptor des Zielordners verschoben (`renameat`).
+  - Die Sperrliste des Eggs (`fileDenylist`) geht mit der Server-Konfiguration an den Daemon und gilt
+    für Panel, Uploads, Entpacken und SFTP gleich.
+  - Das Disk-Limit wird beim Schreiben laufend geprüft (Quota-Zähler, jede Minute mit der Messung
+    abgeglichen). Zip-Bomben stoppen an den tatsächlich geschriebenen Bytes.
+- **Panel als Vermittler:**
+  - Listen, Lesen, Schreiben und alle Änderungen laufen über `POST|GET /api/servers/{shortId}/files/{action}`
+    im Panel: Same-Origin, Rechte je Aktion, 240 Anfragen pro Minute, Aktivitätsprotokoll.
+  - Große Datenmengen gehen am Panel vorbei: Uploads (8-MiB-Teilstücke, fortsetzbar) und Downloads
+    (Einmal-Link) laufen mit eigenen JWTs (`purpose` `upload` bzw. `download`, `path`) direkt zum Daemon.
+    Tokens eines Zwecks gelten für keinen anderen.
+  - Neue Dateien aus dem Editor brauchen `file.create` und dürfen nichts überschreiben, Änderungen
+    `file.update`. Hochladen über bestehende Dateien braucht ebenfalls `file.update`.
+- **Rechte:** `file.read` (Liste), `file.read-content` (Editor, Download), `file.create` (Ordner, Dateien,
+  Uploads, Kopien, URL-Download), `file.update` (Bearbeiten, Umbenennen, Verschieben, chmod),
+  `file.delete`, `file.archive` (Packen, Entpacken), `file.sftp` (SFTP-Anmeldung).
+- **SFTP:**
+  - `golang.org/x/crypto/ssh` und `github.com/pkg/sftp` mit eigenen Handlern auf dem Dateisystem-Paket.
+  - Benutzername `<name>.<shortId>`; das Panel prüft Passwort (argon2) oder Schlüssel (SHA256-Fingerabdruck
+    und gespeicherter Schlüssel müssen passen), Node, Sperren und `file.sftp`. Antwort sind nur die
+    Datei-Rechte.
+  - Gesperrt: Shell, `exec`, Weiterleitungen, Symlinks. Drosselung je IP im Daemon, je Benutzername und
+    IP im Panel.
+  - SSH-Schlüssel verwaltet jeder Nutzer selbst (höchstens 25; Ed25519, ECDSA, RSA ab 2048 Bit).
+- **Oberfläche:**
+  - Tab „Dateien“ mit Brotkrumen, Mehrfachauswahl, Rechtsklick- und Zeilenmenü, Drag & Drop (auch Ordner),
+    Upload-Liste mit Abbruch und Wiederholung, Auftragsliste mit Fortschritt.
+  - Editor: CodeMirror 6, Hervorhebung nach Endung (nachgeladen), Strg+S, Warnung bei ungespeicherten
+    Änderungen. Binärdateien und Dateien über 5 MiB bieten den Download an.
+  - SFTP-Zugangsdaten auf der Dateien-Seite, SSH-Schlüssel unter „Konto → SSH-Schlüssel“.
+- **Vertrag:** `packages/shared/src/daemon/files.ts`; Go-Tests schreiben `file-list`, `file-batch`,
+  `file-jobs` und `upload-states` nach `daemon/testdata/contract/`.
+- **Tests:**
+  - Go: Pfade, Sperrliste, Symlink-Ausbruch, Quota, bösartige Archive, Zip-Bomben, SSRF-Sperre,
+    Aufträge, API, Uploads und Downloads, SFTP (Anmeldung, Drosselung, Rechte, Quota, Trennen).
+  - Vitest: Daemon-Client, SSH-Schlüssel (Fingerabdrücke gegen Go geprüft), Sperrliste in der
+    Konfiguration, Pfad-Helfer.
+  - Ende-zu-Ende im Browser plus SFTP-Client: Editor, Uploads, Drag & Drop, Downloads, Rechte,
+    Archive, URL-Sperre, Sperrliste, SSH-Schlüssel, Sperren des Servers.

@@ -9,6 +9,7 @@ const input = {
   nodeUuid: "760d1212-33de-4874-a780-0842a062804b",
   serverUuid: "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
   permissions: ["control.console.read"],
+  purpose: "console" as const,
 };
 
 describe("Daemon-Tokens", () => {
@@ -28,6 +29,13 @@ describe("Daemon-Tokens", () => {
     expect(claims.iat).toBe(now.getTime() / 1000);
     expect(claims.exp - claims.iat).toBe(600);
     expect(readDaemonToken(key, token)).toEqual(claims);
+    expect(claims.purpose).toBe("console");
+    expect(claims.path).toBeUndefined();
+    const download = signDaemonToken(key, { ...input, purpose: "download", path: "/server.properties", now });
+    expect(readDaemonToken(key, download.token)).toMatchObject({
+      purpose: "download",
+      path: "/server.properties",
+    });
     expect(signDaemonToken(key, input).claims.jti).not.toBe(claims.jti);
   });
 

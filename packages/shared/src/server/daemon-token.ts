@@ -13,10 +13,11 @@ import {
   DAEMON_TOKEN_MAX_LIFETIME_SECONDS,
   daemonTokenClaimsSchema,
   type DaemonTokenClaims,
+  type DaemonTokenPurpose,
 } from "../daemon/console";
 
 /**
- * Tokens, mit denen sich Browser beim Daemon anmelden (Konsole per WebSocket).
+ * Tokens, mit denen sich Browser beim Daemon anmelden: Konsole per WebSocket, Uploads und Downloads.
  *
  * Das Panel signiert sie mit Ed25519 ("EdDSA"). Der private Schlüssel wird mit HKDF-SHA256 aus dem APP_KEY
  * abgeleitet und nie gespeichert; die Daemons laden nur den öffentlichen Schlüssel (GET /api/remote/keys).
@@ -74,6 +75,10 @@ export interface DaemonTokenInput {
   nodeUuid: string;
   serverUuid: string;
   permissions: readonly string[];
+  /** Zweck des Tokens; der Daemon nimmt es nur dafür an. */
+  purpose: DaemonTokenPurpose;
+  /** Upload: Zielordner, Download: Datei */
+  path?: string;
   lifetimeSeconds?: number;
   now?: Date;
 }
@@ -99,6 +104,8 @@ export function signDaemonToken(
     jti: randomBytes(16).toString("base64url"),
     iat: issuedAt,
     exp: issuedAt + lifetime,
+    purpose: input.purpose,
+    ...(input.path === undefined ? {} : { path: input.path }),
   });
   const signingInput = `${encodeSegment({ alg: "EdDSA", typ: "JWT", kid: key.kid })}.${encodeSegment(claims)}`;
   const signature = sign(null, Buffer.from(signingInput, "utf8"), key.privateKey);

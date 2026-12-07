@@ -1,13 +1,15 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import {
+  hasPermission,
   SERVER_PERMISSIONS,
   serverPermissionListSchema,
   withImpliedServerPermissions,
+  type AdminPermission,
   type ServerPermission,
 } from "@gsp/shared";
 import { db } from "../db";
-import { hasAdminPermission, requireUser } from "./guards";
+import { requireUser } from "./guards";
 import type { CurrentSession } from "./session";
 
 /** Server-Rechte für Admins mit servers.read: nur lesen. */
@@ -46,30 +48,45 @@ export async function resolveServerAccess(
     return null;
   }
   const { subusers, ...base } = server;
-  if (server.ownerId === current.user.id) {
-    return { current, server: base, role: "owner", permissions: [...SERVER_PERMISSIONS] };
+  const resolved = serverPermissionsFor({
+    userId: current.user.id,
+    adminPermissions: current.adminPermissions,
+    ownerId: server.ownerId,
+    subuserPermissions: subusers[0] ? subusers[0].permissions : null,
+  });
+  return resolved ? { current, server: base, ...resolved } : null;
+}
+
+/**
+ * Rolle und Rechte eines Nutzers auf einem Server (für Sitzungen und den SFTP-Login gleich). Owner und Admins
+ * mit servers.manage haben alle Rechte, Admins mit servers.read nur Leserechte, Sub-User ihre gespeicherten.
+ */
+export function serverPermissionsFor(input: {
+  userId: string;
+  adminPermissions: readonly AdminPermission[];
+  ownerId: string;
+  /** null: kein Sub-User */
+  subuserPermissions: unknown;
+}): Pick<ServerAccess, "role" | "permissions"> | null {
+  if (input.ownerId === input.userId) {
+    return { role: "owner", permissions: [...SERVER_PERMISSIONS] };
   }
-  if (hasAdminPermission(current, "servers.manage")) {
-    return { current, server: base, role: "admin", permissions: [...SERVER_PERMISSIONS] };
+  if (hasPermission(input.adminPermissions, "servers.manage")) {
+    return { role: "admin", permissions: [...SERVER_PERMISSIONS] };
   }
-  const subuser = subusers[0];
-  if (!subuser) {
+  if (input.subuserPermissions === null) {
     // Admins mit Leserecht sehen jeden Server, können aber nichts auslösen
-    return hasAdminPermission(current, "servers.read")
-      ? { current, server: base, role: "admin", permissions: [...ADMIN_READ_PERMISSIONS] }
+    return hasPermission(input.adminPermissions, "servers.read")
+      ? { role: "admin", permissions: [...ADMIN_READ_PERMISSIONS] }
       : null;
   }
+  const stored = input.subuserPermissions;
   const parsed = serverPermissionListSchema.safeParse(
-    Array.isArray(subuser.permissions)
-      ? subuser.permissions.filter((entry) => (SERVER_PERMISSIONS as readonly unknown[]).includes(entry))
+    Array.isArray(stored)
+      ? stored.filter((entry) => (SERVER_PERMISSIONS as readonly unknown[]).includes(entry))
       : [],
   );
-  return {
-    current,
-    server: base,
-    role: "subuser",
-    permissions: withImpliedServerPermissions(parsed.success ? parsed.data : []),
-  };
+  return { role: "subuser", permissions: withImpliedServerPermissions(parsed.success ? parsed.data : []) };
 }
 
 /** Für Seiten: ohne Zugriff 404 (auch fremde Server bleiben unsichtbar). */

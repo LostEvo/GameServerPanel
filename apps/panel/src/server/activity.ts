@@ -23,6 +23,8 @@ export const ACTIVITY_EVENTS = [
   "account:discord.linked",
   "account:discord.unlinked",
   "account:sessions.revoked",
+  "account:ssh-key.created",
+  "account:ssh-key.deleted",
   "admin:user.created",
   "admin:user.updated",
   "admin:user.deleted",
@@ -66,6 +68,22 @@ export const ACTIVITY_EVENTS = [
   "server:reinstall",
   "server:install.completed",
   "server:install.failed",
+  "server:file.write",
+  "server:file.create-directory",
+  "server:file.rename",
+  "server:file.copy",
+  "server:file.delete",
+  "server:file.chmod",
+  "server:file.compress",
+  "server:file.decompress",
+  "server:file.pull",
+  // vom Daemon gemeldet
+  "server:file.upload",
+  "server:file.download",
+  "server:sftp.write",
+  "server:sftp.rename",
+  "server:sftp.delete",
+  "server:sftp.create-directory",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];

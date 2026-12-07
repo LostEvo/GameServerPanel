@@ -200,6 +200,7 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 	server.mu.Unlock()
 	server.events.shutdown(Event{Type: EventDeleted})
 	server.cancelInstall()
+	server.files.Close()
 
 	var errs []error
 	for _, name := range []string{server.containerName(), server.installerName()} {
@@ -365,6 +366,7 @@ func (m *Manager) Shutdown() {
 		}
 		server.mu.Unlock()
 		server.events.shutdown(Event{Type: EventStatus, Status: server.Snapshot()})
+		server.files.Close()
 		server.log.close()
 	}
 }

@@ -192,3 +192,5 @@ export function CodeEditor({
     </div>
   );
 }
+
+export { theme as editorTheme, highlight as editorHighlight };

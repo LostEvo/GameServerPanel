@@ -179,3 +179,29 @@ type Activity struct {
 func (c *Client) ReportActivity(ctx context.Context, events []Activity) error {
 	return c.do(ctx, http.MethodPost, "/api/remote/activity", nil, map[string][]Activity{"events": events}, nil)
 }
+
+// SFTPAuthRequest fragt das Panel, ob eine SFTP-Anmeldung gültig ist (sftpAuthRequestSchema).
+type SFTPAuthRequest struct {
+	// Type ist "password" oder "public_key".
+	Type string `json:"type"`
+	// Username hat die Form "<benutzername>.<shortId>".
+	Username string `json:"username"`
+	Password string `json:"password,omitempty"`
+	// PublicKey im authorized_keys-Format, z. B. "ssh-ed25519 AAAA…".
+	PublicKey string `json:"publicKey,omitempty"`
+	IP        string `json:"ip"`
+}
+
+// SFTPAuthResult nennt Server, Nutzer und Rechte einer gültigen Anmeldung (sftpAuthResponseSchema).
+type SFTPAuthResult struct {
+	Server      string   `json:"server"`
+	User        string   `json:"user"`
+	Permissions []string `json:"permissions"`
+}
+
+// SFTPAuth prüft Zugangsdaten beim Panel. Ungültige Zugangsdaten ergeben einen *Error mit Status 403.
+func (c *Client) SFTPAuth(ctx context.Context, request SFTPAuthRequest) (SFTPAuthResult, error) {
+	var result SFTPAuthResult
+	err := c.do(ctx, http.MethodPost, "/api/remote/sftp/auth", nil, request, &result)
+	return result, err
+}

@@ -1,4 +1,5 @@
-// Package token prüft die Tokens, mit denen sich Browser beim Daemon anmelden (WebSocket).
+// Package token prüft die Tokens, mit denen sich Browser beim Daemon anmelden: Konsole (WebSocket),
+// Uploads und Downloads.
 //
 // Das Panel signiert sie als JWT mit Ed25519 ("EdDSA"); der Daemon kennt nur die öffentlichen Schlüssel.
 // Ein kompromittierter Daemon kann deshalb keine Tokens für andere Nodes ausstellen.
@@ -32,6 +33,15 @@ var (
 	ErrExpired = errors.New("Token abgelaufen")
 	// ErrRevoked: das Token wurde vor einer Sperre ausgestellt.
 	ErrRevoked = errors.New("Token gesperrt")
+	// ErrUsed: ein Einmal-Token (Download) wurde schon verwendet.
+	ErrUsed = errors.New("Token bereits verwendet")
+)
+
+// Zwecke eines Tokens. Ein Token gilt nur für den Zweck, für den das Panel es ausgestellt hat.
+const (
+	PurposeConsole  = "console"
+	PurposeUpload   = "upload"
+	PurposeDownload = "download"
 )
 
 // Claims ist der Inhalt eines Tokens (signDaemonToken in apps/panel).
@@ -44,6 +54,9 @@ type Claims struct {
 	ID          string   `json:"jti"`
 	IssuedAt    int64    `json:"iat"`
 	ExpiresAt   int64    `json:"exp"`
+	Purpose     string   `json:"purpose"`
+	// Path ist bei Downloads die Datei, bei Uploads der Zielordner (Schreibweise für Nutzer).
+	Path string `json:"path,omitempty"`
 }
 
 // Expires ist der Ablaufzeitpunkt.
@@ -78,6 +91,8 @@ type Verifier struct {
 	notBefore time.Time
 	// revoked: Sperren je Server und Nutzer ("" = alle Nutzer) mit Zeitpunkt.
 	revoked map[revocationKey]time.Time
+	// used: verbrauchte Einmal-Tokens bis zu ihrem Ablauf.
+	used map[string]time.Time
 }
 
 type revocationKey struct {
@@ -99,6 +114,7 @@ func NewVerifier(audience string, source KeySource, now func() time.Time) *Verif
 		keys:      map[string]ed25519.PublicKey{},
 		notBefore: now().Truncate(time.Second),
 		revoked:   map[revocationKey]time.Time{},
+		used:      map[string]time.Time{},
 	}
 }
 
@@ -141,8 +157,8 @@ type header struct {
 	KeyID     string `json:"kid"`
 }
 
-// Verify prüft Signatur, Laufzeit, Node, Server und Sperren und liefert den Inhalt.
-func (v *Verifier) Verify(ctx context.Context, raw, serverUUID string) (Claims, error) {
+// Verify prüft Signatur, Laufzeit, Node, Server, Zweck und Sperren und liefert den Inhalt.
+func (v *Verifier) Verify(ctx context.Context, raw, serverUUID, purpose string) (Claims, error) {
 	parts := strings.Split(raw, ".")
 	if len(raw) > 8192 || len(parts) != 3 {
 		return Claims{}, ErrInvalid
@@ -165,7 +181,8 @@ func (v *Verifier) Verify(ctx context.Context, raw, serverUUID string) (Claims, 
 	}
 	now := v.now()
 	switch {
-	case claims.Audience != v.audience, claims.ServerUUID != serverUUID, claims.Subject == "", claims.ID == "":
+	case claims.Audience != v.audience, claims.ServerUUID != serverUUID, claims.Subject == "", claims.ID == "",
+		claims.Purpose != purpose:
 		return Claims{}, ErrInvalid
 	case claims.ExpiresAt <= claims.IssuedAt, claims.Expires().Sub(claims.Issued()) > MaxLifetime:
 		return Claims{}, ErrInvalid
@@ -177,6 +194,27 @@ func (v *Verifier) Verify(ctx context.Context, raw, serverUUID string) (Claims, 
 	if v.isRevoked(claims) {
 		return Claims{}, ErrRevoked
 	}
+	return claims, nil
+}
+
+// Consume prüft ein Einmal-Token und markiert es als verbraucht; ein zweiter Aufruf scheitert.
+func (v *Verifier) Consume(ctx context.Context, raw, serverUUID, purpose string) (Claims, error) {
+	claims, err := v.Verify(ctx, raw, serverUUID, purpose)
+	if err != nil {
+		return Claims{}, err
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	now := v.now()
+	for id, expires := range v.used {
+		if now.After(expires.Add(clockSkew)) {
+			delete(v.used, id)
+		}
+	}
+	if _, ok := v.used[claims.ID]; ok {
+		return Claims{}, ErrUsed
+	}
+	v.used[claims.ID] = claims.Expires()
 	return claims, nil
 }
 

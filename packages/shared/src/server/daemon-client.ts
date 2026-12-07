@@ -20,6 +20,19 @@ import {
   type DaemonServerMetrics,
 } from "../daemon/console";
 import {
+  daemonFileBatchSchema,
+  daemonFileEntrySchema,
+  daemonFileJobListSchema,
+  daemonFileJobSchema,
+  daemonFileListSchema,
+  EDITOR_MAX_BYTES,
+  type ArchiveFormat,
+  type DaemonFileBatch,
+  type DaemonFileEntry,
+  type DaemonFileJob,
+  type DaemonFileList,
+} from "../daemon/files";
+import {
   daemonMetricsSchema,
   daemonSystemSchema,
   type DaemonMetrics,
@@ -70,6 +83,14 @@ export interface DaemonRequestOptions {
 
 const errorBodySchema = z.object({ error: z.string().max(64), message: z.string().max(1000) });
 
+/** Inhalt, der unverändert (nicht als JSON) an den Daemon geht, z. B. Dateiinhalte aus dem Editor. */
+export class RawBody {
+  constructor(
+    readonly data: string,
+    readonly contentType: string,
+  ) {}
+}
+
 async function send(
   target: DaemonTarget,
   method: "GET" | "POST" | "PUT" | "DELETE",
@@ -82,15 +103,20 @@ async function send(
     Authorization: `Bearer ${target.tokenId}.${target.token}`,
     Accept: "application/json",
   };
-  if (body !== undefined) {
+  let payload: string | undefined;
+  if (body instanceof RawBody) {
+    headers["Content-Type"] = body.contentType;
+    payload = body.data;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
   }
   let response: Response;
   try {
     response = await fetchImpl(`${daemonBaseUrl(target)}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: payload,
       signal: AbortSignal.timeout(options.timeoutMs ?? 5000),
       redirect: "error",
     });
@@ -102,7 +128,8 @@ async function send(
       error instanceof Error && error.cause instanceof Error ? error.cause.message : String(error);
     throw new DaemonError("unreachable", cause);
   }
-  if (response.status === 401 || response.status === 403) {
+  // Nur 401 heißt "Node-Token abgelehnt"; 403 nutzt der Daemon für gesperrte Dateien (file_denied).
+  if (response.status === 401) {
     throw new DaemonError("unauthorized", "Der Daemon hat den Node-Token abgelehnt.", response.status);
   }
   if (!response.ok) {
@@ -356,4 +383,216 @@ export async function downloadDaemonLog(
   options?: DaemonRequestOptions,
 ): Promise<Response> {
   return send(target, "GET", `${logPath(uuid, date)}/download`, undefined, { timeoutMs: 30_000, ...options });
+}
+
+// ───────────────────────────── Dateien ─────────────────────────────
+
+function filesPath(uuid: string, action: string, path?: string): string {
+  const query = path === undefined ? "" : `?${new URLSearchParams({ path }).toString()}`;
+  return `${serverPath(uuid)}/files/${action}${query}`;
+}
+
+/** Inhalt eines Ordners. */
+export function listDaemonFiles(
+  target: DaemonTarget,
+  uuid: string,
+  path: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileList> {
+  return daemonGet(target, filesPath(uuid, "list", path), daemonFileListSchema, {
+    timeoutMs: 15_000,
+    ...options,
+  });
+}
+
+export interface DaemonFileContent {
+  content: string;
+  /** Oktal, z. B. "644" */
+  permissions: string;
+  modifiedAt: string;
+}
+
+/** Liest eine Textdatei für den Editor (höchstens EDITOR_MAX_BYTES). */
+export async function readDaemonFile(
+  target: DaemonTarget,
+  uuid: string,
+  path: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileContent> {
+  const response = await send(target, "GET", filesPath(uuid, "contents", path), undefined, {
+    timeoutMs: 15_000,
+    ...options,
+  });
+  const content = await response.text();
+  if (Buffer.byteLength(content, "utf8") > EDITOR_MAX_BYTES) {
+    throw new DaemonError("invalid_response", "Die Datei ist größer als erwartet.", response.status);
+  }
+  return {
+    content,
+    permissions: response.headers.get("X-File-Permissions") ?? "644",
+    modifiedAt: response.headers.get("X-File-Modified") ?? new Date(0).toISOString(),
+  };
+}
+
+/** Speichert den Inhalt einer Datei (legt sie bei Bedarf an). */
+export async function writeDaemonFile(
+  target: DaemonTarget,
+  uuid: string,
+  path: string,
+  content: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileEntry> {
+  const entry = await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "write", path),
+    new RawBody(content, "text/plain; charset=utf-8"),
+    daemonFileEntrySchema,
+    { timeoutMs: 30_000, ...options },
+  );
+  return entry as DaemonFileEntry;
+}
+
+export async function createDaemonFolder(
+  target: DaemonTarget,
+  uuid: string,
+  path: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileEntry> {
+  return (await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "create-folder"),
+    { path },
+    daemonFileEntrySchema,
+    options,
+  )) as DaemonFileEntry;
+}
+
+export async function renameDaemonFiles(
+  target: DaemonTarget,
+  uuid: string,
+  items: readonly { from: string; to: string }[],
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileBatch> {
+  return (await daemonSend(target, "POST", filesPath(uuid, "rename"), { items }, daemonFileBatchSchema, {
+    timeoutMs: 60_000,
+    ...options,
+  })) as DaemonFileBatch;
+}
+
+export async function copyDaemonFile(
+  target: DaemonTarget,
+  uuid: string,
+  from: string,
+  to: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileEntry> {
+  return (await daemonSend(target, "POST", filesPath(uuid, "copy"), { from, to }, daemonFileEntrySchema, {
+    timeoutMs: 120_000,
+    ...options,
+  })) as DaemonFileEntry;
+}
+
+export async function deleteDaemonFiles(
+  target: DaemonTarget,
+  uuid: string,
+  paths: readonly string[],
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileBatch> {
+  return (await daemonSend(target, "POST", filesPath(uuid, "delete"), { paths }, daemonFileBatchSchema, {
+    timeoutMs: 120_000,
+    ...options,
+  })) as DaemonFileBatch;
+}
+
+export async function chmodDaemonFiles(
+  target: DaemonTarget,
+  uuid: string,
+  items: readonly { path: string; mode: string }[],
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileBatch> {
+  return (await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "chmod"),
+    { items },
+    daemonFileBatchSchema,
+    options,
+  )) as DaemonFileBatch;
+}
+
+/** Startet das Packen im Hintergrund; den Fortschritt liefert listDaemonFileJobs. */
+export async function compressDaemonFiles(
+  target: DaemonTarget,
+  uuid: string,
+  root: string,
+  files: readonly string[],
+  format: ArchiveFormat,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileJob> {
+  return (await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "compress"),
+    { root, files, format },
+    daemonFileJobSchema,
+    options,
+  )) as DaemonFileJob;
+}
+
+export async function decompressDaemonFile(
+  target: DaemonTarget,
+  uuid: string,
+  path: string,
+  destination: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileJob> {
+  return (await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "decompress"),
+    { path, destination },
+    daemonFileJobSchema,
+    options,
+  )) as DaemonFileJob;
+}
+
+/** Lädt eine Datei aus dem Internet in einen Ordner (der Daemon sperrt private Netze). */
+export async function pullDaemonFile(
+  target: DaemonTarget,
+  uuid: string,
+  url: string,
+  directory: string,
+  name: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileJob> {
+  return (await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "pull"),
+    { url, directory, name },
+    daemonFileJobSchema,
+    options,
+  )) as DaemonFileJob;
+}
+
+export async function listDaemonFileJobs(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileJob[]> {
+  return (await daemonGet(target, filesPath(uuid, "jobs"), daemonFileJobListSchema, options)).jobs;
+}
+
+export async function cancelDaemonFileJob(
+  target: DaemonTarget,
+  uuid: string,
+  id: string,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+    throw new DaemonError("http", "Der Auftrag existiert nicht.", 404, "job_not_found");
+  }
+  await daemonSend(target, "DELETE", `${serverPath(uuid)}/files/jobs/${id}`, undefined, null, options);
 }

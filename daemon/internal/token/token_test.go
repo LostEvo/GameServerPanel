@@ -51,7 +51,7 @@ func claimsAt(now time.Time) Claims {
 	return Claims{
 		Issuer: "http://panel", Subject: "user1", Audience: nodeUUID, ServerUUID: serverUUID,
 		Permissions: []string{"control.console.read"}, ID: "jti1",
-		IssuedAt: now.Unix(), ExpiresAt: now.Add(10 * time.Minute).Unix(),
+		IssuedAt: now.Unix(), ExpiresAt: now.Add(10 * time.Minute).Unix(), Purpose: PurposeConsole,
 	}
 }
 
@@ -60,7 +60,7 @@ func TestVerify(t *testing.T) {
 	c.now = c.now.Add(5 * time.Second)
 	ctx := context.Background()
 	valid := claimsAt(c.now)
-	claims, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), serverUUID)
+	claims, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), serverUUID, PurposeConsole)
 	if err != nil || !claims.Has("control.console.read") || claims.Has("control.console.write") {
 		t.Fatalf("gültiges Token: %+v %v", claims, err)
 	}
@@ -91,16 +91,28 @@ func TestVerify(t *testing.T) {
 		want  error
 	}{sign(t, key, "k1", nil, tooLong), ErrInvalid}
 	for name, tc := range cases {
-		if _, err := v.Verify(ctx, tc.token, serverUUID); !errors.Is(err, tc.want) {
+		if _, err := v.Verify(ctx, tc.token, serverUUID, PurposeConsole); !errors.Is(err, tc.want) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), "00000000-0000-0000-0000-000000000001"); !errors.Is(err, ErrInvalid) {
+	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), "00000000-0000-0000-0000-000000000001", PurposeConsole); !errors.Is(err, ErrInvalid) {
 		t.Errorf("anderer Server: %v", err)
+	}
+	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), serverUUID, PurposeDownload); !errors.Is(err, ErrInvalid) {
+		t.Errorf("anderer Zweck: %v", err)
+	}
+	download := valid
+	download.Purpose, download.Path, download.ID = PurposeDownload, "/server.properties", "dl1"
+	raw := sign(t, key, "k1", nil, download)
+	if claims, err := v.Consume(ctx, raw, serverUUID, PurposeDownload); err != nil || claims.Path != "/server.properties" {
+		t.Errorf("Einmal-Token: %+v %v", claims, err)
+	}
+	if _, err := v.Consume(ctx, raw, serverUUID, PurposeDownload); !errors.Is(err, ErrUsed) {
+		t.Errorf("Einmal-Token zweimal verwendet: %v", err)
 	}
 
 	c.now = c.now.Add(11 * time.Minute)
-	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), serverUUID); !errors.Is(err, ErrExpired) {
+	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, valid), serverUUID, PurposeConsole); !errors.Is(err, ErrExpired) {
 		t.Errorf("abgelaufen: %v", err)
 	}
 }
@@ -109,32 +121,32 @@ func TestRevocation(t *testing.T) {
 	v, key, c, _ := setup(t)
 	ctx := context.Background()
 	old := claimsAt(c.now.Add(-time.Minute))
-	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, old), serverUUID); !errors.Is(err, ErrRevoked) {
+	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, old), serverUUID, PurposeConsole); !errors.Is(err, ErrRevoked) {
 		t.Errorf("vor dem Start des Daemons ausgestellt: %v", err)
 	}
 
 	c.now = c.now.Add(10 * time.Second)
 	first := claimsAt(c.now)
 	token := sign(t, key, "k1", nil, first)
-	if _, err := v.Verify(ctx, token, serverUUID); err != nil {
+	if _, err := v.Verify(ctx, token, serverUUID, PurposeConsole); err != nil {
 		t.Fatal(err)
 	}
 	c.now = c.now.Add(2 * time.Second)
 	v.Revoke(serverUUID, []string{"user2"})
-	if _, err := v.Verify(ctx, token, serverUUID); err != nil {
+	if _, err := v.Verify(ctx, token, serverUUID, PurposeConsole); err != nil {
 		t.Errorf("Sperre für anderen Nutzer betrifft user1: %v", err)
 	}
 	v.Revoke(serverUUID, []string{"user1"})
-	if _, err := v.Verify(ctx, token, serverUUID); !errors.Is(err, ErrRevoked) || !v.IsRevoked(first) {
+	if _, err := v.Verify(ctx, token, serverUUID, PurposeConsole); !errors.Is(err, ErrRevoked) || !v.IsRevoked(first) {
 		t.Errorf("gesperrt: %v", err)
 	}
 	c.now = c.now.Add(2 * time.Second)
 	fresh := claimsAt(c.now)
-	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, fresh), serverUUID); err != nil {
+	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, fresh), serverUUID, PurposeConsole); err != nil {
 		t.Errorf("neues Token nach Sperre: %v", err)
 	}
 	v.Revoke(serverUUID, nil)
-	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, fresh), serverUUID); !errors.Is(err, ErrRevoked) {
+	if _, err := v.Verify(ctx, sign(t, key, "k1", nil, fresh), serverUUID, PurposeConsole); !errors.Is(err, ErrRevoked) {
 		t.Errorf("Sperre für alle: %v", err)
 	}
 }
@@ -144,13 +156,13 @@ func TestKeyRefreshIsRateLimited(t *testing.T) {
 	c.now = c.now.Add(time.Second)
 	ctx := context.Background()
 	for range 5 {
-		_, _ = v.Verify(ctx, sign(t, key, "unknown", nil, claimsAt(c.now)), serverUUID)
+		_, _ = v.Verify(ctx, sign(t, key, "unknown", nil, claimsAt(c.now)), serverUUID, PurposeConsole)
 	}
 	if *fetches != 1 {
 		t.Errorf("unbekannte Schlüssel-ID lädt %d-mal", *fetches)
 	}
 	c.now = c.now.Add(keyRefreshInterval)
-	_, _ = v.Verify(ctx, sign(t, key, "unknown", nil, claimsAt(c.now)), serverUUID)
+	_, _ = v.Verify(ctx, sign(t, key, "unknown", nil, claimsAt(c.now)), serverUUID, PurposeConsole)
 	if *fetches != 2 {
 		t.Errorf("nach Ablauf: %d", *fetches)
 	}

@@ -36,6 +36,9 @@ export default async function ServerLayout({
       <TabNav
         items={[
           { href: base, label: t("tabs.overview") },
+          ...(canServer(access, "file.read")
+            ? [{ href: `${base}/files` as Route, label: t("tabs.files"), prefix: true }]
+            : []),
           ...(canServer(access, "logs.read")
             ? [{ href: `${base}/logs` as Route, label: t("tabs.logs") }]
             : []),

@@ -1,0 +1,22 @@
+{
+  "results": [
+    {
+      "path": "/world-backup",
+      "error": null
+    },
+    {
+      "path": "/fehlt",
+      "error": {
+        "error": "file_not_found",
+        "message": "Datei oder Ordner existiert nicht."
+      }
+    },
+    {
+      "path": "/app.secret",
+      "error": {
+        "error": "file_denied",
+        "message": "Diese Datei ist für den Zugriff gesperrt."
+      }
+    }
+  ]
+}

@@ -69,6 +69,8 @@ type Config struct {
 	Allocations  Allocations        `json:"allocations"`
 	Install      Install            `json:"install"`
 	CrashRestart CrashRestart       `json:"crashRestart"`
+	// FileDenylist sperrt Dateien für Dateimanager und SFTP (Muster wie .gitignore, siehe files.Denylist).
+	FileDenylist []string `json:"fileDenylist"`
 }
 
 var (
@@ -156,6 +158,15 @@ func (c *Config) Validate() error {
 	}
 	if c.CrashRestart.Max < 0 || c.CrashRestart.Max > 20 {
 		fail("crashRestart.max: 0–20 erwartet")
+	}
+	if len(c.FileDenylist) > 200 {
+		fail("fileDenylist: höchstens 200 Muster")
+	}
+	for _, pattern := range c.FileDenylist {
+		if pattern == "" || len(pattern) > 255 {
+			fail("fileDenylist: Muster mit 1–255 Zeichen erwartet")
+			break
+		}
 	}
 	return errors.Join(errs...)
 }

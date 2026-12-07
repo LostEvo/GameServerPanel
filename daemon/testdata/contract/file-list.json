@@ -1,0 +1,36 @@
+{
+  "path": "/",
+  "entries": [
+    {
+      "name": "world",
+      "type": "directory",
+      "symlink": false,
+      "size": 0,
+      "mode": "drwxr-xr-x",
+      "permissions": "755",
+      "modifiedAt": "2026-12-06T12:00:00Z",
+      "denied": false
+    },
+    {
+      "name": "app.secret",
+      "type": "file",
+      "symlink": false,
+      "size": 6,
+      "mode": "-rw-r--r--",
+      "permissions": "644",
+      "modifiedAt": "2026-12-06T12:00:00Z",
+      "denied": true
+    },
+    {
+      "name": "server.properties",
+      "type": "file",
+      "symlink": false,
+      "size": 11,
+      "mode": "-rw-r--r--",
+      "permissions": "644",
+      "modifiedAt": "2026-12-06T12:00:00Z",
+      "denied": false
+    }
+  ],
+  "truncated": false
+}

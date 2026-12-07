@@ -1,25 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveServerAccess } from "@/server/auth/server-access";
 import { getCurrentSession } from "@/server/auth/session";
-import { env } from "@/server/env";
+import { NO_STORE, sameOrigin } from "@/server/api-route";
 import { rateLimit } from "@/server/rate-limit";
 import { issueConsoleTicket } from "@/server/services/console";
 
 export const dynamic = "force-dynamic";
 
-const NO_STORE = { "Cache-Control": "no-store" };
-
 /** Tokens pro Nutzer und Minute: Seitenaufrufe, Wiederverbinden und Erneuerung alle 10 Minuten. */
 const TICKETS_PER_MINUTE = 60;
-
-/** Nur Anfragen von der eigenen Oberfläche; schützt zusätzlich zu SameSite-Cookies vor CSRF. */
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  if (origin) {
-    return origin === new URL(env().APP_URL).origin;
-  }
-  return request.headers.get("sec-fetch-site") === "same-origin";
-}
 
 /**
  * POST /api/servers/{shortId}/websocket – Token und Adresse für die Konsole. Der Browser verbindet sich damit

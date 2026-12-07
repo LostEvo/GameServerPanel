@@ -19,6 +19,7 @@ import {
   updateProfile,
   type TotpSetup,
 } from "@/server/services/account";
+import { addSshKey, deleteSshKey, SSH_KEYS_PER_USER } from "@/server/services/ssh-keys";
 import { parseInput } from "@/server/validation";
 
 const profileSchema = z.object({
@@ -194,4 +195,40 @@ export async function revokeOtherSessionsAction(_state: ActionState): Promise<Ac
   const count = await revokeOtherSessions(current);
   revalidatePath("/account/sessions");
   return { status: "success", message: t("revokedOthers", { count }) };
+}
+
+const sshKeySchema = z.object({
+  name: z.string().trim().min(1).max(64),
+  publicKey: z.string().trim().min(1).max(16_384),
+});
+
+export async function addSshKeyAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const current = await requireUser();
+  const t = await getTranslations("account.sshKeys");
+  const parsed = await parseInput(sshKeySchema, {
+    name: formString(formData, "name"),
+    publicKey: formString(formData, "publicKey"),
+  });
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+  const result = await addSshKey(current, parsed.data.name, parsed.data.publicKey);
+  if (result.status === "error") {
+    if (result.error === "limit") {
+      return { status: "error", message: t("errors.limit", { max: SSH_KEYS_PER_USER }) };
+    }
+    return { status: "error", fieldErrors: { publicKey: t(`errors.${result.error}`) } };
+  }
+  revalidatePath("/account/ssh-keys");
+  return { status: "success", message: t("addedMessage") };
+}
+
+export async function deleteSshKeyAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const current = await requireUser();
+  const t = await getTranslations("account.sshKeys");
+  const deleted = await deleteSshKey(current, formString(formData, "keyId"));
+  revalidatePath("/account/ssh-keys");
+  return deleted
+    ? { status: "success", message: t("deleted") }
+    : { status: "error", message: t("errors.notFound") };
 }

@@ -99,6 +99,9 @@ auffallen. Optionale Felder mit Standardwert:
 | `api.tls.http_port`         | `80`                   | Port für die ACME-Prüfung (nur bei `mode: acme`)           |
 | `docker.socket`             | `/var/run/docker.sock` | Docker-Socket                                              |
 | `system.log_retention_days` | `14`                   | Tage, die Konsolen-Logs je Server erhalten bleiben (1–365) |
+| `sftp.host`                 | `0.0.0.0`              | Adresse des SFTP-Servers (unabhängig von `api.host`)       |
+| `sftp.port`                 | `2022`                 | Port des SFTP-Servers                                      |
+| `api.upload_limit_mb`       | `5120`                 | Größte Datei für Uploads und Downloads per URL (MiB)       |
 
 Prüfen ohne Neustart:
 
@@ -108,25 +111,41 @@ sudo gsp-daemon check-config
 
 ## Was der Daemon bisher kann
 
-| Endpunkt                                       | Token | Inhalt                                                     |
-| ---------------------------------------------- | ----- | ---------------------------------------------------------- |
-| `GET /api/health`                              | nein  | `{"status":"ok"}` für Proxy- und Monitoring-Checks         |
-| `GET /api/system`                              | ja    | Version, Betriebssystem, Kernel, CPU, RAM, Disk, Docker    |
-| `GET /api/metrics?since`                       | ja    | Minutenwerte der letzten 24 h (CPU, RAM, Disk, Netzwerk)   |
-| `GET /api/servers`                             | ja    | Zustand aller Server der Node                              |
-| `PUT /api/servers/{uuid}`                      | ja    | Konfiguration vom Panel übernehmen (201 neu, 200 geändert) |
-| `GET /api/servers/{uuid}`                      | ja    | Zustand und die letzten 500 Konsolenzeilen                 |
-| `DELETE /api/servers/{uuid}`                   | ja    | Container, Dateien, Protokolle und Konfiguration löschen   |
-| `POST /api/servers/{uuid}/install`             | ja    | `{"reinstall":bool}` – Install-Skript im Install-Container |
-| `GET /api/servers/{uuid}/install-log`          | ja    | `{"running":bool,"lines":[…]}`                             |
-| `POST /api/servers/{uuid}/power`               | ja    | `{"action":"start"\|"stop"\|"restart"\|"kill"}` → 202      |
-| `POST /api/servers/{uuid}/commands`            | ja    | `{"command":"…"}` an die Konsole → 204                     |
-| `GET /api/servers/{uuid}/logs`                 | ja    | Tage mit Konsolen-Log (Datum, Größe, komprimiert)          |
-| `GET /api/servers/{uuid}/logs/{date}`          | ja    | `?q=&system=1&limit=` – Zeilen eines Tages, höchstens 5000 |
-| `GET /api/servers/{uuid}/logs/{date}/download` | ja    | Log eines Tages als Textdatei                              |
-| `POST /api/servers/{uuid}/ws/revoke`           | ja    | `{"users":[…]}` – offene Konsolen dieser Nutzer trennen    |
-| `GET /api/metrics/servers?since`               | ja    | Minutenwerte aller Server (CPU, RAM, Disk, Netzwerk)       |
-| `GET /api/servers/{uuid}/ws`                   | JWT   | WebSocket der Browser-Konsole, siehe unten                 |
+| Endpunkt                                            | Token | Inhalt                                                     |
+| --------------------------------------------------- | ----- | ---------------------------------------------------------- |
+| `GET /api/health`                                   | nein  | `{"status":"ok"}` für Proxy- und Monitoring-Checks         |
+| `GET /api/system`                                   | ja    | Version, Betriebssystem, Kernel, CPU, RAM, Disk, Docker    |
+| `GET /api/metrics?since`                            | ja    | Minutenwerte der letzten 24 h (CPU, RAM, Disk, Netzwerk)   |
+| `GET /api/servers`                                  | ja    | Zustand aller Server der Node                              |
+| `PUT /api/servers/{uuid}`                           | ja    | Konfiguration vom Panel übernehmen (201 neu, 200 geändert) |
+| `GET /api/servers/{uuid}`                           | ja    | Zustand und die letzten 500 Konsolenzeilen                 |
+| `DELETE /api/servers/{uuid}`                        | ja    | Container, Dateien, Protokolle und Konfiguration löschen   |
+| `POST /api/servers/{uuid}/install`                  | ja    | `{"reinstall":bool}` – Install-Skript im Install-Container |
+| `GET /api/servers/{uuid}/install-log`               | ja    | `{"running":bool,"lines":[…]}`                             |
+| `POST /api/servers/{uuid}/power`                    | ja    | `{"action":"start"\|"stop"\|"restart"\|"kill"}` → 202      |
+| `POST /api/servers/{uuid}/commands`                 | ja    | `{"command":"…"}` an die Konsole → 204                     |
+| `GET /api/servers/{uuid}/logs`                      | ja    | Tage mit Konsolen-Log (Datum, Größe, komprimiert)          |
+| `GET /api/servers/{uuid}/logs/{date}`               | ja    | `?q=&system=1&limit=` – Zeilen eines Tages, höchstens 5000 |
+| `GET /api/servers/{uuid}/logs/{date}/download`      | ja    | Log eines Tages als Textdatei                              |
+| `POST /api/servers/{uuid}/ws/revoke`                | ja    | `{"users":[…]}` – offene Konsolen dieser Nutzer trennen    |
+| `GET /api/metrics/servers?since`                    | ja    | Minutenwerte aller Server (CPU, RAM, Disk, Netzwerk)       |
+| `GET /api/servers/{uuid}/ws`                        | JWT   | WebSocket der Browser-Konsole, siehe unten                 |
+| `GET /api/servers/{uuid}/files/list?path`           | ja    | Ordnerinhalt (höchstens 10.000 Einträge)                   |
+| `GET /api/servers/{uuid}/files/contents?path`       | ja    | Textdatei bis 5 MiB, Rechte und Änderungszeit im Header    |
+| `POST /api/servers/{uuid}/files/write?path`         | ja    | Rumpf = neuer Inhalt (atomar, Rechte bleiben)              |
+| `POST /api/servers/{uuid}/files/create-folder`      | ja    | `{"path"}` → 201                                           |
+| `POST /api/servers/{uuid}/files/rename`             | ja    | `{"items":[{"from","to"}]}` – auch Verschieben             |
+| `POST /api/servers/{uuid}/files/copy`               | ja    | `{"from","to"}` – nur Dateien                              |
+| `POST /api/servers/{uuid}/files/delete`             | ja    | `{"paths":[…]}`                                            |
+| `POST /api/servers/{uuid}/files/chmod`              | ja    | `{"items":[{"path","mode":"644"}]}`                        |
+| `POST /api/servers/{uuid}/files/compress`           | ja    | `{"root","files","format":"zip"\|"tar.gz"}` → 202 Auftrag  |
+| `POST /api/servers/{uuid}/files/decompress`         | ja    | `{"path","destination"}` → 202 Auftrag                     |
+| `POST /api/servers/{uuid}/files/pull`               | ja    | `{"url","directory","name"}` → 202 Auftrag                 |
+| `GET /api/servers/{uuid}/files/jobs`                | ja    | Laufende und kürzlich beendete Aufträge                    |
+| `DELETE /api/servers/{uuid}/files/jobs/{id}`        | ja    | Auftrag abbrechen                                          |
+| `POST /api/servers/{uuid}/uploads`                  | JWT   | Upload anlegen `{"name","size"}`, siehe unten              |
+| `GET\|PUT\|DELETE /api/servers/{uuid}/uploads/{id}` | JWT   | Stand, Teilstück `?offset=`, Abbruch                       |
+| `GET /api/servers/{uuid}/download?token`            | JWT   | Datei herunterladen (Einmal-Link)                          |
 
 Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler kommen als
 `{"error":"<code>","message":"…"}`, z. B. `server_not_found` (404), `server_installing`,
@@ -162,7 +181,57 @@ Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler
 - **Speicherplatz:** Der Daemon misst die Server-Verzeichnisse jede Minute. Wer sein Limit überschreitet,
   wird gestoppt und lässt sich erst nach dem Aufräumen wieder starten.
 
-Dateien und SFTP folgen im nächsten Schritt.
+### Dateien
+
+- **Kein Weg aus dem Volume:** Alle Zugriffe laufen über `os.Root` auf `/var/lib/gsp/volumes/<uuid>`.
+  `..` und symbolische Links, die hinauszeigen, werden abgelehnt (`invalid_path`). Neue Dateien
+  gehören dem Container-Nutzer 988.
+- **Sperrliste des Eggs** (`file_denylist`, gitignore-ähnlich): Muster ohne `/` gelten in jeder Tiefe
+  (`*.secret`), Muster mit `/` ab dem Hauptordner (`/config/locked.cfg`), `!` hebt auf, das letzte
+  passende Muster gilt. Gesperrte Einträge erscheinen in der Liste, lassen sich aber weder lesen
+  noch ändern (`file_denied`, 403) – auch nicht per SFTP oder beim Entpacken.
+- **Speicherplatz:** Schreiben, Kopieren, Uploads, Entpacken und Downloads per URL zählen gegen das
+  Disk-Limit des Servers (`disk_exceeded`, 409). Ohne Limit bleiben mindestens 512 MiB auf der Node frei.
+- **Aufträge:** Packen, Entpacken und Downloads per URL laufen im Hintergrund, höchstens drei je
+  Server. Beendete Aufträge bleiben 15 Minuten abrufbar.
+- **Archive:** Packen als zip oder tar.gz; Entpacken von zip, tar, tar.gz/tgz und tar.bz2/tbz2.
+  Beim Entpacken übersprungen und gezählt: Links, Geräte, absolute Pfade, `..`, gesperrte Pfade.
+- **Download per URL:** nur http/https, höchstens 5 Weiterleitungen, kein Proxy. Ziele im lokalen
+  Netz (privat, Loopback, Link-Local, Metadaten-Dienste) sind gesperrt; geprüft wird nach der
+  DNS-Auflösung, damit DNS-Rebinding nicht hilft.
+
+### Uploads und Downloads
+
+Wie bei der Konsole spricht der Browser direkt mit dem Daemon. Das Panel stellt kurzlebige JWTs aus
+(`purpose: upload` für einen Ordner, 15 Minuten; `purpose: download` für eine Datei, 60 Sekunden und
+nur einmal gültig).
+
+1. `POST /uploads` mit `Authorization: Bearer <jwt>` und `{"name":"maps/de_dust.bsp","size":…}`
+   legt einen Upload an. Der Name darf Unterordner enthalten, muss aber im Ordner des Tokens bleiben.
+2. `PUT /uploads/{id}?offset=…` schickt Teilstücke von höchstens 8 MiB. Passt der Offset nicht,
+   antwortet der Daemon mit 409 und dem aktuellen Stand; der Browser setzt dort fort.
+3. Nach dem letzten Teilstück verschiebt der Daemon die Datei an ihr Ziel und meldet den Upload ans
+   Aktivitätsprotokoll. Halbfertige Uploads liegen unter `/var/lib/gsp/uploads` und werden nach einer
+   Stunde ohne Fortschritt gelöscht.
+
+Anfragen aus dem Browser müssen den `Origin` von `panel_url` tragen (CORS nur dafür).
+
+### SFTP
+
+- Anmeldung mit `<benutzername>.<shortId>` (Groß-/Kleinschreibung egal) und Panel-Passwort oder einem
+  SSH-Schlüssel aus „Konto → SSH-Schlüssel“. Der Daemon fragt dafür
+  `POST {panel_url}/api/remote/sftp/auth`; das Panel prüft Server, Node, Sperren und das Recht
+  `file.sftp` und liefert die Datei-Rechte zurück.
+- Erlaubt ist nur das Subsystem `sftp`: keine Shell, kein `exec`, keine Portweiterleitung, keine Links.
+  Jede Aktion prüft das passende Recht (`file.read`, `file.read-content`, `file.create`,
+  `file.update`, `file.delete`), Sperrliste und Speicherplatz gelten wie im Panel.
+- Nach 10 Fehlversuchen pro Minute wird eine IP abgewiesen; das Panel begrenzt zusätzlich je
+  Benutzername und IP.
+- Den Host-Schlüssel (Ed25519) erzeugt der Daemon beim ersten Start unter
+  `/var/lib/gsp/sftp_host_ed25519`. Den Fingerabdruck schreibt er ins Log (`SFTP-Host-Schlüssel`);
+  vergleiche ihn beim ersten Verbinden im SFTP-Programm.
+- Sperren, Löschen und Besitzerwechsel trennen offene SFTP-Verbindungen sofort.
+- Port in der Firewall freigeben: `sudo ufw allow 2022/tcp`.
 
 ### Konsole (WebSocket)
 
@@ -208,11 +277,13 @@ gegen das echte Docker.
 
 ## Fehlersuche
 
-| Anzeige im Panel                     | Ursache und Lösung                                                                                                |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| „Keine Verbindung zum Daemon“        | Dienst läuft nicht (`systemctl status gsp-daemon`), Firewall, oder falscher Daemon-Port im Panel                  |
-| „Der Daemon hat den Token abgelehnt“ | Konfiguration nach einem Token-Reset nicht aktualisiert: neu kopieren und Dienst neu starten                      |
-| „Docker läuft nicht“                 | `sudo systemctl enable --now docker`                                                                              |
-| Installation fehlgeschlagen          | Installationsprotokoll in der Server-Übersicht; häufig fehlt Internet für Downloads oder eine Variable ist falsch |
-| Server bleibt bei „Startet“          | Die Startmeldung des Eggs (`startup.done`) passt nicht zur Ausgabe; die letzte Ausgabe zeigt, was kommt           |
-| Dienst startet nicht                 | `journalctl -u gsp-daemon -n 50`; häufig belegter Port oder Port 80 bei ACME (dann Proxy-Variante nutzen)         |
+| Anzeige im Panel                                              | Ursache und Lösung                                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| „Keine Verbindung zum Daemon“                                 | Dienst läuft nicht (`systemctl status gsp-daemon`), Firewall, oder falscher Daemon-Port im Panel                  |
+| „Der Daemon hat den Token abgelehnt“                          | Konfiguration nach einem Token-Reset nicht aktualisiert: neu kopieren und Dienst neu starten                      |
+| „Docker läuft nicht“                                          | `sudo systemctl enable --now docker`                                                                              |
+| Installation fehlgeschlagen                                   | Installationsprotokoll in der Server-Übersicht; häufig fehlt Internet für Downloads oder eine Variable ist falsch |
+| Server bleibt bei „Startet“                                   | Die Startmeldung des Eggs (`startup.done`) passt nicht zur Ausgabe; die letzte Ausgabe zeigt, was kommt           |
+| Upload: „Die Node nimmt keine Anfragen von dieser Adresse an“ | `panel_url` in der Konfiguration passt nicht zur Adresse, unter der das Panel aufgerufen wird                     |
+| SFTP-Anmeldung schlägt fehl                                   | Benutzername `<name>.<shortId>` prüfen; Server gesperrt oder Recht „SFTP“ fehlt; Port 2022 in der Firewall        |
+| Dienst startet nicht                                          | `journalctl -u gsp-daemon -n 50`; häufig belegter Port oder Port 80 bei ACME (dann Proxy-Variante nutzen)         |

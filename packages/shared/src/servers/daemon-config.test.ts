@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDaemonServerConfig,
   normalizeConfigFiles,
+  normalizeFileDenylist,
   parseStopCommand,
   renderStartupPreview,
   startupDoneStrings,
@@ -45,6 +46,7 @@ const source: ServerConfigSource = {
     installContainer: "ghcr.io/parkervcp/installers:debian",
     installEntrypoint: "bash",
     installScript: "#!/bin/bash\r\necho hi\r\n",
+    fileDenylist: ["*.secret", " config/locked.cfg ", "*.secret", "", 5],
   },
   variables: [{ envName: "SERVER_JARFILE", value: "server.jar" }],
 };
@@ -56,6 +58,7 @@ describe("buildDaemonServerConfig", () => {
     expect(config.stop).toEqual({ type: "command", value: "stop" });
     expect(config.startupDone).toEqual([")! For help, type "]);
     expect(config.limits.threads).toBeNull();
+    expect(config.fileDenylist).toEqual(["*.secret", "config/locked.cfg"]);
     expect(config.allocations.mappings).toEqual([
       { ip: "10.0.0.5", port: 25565 },
       { ip: "10.0.0.5", port: 25575 },
@@ -86,6 +89,13 @@ describe("Hilfsfunktionen", () => {
     expect(parseStopCommand("^C")).toEqual({ type: "signal", value: "SIGINT" });
     expect(parseStopCommand("sigterm")).toEqual({ type: "signal", value: "SIGTERM" });
     expect(parseStopCommand(" quit ")).toEqual({ type: "command", value: "quit" });
+  });
+
+  it("Datei-Sperrliste", () => {
+    expect(normalizeFileDenylist(null)).toEqual([]);
+    expect(normalizeFileDenylist({ a: 1 })).toEqual([]);
+    expect(normalizeFileDenylist(Array.from({ length: 300 }, (_, i) => `f${i}`))).toHaveLength(200);
+    expect(normalizeFileDenylist(["x".repeat(256), "ok"])).toEqual(["ok"]);
   });
 
   it("Starterkennung", () => {

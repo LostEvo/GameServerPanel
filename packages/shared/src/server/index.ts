@@ -3,3 +3,4 @@ export * from "./daemon-client";
 export * from "./env";
 export * from "./totp";
 export * from "./daemon-token";
+export * from "./ssh-key";
