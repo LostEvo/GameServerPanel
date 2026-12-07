@@ -1,0 +1,18 @@
+{
+  "uuid": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+  "state": "running",
+  "installing": false,
+  "suspended": false,
+  "diskBytes": 0,
+  "crashes": 0,
+  "exitCode": null,
+  "lastError": null,
+  "console": [
+    "[GSP] Server wird gestartet …",
+    "[GSP] Lade Image ghcr.io/pterodactyl/yolks:java_21 …",
+    "[GSP] Status: Image is up to date for ghcr.io/pterodactyl/yolks:java_21",
+    "Starte Server",
+    "Done (1.2s)! For help, type \"help\"",
+    "\u003e list"
+  ]
+}

@@ -1,0 +1,19 @@
+# Nur Quelltext ins Build-Kontext; Abhängigkeiten und Builds entstehen im Image neu.
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+packages/db/src/generated
+.git
+.github
+.env
+.env.*
+!.env.example
+deploy/.env
+deploy/backups
+daemon
+docs
+*.log
+dump.rdb

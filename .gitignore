@@ -1,0 +1,26 @@
+node_modules/
+.pnpm-store/
+.turbo/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+packages/db/src/generated/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+dump.rdb
+
+# Produktivbetrieb (deploy/)
+deploy/backups/
+deploy/caddy/sites/*.caddy
+
+# Playwright
+e2e/playwright-report/
+e2e/test-results/
+
+# Gespeicherte Anmeldung der E2E-Tests
+e2e/.auth/

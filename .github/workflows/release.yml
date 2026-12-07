@@ -1,0 +1,78 @@
+name: Release
+
+# Ein Tag wie v0.2.0 baut die Daemon-Binaries (amd64, arm64) mit Prüfsummen, legt ein GitHub-Release an
+# und veröffentlicht die Images von Panel, Worker und Migrationen in der GitHub Container Registry.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  daemon:
+    name: Daemon-Binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: daemon
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: daemon/go.mod
+          cache-dependency-path: daemon/go.sum
+
+      - name: Tests
+        run: go test ./...
+
+      - name: Bauen
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          make build GOARCH=amd64 VERSION="$version"
+          make build GOARCH=arm64 VERSION="$version"
+          cp ../deploy/daemon/install-daemon.sh ../deploy/daemon/gsp-daemon.service dist/
+          (cd dist && sha256sum gsp-daemon-linux-amd64 gsp-daemon-linux-arm64 install-daemon.sh gsp-daemon.service > SHA256SUMS)
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "GameServerPanel $GITHUB_REF_NAME" \
+            --notes "Installation und Update: docs/BETRIEB.md. Prüfsummen in SHA256SUMS." \
+            --verify-tag
+
+  images:
+    name: Images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Nur Shell-Befehle mit dem Docker des Runners, keine zusätzlichen Actions
+      - name: Bei der GitHub Container Registry anmelden
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Bauen und veröffentlichen
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          version="${GITHUB_REF_NAME#v}"
+          for target in migrate worker panel; do
+            docker build --target "$target" \
+              --tag "ghcr.io/$owner/gsp-$target:$version" \
+              --tag "ghcr.io/$owner/gsp-$target:latest" .
+            docker push "ghcr.io/$owner/gsp-$target:$version"
+            docker push "ghcr.io/$owner/gsp-$target:latest"
+          done

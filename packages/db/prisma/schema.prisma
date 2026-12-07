@@ -1,0 +1,839 @@
+// Datenmodell des GameServerPanels (MariaDB).
+// Konventionen:
+// - IDs sind cuid2 (VarChar 32). Server und Nodes haben zusätzlich eine UUID für den Daemon.
+// - Ressourcen in MiB bzw. Prozent; 0 bedeutet unbegrenzt.
+// - Felder mit dem Kommentar "verschlüsselt" enthalten AES-256-GCM-Daten (APP_KEY), niemals Klartext.
+// - Token-Felder enthalten nur SHA-256-Hashes.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────────────────────── Identität & Zugriff ─────────────────────────────
+
+model User {
+  id                String    @id @default(cuid(2)) @db.VarChar(32)
+  email             String    @unique @db.VarChar(191)
+  emailVerifiedAt   DateTime?
+  username          String    @unique @db.VarChar(32)
+  displayName       String?   @db.VarChar(64)
+  image             String?   @db.VarChar(512)
+  passwordHash      String?   @db.VarChar(255)
+  passwordChangedAt DateTime?
+  locale            String    @default("de") @db.VarChar(8)
+  rootAdmin         Boolean   @default(false)
+  adminRoleId       String?   @db.VarChar(32)
+  /// verschlüsselt
+  totpSecret        String?   @db.Text
+  totpEnabledAt     DateTime?
+  /// letzter verwendeter TOTP-Zeitschritt (Schutz vor Wiederverwendung)
+  totpLastUsedStep  Int?
+  suspended         Boolean   @default(false)
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  adminRole      AdminRole?     @relation(fields: [adminRoleId], references: [id], onDelete: SetNull)
+  quota          UserQuota?
+  accounts       Account[]
+  sessions       Session[]
+  tokens         UserToken[]
+  recoveryCodes  RecoveryCode[]
+  apiKeys        ApiKey[]
+  sshKeys        SshKey[]
+  servers        Server[]       @relation("ServerOwner")
+  subuserOf      Subuser[]
+  activities     ActivityLog[]  @relation("ActivityActor")
+  invitesCreated Invite[]       @relation("InviteCreator")
+  inviteUsed     Invite?        @relation("InviteUser")
+  subscriptions  Subscription[]
+
+  @@index([adminRoleId])
+}
+
+/// Kontingent für Self-Service: Ohne Eintrag (oder mit servers = 0) darf ein Nutzer keine Server selbst erstellen.
+model UserQuota {
+  userId             String @id @db.VarChar(32)
+  servers            Int    @default(0)
+  memory             Int    @default(0)
+  disk               Int    @default(0)
+  cpu                Int    @default(0)
+  databases          Int    @default(0)
+  backups            Int    @default(0)
+  allocations        Int    @default(1)
+  /// Liste erlaubter Egg-IDs; leer = alle
+  allowedEggIds      Json
+  /// Liste erlaubter Location-IDs; leer = alle
+  allowedLocationIds Json
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Externe Logins (Discord) für Auth.js. OAuth-Tokens werden nicht gespeichert, da das Panel die Discord-API nicht nutzt.
+model Account {
+  id                String   @id @default(cuid(2)) @db.VarChar(32)
+  userId            String   @db.VarChar(32)
+  type              String   @db.VarChar(32)
+  provider          String   @db.VarChar(32)
+  providerAccountId String   @db.VarChar(191)
+  providerUsername  String?  @db.VarChar(191)
+  /// verschlüsselt
+  refreshToken      String?  @db.Text
+  /// verschlüsselt
+  accessToken       String?  @db.Text
+  expiresAt         Int?
+  tokenType         String?  @db.VarChar(32)
+  scope             String?  @db.VarChar(512)
+  /// verschlüsselt
+  idToken           String?  @db.Text
+  sessionState      String?  @db.VarChar(255)
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+/// Datenbank-Sessions; gespeichert wird nur der Hash des Session-Tokens.
+model Session {
+  id           String   @id @default(cuid(2)) @db.VarChar(32)
+  tokenHash    String   @unique @db.Char(64)
+  userId       String   @db.VarChar(32)
+  expiresAt    DateTime
+  ip           String?  @db.VarChar(45)
+  userAgent    String?  @db.VarChar(512)
+  /// true, solange der zweite Faktor (TOTP) noch nicht bestätigt wurde
+  mfaPending   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  lastActiveAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+enum UserTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  EMAIL_CHANGE
+  TWO_FACTOR_CHALLENGE
+}
+
+/// Einmal-Tokens für Mail-Bestätigung, Passwort-Reset, E-Mail-Wechsel und den zweiten Login-Schritt.
+model UserToken {
+  id        String        @id @default(cuid(2)) @db.VarChar(32)
+  userId    String        @db.VarChar(32)
+  type      UserTokenType
+  tokenHash String        @unique @db.Char(64)
+  payload   Json?
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+model RecoveryCode {
+  id        String    @id @default(cuid(2)) @db.VarChar(32)
+  userId    String    @db.VarChar(32)
+  codeHash  String    @db.Char(64)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+}
+
+model AdminRole {
+  id          String   @id @default(cuid(2)) @db.VarChar(32)
+  name        String   @unique @db.VarChar(64)
+  description String?  @db.VarChar(255)
+  /// Liste von AdminPermission (siehe @gsp/shared)
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+}
+
+model ApiKey {
+  id         String    @id @default(cuid(2)) @db.VarChar(32)
+  userId     String    @db.VarChar(32)
+  name       String    @db.VarChar(64)
+  /// öffentlicher Teil des Keys, z. B. "gsp_ab12cd34"
+  prefix     String    @unique @db.VarChar(16)
+  keyHash    String    @db.Char(64)
+  /// Liste von ApiScope inkl. Platzhaltern
+  scopes     Json
+  /// erlaubte IPs/CIDRs; leer = alle
+  allowedIps Json
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities ActivityLog[]
+
+  @@index([userId])
+}
+
+/// Öffentliche SSH-Schlüssel für SFTP.
+model SshKey {
+  id          String   @id @default(cuid(2)) @db.VarChar(32)
+  userId      String   @db.VarChar(32)
+  name        String   @db.VarChar(64)
+  fingerprint String   @db.VarChar(128)
+  publicKey   String   @db.Text
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
+}
+
+model Invite {
+  id          String    @id @default(cuid(2)) @db.VarChar(32)
+  codeHash    String    @unique @db.Char(64)
+  email       String?   @db.VarChar(191)
+  createdById String?   @db.VarChar(32)
+  usedById    String?   @unique @db.VarChar(32)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  createdBy User? @relation("InviteCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  usedBy    User? @relation("InviteUser", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
+}
+
+/// Panel-Einstellungen als Schlüssel/Wert (Schema in apps/panel/src/server/settings.ts).
+model Setting {
+  key       String   @id @db.VarChar(64)
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────────────────────── Infrastruktur ─────────────────────────────
+
+model Location {
+  id          String   @id @default(cuid(2)) @db.VarChar(32)
+  short       String   @unique @db.VarChar(32)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  nodes Node[]
+  plans Plan[]
+}
+
+enum NodeScheme {
+  https
+  http
+}
+
+model Node {
+  id                 String     @id @default(cuid(2)) @db.VarChar(32)
+  uuid               String     @unique @db.Char(36)
+  name               String     @db.VarChar(64)
+  description        String?    @db.VarChar(255)
+  locationId         String     @db.VarChar(32)
+  public             Boolean    @default(true)
+  fqdn               String     @db.VarChar(191)
+  scheme             NodeScheme @default(https)
+  behindProxy        Boolean    @default(false)
+  daemonPort         Int        @default(8443)
+  sftpPort           Int        @default(2022)
+  /// MiB
+  memory             Int
+  memoryOverallocate Int        @default(0)
+  /// MiB
+  disk               Int
+  diskOverallocate   Int        @default(0)
+  uploadSizeMb       Int        @default(5120)
+  tokenId            String     @unique @db.VarChar(16)
+  /// verschlüsselt
+  token              String     @db.Text
+  maintenance        Boolean    @default(false)
+  daemonVersion      String?    @db.VarChar(32)
+  lastSeenAt         DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  location      Location         @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  allocations   Allocation[]
+  servers       Server[]
+  metrics       NodeMetric[]
+  databaseHosts DatabaseHost[]
+  transfersFrom ServerTransfer[] @relation("TransferOldNode")
+  transfersTo   ServerTransfer[] @relation("TransferNewNode")
+
+  @@index([locationId])
+}
+
+model Allocation {
+  id        String   @id @default(cuid(2)) @db.VarChar(32)
+  nodeId    String   @db.VarChar(32)
+  ip        String   @db.VarChar(45)
+  ipAlias   String?  @db.VarChar(191)
+  port      Int
+  serverId  String?  @db.VarChar(32)
+  notes     String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  node      Node    @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  server    Server? @relation("ServerAllocations", fields: [serverId], references: [id], onDelete: SetNull)
+  primaryOf Server? @relation("ServerPrimaryAllocation")
+
+  @@unique([nodeId, ip, port])
+  @@index([serverId])
+}
+
+enum MetricResolution {
+  RAW
+  MINUTE
+  QUARTER
+}
+
+model NodeMetric {
+  id         BigInt           @id @default(autoincrement())
+  nodeId     String           @db.VarChar(32)
+  ts         DateTime
+  resolution MetricResolution
+  cpu        Float
+  memUsed    BigInt
+  memTotal   BigInt
+  diskUsed   BigInt
+  diskTotal  BigInt
+  netRx      BigInt
+  netTx      BigInt
+
+  node Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@unique([nodeId, resolution, ts])
+  @@index([resolution, ts])
+}
+
+// ───────────────────────────── Templates ─────────────────────────────
+
+model Nest {
+  id          String   @id @default(cuid(2)) @db.VarChar(32)
+  uuid        String   @unique @db.Char(36)
+  name        String   @unique @db.VarChar(64)
+  description String?  @db.Text
+  author      String   @db.VarChar(191)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  eggs Egg[]
+}
+
+model Egg {
+  id                String   @id @default(cuid(2)) @db.VarChar(32)
+  uuid              String   @unique @db.Char(36)
+  nestId            String   @db.VarChar(32)
+  name              String   @db.VarChar(64)
+  description       String?  @db.Text
+  author            String   @db.VarChar(191)
+  /// Liste von Features, z. B. ["eula", "java_version"]
+  features          Json
+  /// Objekt { Anzeigename: Image }
+  dockerImages      Json
+  /// Liste von Dateien, die über das Panel nicht bearbeitet werden dürfen
+  fileDenylist      Json
+  startup           String   @db.Text
+  stopCommand       String   @db.VarChar(191)
+  /// Dateien, die vor dem Start angepasst werden (Pterodactyl "config.files")
+  configFiles       Json
+  /// Erkennung "online" (Pterodactyl "config.startup")
+  startupDetection  Json
+  /// Pterodactyl "config.logs" (nur für Import/Export)
+  configLogs        Json
+  installScript     String   @db.LongText
+  installContainer  String   @db.VarChar(191)
+  installEntrypoint String   @default("bash") @db.VarChar(64)
+  forceOutgoingIp   Boolean  @default(false)
+  updateUrl         String?  @db.VarChar(512)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  nest      Nest          @relation(fields: [nestId], references: [id], onDelete: Restrict)
+  variables EggVariable[]
+  servers   Server[]
+  plans     Plan[]
+
+  @@unique([nestId, name])
+}
+
+model EggVariable {
+  id           String  @id @default(cuid(2)) @db.VarChar(32)
+  eggId        String  @db.VarChar(32)
+  name         String  @db.VarChar(191)
+  description  String? @db.Text
+  envName      String  @db.VarChar(191)
+  defaultValue String  @db.Text
+  userViewable Boolean @default(true)
+  userEditable Boolean @default(true)
+  /// Regeln im Pterodactyl-Format, z. B. "required|string|max:20"
+  rules        String  @db.Text
+  sort         Int     @default(0)
+
+  egg    Egg              @relation(fields: [eggId], references: [id], onDelete: Cascade)
+  values ServerVariable[]
+
+  @@unique([eggId, envName])
+}
+
+// ───────────────────────────── Server ─────────────────────────────
+
+enum ServerStatus {
+  installing
+  install_failed
+  reinstall_failed
+  suspended
+  restoring
+  transferring
+  importing
+}
+
+model Server {
+  id                  String        @id @default(cuid(2)) @db.VarChar(32)
+  uuid                String        @unique @db.Char(36)
+  shortId             String        @unique @db.Char(8)
+  externalId          String?       @unique @db.VarChar(191)
+  name                String        @db.VarChar(191)
+  description         String?       @db.Text
+  ownerId             String        @db.VarChar(32)
+  nodeId              String        @db.VarChar(32)
+  eggId               String        @db.VarChar(32)
+  allocationId        String        @unique @db.VarChar(32)
+  image               String        @db.VarChar(191)
+  startup             String        @db.Text
+  status              ServerStatus?
+  /// MiB
+  memory              Int
+  /// MiB; -1 = unbegrenzt, 0 = kein Swap
+  swap                Int           @default(0)
+  /// MiB
+  disk                Int
+  io                  Int           @default(500)
+  /// Prozent eines Kerns (100 = 1 Kern)
+  cpu                 Int
+  threads             String?       @db.VarChar(64)
+  oomKiller           Boolean       @default(true)
+  databaseLimit       Int           @default(0)
+  allocationLimit     Int           @default(0)
+  backupLimit         Int           @default(0)
+  crashRestartEnabled Boolean       @default(true)
+  crashRestartMax     Int           @default(3)
+  logRetentionDays    Int           @default(14)
+  /// UUID des Servers in Pelican/Pterodactyl, falls importiert
+  importedFrom        String?       @db.VarChar(64)
+  installedAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  owner         User                 @relation("ServerOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  node          Node                 @relation(fields: [nodeId], references: [id], onDelete: Restrict)
+  egg           Egg                  @relation(fields: [eggId], references: [id], onDelete: Restrict)
+  allocation    Allocation           @relation("ServerPrimaryAllocation", fields: [allocationId], references: [id], onDelete: Restrict)
+  allocations   Allocation[]         @relation("ServerAllocations")
+  variables     ServerVariable[]
+  subusers      Subuser[]
+  metrics       ServerMetric[]
+  activities    ActivityLog[]
+  backups       Backup[]
+  schedules     Schedule[]
+  databases     ServerDatabase[]
+  transfers     ServerTransfer[]
+  notifications NotificationTarget[]
+  subscription  Subscription?
+
+  @@index([ownerId])
+  @@index([nodeId])
+  @@index([eggId])
+}
+
+model ServerVariable {
+  id         String @id @default(cuid(2)) @db.VarChar(32)
+  serverId   String @db.VarChar(32)
+  variableId String @db.VarChar(32)
+  value      String @db.Text
+
+  server   Server      @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  variable EggVariable @relation(fields: [variableId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, variableId])
+  @@index([variableId])
+}
+
+model Subuser {
+  id          String   @id @default(cuid(2)) @db.VarChar(32)
+  serverId    String   @db.VarChar(32)
+  userId      String   @db.VarChar(32)
+  /// Liste von ServerPermission (siehe @gsp/shared)
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, userId])
+  @@index([userId])
+}
+
+model ServerMetric {
+  id         BigInt           @id @default(autoincrement())
+  serverId   String           @db.VarChar(32)
+  ts         DateTime
+  resolution MetricResolution
+  cpu        Float
+  memUsed    BigInt
+  diskUsed   BigInt
+  netRx      BigInt
+  netTx      BigInt
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, resolution, ts])
+  @@index([resolution, ts])
+}
+
+model ActivityLog {
+  id         BigInt   @id @default(autoincrement())
+  /// z. B. "server:power.start", "auth:login.success"
+  event      String   @db.VarChar(64)
+  actorId    String?  @db.VarChar(32)
+  apiKeyId   String?  @db.VarChar(32)
+  serverId   String?  @db.VarChar(32)
+  nodeId     String?  @db.VarChar(32)
+  ip         String?  @db.VarChar(45)
+  properties Json
+  createdAt  DateTime @default(now())
+
+  actor  User?   @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+  apiKey ApiKey? @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  server Server? @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([event, createdAt])
+  @@index([createdAt])
+}
+
+// ───────────────────────────── Phase 2: Backups ─────────────────────────────
+
+enum BackupTargetType {
+  LOCAL
+  S3
+  ONEDRIVE
+  GDRIVE
+  DROPBOX
+  SFTP
+}
+
+model BackupTarget {
+  id             String           @id @default(cuid(2)) @db.VarChar(32)
+  name           String           @unique @db.VarChar(64)
+  type           BackupTargetType
+  /// verschlüsselt: JSON mit Zugangsdaten je nach Typ
+  config         String           @db.Text
+  isDefault      Boolean          @default(false)
+  retentionCount Int?
+  retentionDays  Int?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  backups Backup[]
+}
+
+model Backup {
+  id           String    @id @default(cuid(2)) @db.VarChar(32)
+  uuid         String    @unique @db.Char(36)
+  serverId     String    @db.VarChar(32)
+  targetId     String?   @db.VarChar(32)
+  name         String    @db.VarChar(191)
+  ignoredFiles Json
+  checksum     String?   @db.VarChar(128)
+  bytes        BigInt    @default(0)
+  locked       Boolean   @default(false)
+  isSuccessful Boolean   @default(false)
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  server Server        @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  target BackupTarget? @relation(fields: [targetId], references: [id], onDelete: SetNull)
+
+  @@index([serverId, createdAt])
+  @@index([targetId])
+}
+
+// ───────────────────────────── Phase 2: Zeitpläne ─────────────────────────────
+
+model Schedule {
+  id             String    @id @default(cuid(2)) @db.VarChar(32)
+  serverId       String    @db.VarChar(32)
+  name           String    @db.VarChar(191)
+  cronMinute     String    @default("*") @db.VarChar(64)
+  cronHour       String    @default("*") @db.VarChar(64)
+  cronDayOfMonth String    @default("*") @db.VarChar(64)
+  cronMonth      String    @default("*") @db.VarChar(64)
+  cronDayOfWeek  String    @default("*") @db.VarChar(64)
+  enabled        Boolean   @default(true)
+  onlyWhenOnline Boolean   @default(false)
+  isProcessing   Boolean   @default(false)
+  lastRunAt      DateTime?
+  nextRunAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+
+  @@index([serverId])
+  @@index([enabled, nextRunAt])
+}
+
+enum TaskAction {
+  COMMAND
+  POWER
+  BACKUP
+}
+
+model Task {
+  id                String     @id @default(cuid(2)) @db.VarChar(32)
+  scheduleId        String     @db.VarChar(32)
+  sequence          Int
+  action            TaskAction
+  payload           String     @db.Text
+  /// Sekunden Verzögerung nach der vorherigen Aufgabe
+  timeOffset        Int        @default(0)
+  continueOnFailure Boolean    @default(false)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduleId, sequence])
+}
+
+// ───────────────────────────── Phase 2: Datenbanken ─────────────────────────────
+
+model DatabaseHost {
+  id           String   @id @default(cuid(2)) @db.VarChar(32)
+  name         String   @unique @db.VarChar(64)
+  host         String   @db.VarChar(191)
+  port         Int      @default(3306)
+  username     String   @db.VarChar(64)
+  /// verschlüsselt
+  password     String   @db.Text
+  maxDatabases Int?
+  nodeId       String?  @db.VarChar(32)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  node      Node?            @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  databases ServerDatabase[]
+
+  @@index([nodeId])
+}
+
+model ServerDatabase {
+  id             String   @id @default(cuid(2)) @db.VarChar(32)
+  serverId       String   @db.VarChar(32)
+  hostId         String   @db.VarChar(32)
+  database       String   @db.VarChar(64)
+  username       String   @db.VarChar(32)
+  /// verschlüsselt
+  password       String   @db.Text
+  remote         String   @default("%") @db.VarChar(191)
+  maxConnections Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  server Server       @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  host   DatabaseHost @relation(fields: [hostId], references: [id], onDelete: Restrict)
+
+  @@unique([hostId, database])
+  @@unique([hostId, username])
+  @@index([serverId])
+}
+
+// ───────────────────────────── Phase 2: Transfers & Benachrichtigungen ─────────────────────────────
+
+enum TransferStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model ServerTransfer {
+  id               String         @id @default(cuid(2)) @db.VarChar(32)
+  serverId         String         @db.VarChar(32)
+  oldNodeId        String         @db.VarChar(32)
+  newNodeId        String         @db.VarChar(32)
+  oldAllocationId  String         @db.VarChar(32)
+  newAllocationId  String         @db.VarChar(32)
+  oldAdditionalIds Json
+  newAdditionalIds Json
+  status           TransferStatus @default(PENDING)
+  error            String?        @db.Text
+  createdAt        DateTime       @default(now())
+  finishedAt       DateTime?
+
+  server  Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  oldNode Node   @relation("TransferOldNode", fields: [oldNodeId], references: [id], onDelete: Restrict)
+  newNode Node   @relation("TransferNewNode", fields: [newNodeId], references: [id], onDelete: Restrict)
+
+  @@index([serverId])
+  @@index([oldNodeId])
+  @@index([newNodeId])
+}
+
+model NotificationTarget {
+  id         String   @id @default(cuid(2)) @db.VarChar(32)
+  serverId   String?  @db.VarChar(32)
+  name       String   @db.VarChar(64)
+  /// verschlüsselt
+  webhookUrl String   @db.Text
+  /// Liste von Ereignissen, z. B. ["server.crashed", "backup.failed"]
+  events     Json
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  server Server? @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+}
+
+// ───────────────────────────── Phase 3: Billing (standardmäßig aus) ─────────────────────────────
+
+enum BillingInterval {
+  MONTH
+  QUARTER
+  YEAR
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  MANUAL
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Plan {
+  id          String          @id @default(cuid(2)) @db.VarChar(32)
+  name        String          @unique @db.VarChar(64)
+  description String?         @db.Text
+  priceCents  Int
+  currency    String          @default("EUR") @db.Char(3)
+  interval    BillingInterval @default(MONTH)
+  eggId       String?         @db.VarChar(32)
+  locationId  String?         @db.VarChar(32)
+  memory      Int
+  disk        Int
+  cpu         Int
+  databases   Int             @default(0)
+  backups     Int             @default(0)
+  allocations Int             @default(1)
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  egg           Egg?           @relation(fields: [eggId], references: [id], onDelete: SetNull)
+  location      Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  subscriptions Subscription[]
+
+  @@index([eggId])
+  @@index([locationId])
+}
+
+model Subscription {
+  id                String             @id @default(cuid(2)) @db.VarChar(32)
+  userId            String             @db.VarChar(32)
+  planId            String             @db.VarChar(32)
+  serverId          String?            @unique @db.VarChar(32)
+  status            SubscriptionStatus @default(PENDING)
+  provider          PaymentProvider
+  providerRef       String?            @unique @db.VarChar(191)
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  plan     Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  server   Server?   @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@index([userId])
+  @@index([planId])
+  @@index([status, currentPeriodEnd])
+}
+
+model Payment {
+  id             String          @id @default(cuid(2)) @db.VarChar(32)
+  subscriptionId String          @db.VarChar(32)
+  provider       PaymentProvider
+  providerRef    String          @unique @db.VarChar(191)
+  amountCents    Int
+  currency       String          @db.Char(3)
+  status         PaymentStatus   @default(PENDING)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
+}
+
+// ───────────────────────────── Import ─────────────────────────────
+
+enum ImportStatus {
+  PREVIEW
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+/// Ein Importlauf aus Pelican/Pterodactyl, inkl. Zuordnung alter zu neuer IDs.
+model ImportRun {
+  id        String       @id @default(cuid(2)) @db.VarChar(32)
+  source    String       @db.VarChar(32)
+  sourceUrl String       @db.VarChar(512)
+  status    ImportStatus @default(PREVIEW)
+  /// Zuordnung { users: {alt: neu}, nodes: {...}, eggs: {...}, servers: {...} }
+  mapping   Json
+  report    Json
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}

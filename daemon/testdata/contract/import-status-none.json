@@ -1,0 +1,14 @@
+{
+  "state": "none",
+  "direction": null,
+  "method": null,
+  "bytesTotal": 0,
+  "bytesDone": 0,
+  "error": null,
+  "source": {
+    "path": "/var/lib/pelican/volumes/9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+    "exists": true,
+    "container": "unknown"
+  },
+  "updatedAt": null
+}

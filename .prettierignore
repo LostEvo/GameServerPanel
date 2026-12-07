@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+packages/db/src/generated/
+packages/db/prisma/migrations/
+.next/
+dist/
+coverage/
+# Vom Go-Test erzeugt (make contract), muss byte-genau bleiben
+daemon/testdata/
+packages/db/eggs/

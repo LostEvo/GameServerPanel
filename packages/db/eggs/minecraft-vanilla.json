@@ -1,0 +1,59 @@
+{
+    "_comment": "Standard-Egg von GameServerPanel; kompatibel mit Pterodactyl und Pelican",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "uuid": "1ad0fea6-7371-4550-b53d-d95d82a9ae2c",
+    "name": "Vanilla",
+    "author": "eggs@gameserverpanel.local",
+    "description": "Offizieller Minecraft-Server von Mojang ohne Mods.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 21": "ghcr.io/parkervcp/yolks:java_21",
+        "Java 17": "ghcr.io/parkervcp/yolks:java_17",
+        "Java 11": "ghcr.io/parkervcp/yolks:java_11",
+        "Java 8": "ghcr.io/parkervcp/yolks:java_8"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"server-port\": \"{{server.allocations.default.port}}\",\n            \"query.port\": \"{{server.allocations.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# Minecraft-Vanilla-Server von Mojang laden. Serverdateien liegen in /mnt/server.\nset -euo pipefail\n\nMANIFEST=\"https://piston-meta.mojang.com/mc/game/version_manifest_v2.json\"\nJARFILE=\"${SERVER_JARFILE:-server.jar}\"\nVERSION=\"${VANILLA_VERSION:-latest}\"\n\nif ! command -v jq >/dev/null 2>&1; then\n    apt-get update -qq && apt-get install -y -qq jq >/dev/null\nfi\n\nmkdir -p /mnt/server\ncd /mnt/server\n\nmanifest=$(curl -fsSL \"${MANIFEST}\")\ncase \"${VERSION}\" in\n    latest) VERSION=$(echo \"${manifest}\" | jq -r '.latest.release') ;;\n    snapshot) VERSION=$(echo \"${manifest}\" | jq -r '.latest.snapshot') ;;\nesac\n\nversion_url=$(echo \"${manifest}\" | jq -r --arg v \"${VERSION}\" '.versions[] | select(.id == $v) | .url')\nif [ -z \"${version_url}\" ]; then\n    echo \"Version ${VERSION} gibt es bei Mojang nicht.\" >&2\n    exit 1\nfi\n\nversion_json=$(curl -fsSL \"${version_url}\")\ndownload=$(echo \"${version_json}\" | jq -r '.downloads.server.url // empty')\nchecksum=$(echo \"${version_json}\" | jq -r '.downloads.server.sha1 // empty')\nif [ -z \"${download}\" ]; then\n    echo \"Für Version ${VERSION} gibt es keinen Server-Download.\" >&2\n    exit 1\nfi\n\necho \"Lade Minecraft ${VERSION} …\"\ncurl -fsSL -o \"${JARFILE}.download\" \"${download}\"\nif [ -n \"${checksum}\" ]; then\n    echo \"${checksum}  ${JARFILE}.download\" | sha1sum -c --quiet -\nfi\nmv -f \"${JARFILE}.download\" \"${JARFILE}\"\n\nif [ ! -f server.properties ]; then\n    curl -fsSL -o server.properties \\\n        https://raw.githubusercontent.com/parkervcp/eggs/master/minecraft/java/server.properties ||\n        printf 'motd=A Minecraft Server\\n' > server.properties\nfi\n\necho \"Installation abgeschlossen: Minecraft ${VERSION} (${JARFILE}).\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server-JAR",
+            "description": "Dateiname der Server-JAR.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Minecraft-Version",
+            "description": "Version, z. B. 1.21.4; latest für das neueste Release, snapshot für den neuesten Snapshot.",
+            "env_variable": "VANILLA_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        }
+    ]
+}

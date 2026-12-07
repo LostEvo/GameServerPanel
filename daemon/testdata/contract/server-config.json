@@ -1,0 +1,51 @@
+{
+  "uuid": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+  "suspended": false,
+  "image": "ghcr.io/pterodactyl/yolks:java_21",
+  "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}",
+  "environment": {
+    "SERVER_JARFILE": "server.jar"
+  },
+  "stop": {
+    "type": "command",
+    "value": "stop"
+  },
+  "startupDone": [
+    ")! For help, type "
+  ],
+  "configFiles": [],
+  "limits": {
+    "memory": 2048,
+    "swap": 0,
+    "disk": 10240,
+    "io": 500,
+    "cpu": 200,
+    "threads": null,
+    "oomKiller": true
+  },
+  "allocations": {
+    "default": {
+      "ip": "0.0.0.0",
+      "port": 25565
+    },
+    "mappings": [
+      {
+        "ip": "0.0.0.0",
+        "port": 25565
+      }
+    ]
+  },
+  "install": {
+    "image": "ghcr.io/pterodactyl/installers:alpine",
+    "entrypoint": "ash",
+    "script": "echo fertig"
+  },
+  "crashRestart": {
+    "enabled": true,
+    "max": 3
+  },
+  "fileDenylist": [
+    "*.secret",
+    "/config/locked.cfg"
+  ]
+}

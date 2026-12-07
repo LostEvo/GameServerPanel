@@ -1,0 +1,69 @@
+{
+    "_comment": "Standard-Egg von GameServerPanel; kompatibel mit Pterodactyl und Pelican",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "uuid": "536b9c90-a9e7-48fc-a544-7bb47f1dcdca",
+    "name": "Paper",
+    "author": "eggs@gameserverpanel.local",
+    "description": "Hochperformanter Minecraft-Server auf Basis von Spigot mit Plugin-Unterstützung.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 21": "ghcr.io/parkervcp/yolks:java_21",
+        "Java 17": "ghcr.io/parkervcp/yolks:java_17",
+        "Java 11": "ghcr.io/parkervcp/yolks:java_11",
+        "Java 8": "ghcr.io/parkervcp/yolks:java_8"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"server-port\": \"{{server.allocations.default.port}}\",\n            \"query.port\": \"{{server.allocations.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# Paper über die PaperMC-API (Fill v3) laden. Serverdateien liegen in /mnt/server.\nset -euo pipefail\n\nAPI=\"https://fill.papermc.io/v3/projects/paper\"\n# PaperMC verlangt einen aussagekräftigen User-Agent\nUA=\"GameServerPanel-Installer/1.0 (+https://github.com/lostevo/gameserverpanel)\"\nJARFILE=\"${SERVER_JARFILE:-server.jar}\"\nVERSION=\"${MINECRAFT_VERSION:-latest}\"\nBUILD=\"${BUILD_NUMBER:-latest}\"\n\nensure_jq() {\n    if ! command -v jq >/dev/null 2>&1; then\n        apt-get update -qq && apt-get install -y -qq jq >/dev/null\n    fi\n}\nensure_jq\n\napi() {\n    curl -fsSL -A \"${UA}\" \"$1\"\n}\n\nmkdir -p /mnt/server\ncd /mnt/server\n\n# Alle stabilen Versionen, neueste zuerst\nversions=$(api \"${API}\" | jq -r '.versions | to_entries[] | .value[]' | grep -E '^[0-9]+(\\.[0-9]+)*$' | sort -rV)\nif [ -z \"${versions}\" ]; then\n    echo \"PaperMC-API nicht erreichbar oder ohne Versionen.\" >&2\n    exit 1\nfi\n\nif [ \"${VERSION}\" = \"latest\" ]; then\n    candidates=$(echo \"${versions}\" | head -n 5)\nelse\n    if ! echo \"${versions}\" | grep -qxF \"${VERSION}\"; then\n        echo \"Version ${VERSION} gibt es bei Paper nicht. Neueste: $(echo \"${versions}\" | head -n 1)\" >&2\n        exit 1\n    fi\n    candidates=\"${VERSION}\"\nfi\n\nbuild_json=\"\"\nfor candidate in ${candidates}; do\n    if [ \"${BUILD}\" = \"latest\" ]; then\n        url=\"${API}/versions/${candidate}/builds/latest\"\n    else\n        url=\"${API}/versions/${candidate}/builds/${BUILD}\"\n    fi\n    if build_json=$(api \"${url}\" 2>/dev/null) && [ -n \"${build_json}\" ]; then\n        VERSION=\"${candidate}\"\n        break\n    fi\n    build_json=\"\"\ndone\nif [ -z \"${build_json}\" ]; then\n    echo \"Kein passender Paper-Build gefunden (Version ${VERSION}, Build ${BUILD}).\" >&2\n    exit 1\nfi\n\ndownload=$(echo \"${build_json}\" | jq -r '.downloads[\"server:default\"].url')\nchecksum=$(echo \"${build_json}\" | jq -r '.downloads[\"server:default\"].checksums.sha256 // empty')\nbuild_id=$(echo \"${build_json}\" | jq -r '.id')\necho \"Lade Paper ${VERSION} Build ${build_id} …\"\n\ncurl -fsSL -A \"${UA}\" -o \"${JARFILE}.download\" \"${download}\"\nif [ -n \"${checksum}\" ]; then\n    echo \"${checksum}  ${JARFILE}.download\" | sha256sum -c --quiet -\nfi\nmv -f \"${JARFILE}.download\" \"${JARFILE}\"\n\nif [ ! -f server.properties ]; then\n    curl -fsSL -o server.properties \\\n        https://raw.githubusercontent.com/parkervcp/eggs/master/minecraft/java/server.properties ||\n        printf 'motd=A Minecraft Server\\n' > server.properties\nfi\n\necho \"Installation abgeschlossen: Paper ${VERSION} (${JARFILE}).\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server-JAR",
+            "description": "Dateiname der Server-JAR.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Minecraft-Version",
+            "description": "Version, z. B. 1.21.4, oder latest für die neueste stabile.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Build-Nummer",
+            "description": "Paper-Build, z. B. 120, oder latest.",
+            "env_variable": "BUILD_NUMBER",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        }
+    ]
+}

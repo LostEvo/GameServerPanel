@@ -1,0 +1,15 @@
+{
+  "intervalSeconds": 60,
+  "servers": {
+    "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d": [
+      {
+        "ts": "2026-12-06T12:00:00Z",
+        "cpu": 37.5,
+        "memUsed": 851443712,
+        "diskUsed": 1610612736,
+        "netRx": 524288,
+        "netTx": 131072
+      }
+    ]
+  }
+}

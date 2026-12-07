@@ -1,0 +1,86 @@
+package server
+
+import (
+	"context"
+	"io"
+	"time"
+)
+
+// Mount bindet ein Verzeichnis der Node in den Container.
+type Mount struct {
+	Source   string
+	Target   string
+	ReadOnly bool
+}
+
+// ContainerSpec beschreibt einen Container unabhängig von der Docker-API.
+type ContainerSpec struct {
+	Name       string
+	Image      string
+	User       string
+	Entrypoint []string
+	Cmd        []string
+	Env        []string
+	Hostname   string
+	Network    string
+	Mounts     []Mount
+	Ports      []Allocation
+	Labels     map[string]string
+	// MemoryBytes 0 = unbegrenzt; MemorySwapBytes ist Arbeitsspeicher plus Swap (-1 = Swap unbegrenzt).
+	MemoryBytes     int64
+	MemorySwapBytes int64
+	NanoCPUs        int64
+	CpusetCpus      string
+	BlkioWeight     uint16
+	OOMKillDisable  bool
+	PidsLimit       int64
+	ReadOnlyRootfs  bool
+	Tmpfs           map[string]string
+	// CapDrop sind die Capabilities, die dem Container entzogen werden.
+	CapDrop []string
+	// NoNewPrivileges verhindert, dass Prozesse im Container per setuid mehr Rechte bekommen.
+	NoNewPrivileges bool
+}
+
+// ContainerState ist der Zustand eines vorhandenen Containers.
+type ContainerState struct {
+	Exists    bool
+	Running   bool
+	ExitCode  int
+	OOMKilled bool
+	// StartedAt ist der Startzeitpunkt eines laufenden Containers.
+	StartedAt time.Time
+}
+
+// Attachment ist die Verbindung zu Ein- und Ausgabe eines Containers (TTY).
+type Attachment interface {
+	io.Reader
+	io.Writer
+	Close() error
+}
+
+// Runtime ist die Schnittstelle zur Container-Engine (Docker); in Tests durch eine Attrappe ersetzt.
+type Runtime interface {
+	// PullImage lädt ein Image. Scheitert das, ist ein bereits vorhandenes lokales Image ausreichend.
+	PullImage(ctx context.Context, image string, progress func(string)) error
+	// EnsureNetwork legt das Bridge-Netz an, falls nötig, und liefert die Gateway-Adresse.
+	EnsureNetwork(ctx context.Context, name string) (string, error)
+	// CreateContainer legt den Container an; ein alter Container gleichen Namens wird vorher entfernt.
+	CreateContainer(ctx context.Context, spec ContainerSpec) error
+	AttachContainer(ctx context.Context, name string) (Attachment, error)
+	StartContainer(ctx context.Context, name string) error
+	// WaitContainer blockiert, bis der Container nicht mehr läuft.
+	WaitContainer(ctx context.Context, name string) (exitCode int, oomKilled bool, err error)
+	SignalContainer(ctx context.Context, name, signal string) error
+	// RemoveContainer entfernt den Container (auch laufend); fehlt er, ist das kein Fehler.
+	RemoveContainer(ctx context.Context, name string) error
+	InspectContainer(ctx context.Context, name string) (ContainerState, error)
+	// StreamStats ruft fn etwa einmal pro Sekunde mit Messwerten auf, bis ctx endet oder der Container
+	// nicht mehr läuft.
+	StreamStats(ctx context.Context, name string, fn func(ContainerStats)) error
+}
+
+// InstallReporter meldet das Ergebnis einer Installation an das Panel.
+type InstallReporter interface {
+	ReportInstall(ctx context.Context, uuid string, successful, reinstall bool) error
+}

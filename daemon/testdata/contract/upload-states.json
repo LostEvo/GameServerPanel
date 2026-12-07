@@ -1,0 +1,29 @@
+[
+  {
+    "id": "e3b0c44298fc1c149afbf4c8996fb924",
+    "path": "/maps/map.bsp",
+    "size": 4096,
+    "offset": 0,
+    "chunkSize": 8388608,
+    "complete": false,
+    "entry": null
+  },
+  {
+    "id": "e3b0c44298fc1c149afbf4c8996fb924",
+    "path": "/maps/map.bsp",
+    "size": 4096,
+    "offset": 4096,
+    "chunkSize": 8388608,
+    "complete": true,
+    "entry": {
+      "name": "map.bsp",
+      "type": "file",
+      "symlink": false,
+      "size": 4096,
+      "mode": "-rw-r--r--",
+      "permissions": "644",
+      "modifiedAt": "2026-12-06T12:00:00Z",
+      "denied": false
+    }
+  }
+]

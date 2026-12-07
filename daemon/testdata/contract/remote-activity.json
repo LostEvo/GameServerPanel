@@ -1,0 +1,76 @@
+{
+  "events": [
+    {
+      "event": "server:console.command",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "command": "say hallo"
+      }
+    },
+    {
+      "event": "server:file.upload",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "path": "/maps/de_dust.bsp",
+        "size": "4096"
+      }
+    },
+    {
+      "event": "server:file.download",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "path": "/server.properties"
+      }
+    },
+    {
+      "event": "server:sftp.write",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "path": "/plugins/config.yml"
+      }
+    },
+    {
+      "event": "server:sftp.rename",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "from": "/a.txt",
+        "to": "/b.txt"
+      }
+    },
+    {
+      "event": "server:sftp.delete",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "path": "/old.log"
+      }
+    },
+    {
+      "event": "server:sftp.create-directory",
+      "server": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "user": "ck3x0d1q50000u8l2b1z9a7wq",
+      "ip": "2001:db8::1",
+      "at": "2026-12-06T12:03:04.123456789Z",
+      "properties": {
+        "path": "/plugins"
+      }
+    }
+  ]
+}

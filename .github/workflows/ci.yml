@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, Typecheck, Tests, Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: gsp
+          MARIADB_USER: gsp
+          MARIADB_PASSWORD: gsp
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+
+    env:
+      NODE_ENV: test
+      APP_URL: http://localhost:3000
+      # Nur für die CI erzeugte Testwerte, keine echten Geheimnisse
+      APP_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      AUTH_SECRET: ci-only-auth-secret-not-used-anywhere-else-0123456789
+      DATABASE_URL: mysql://gsp:gsp@127.0.0.1:3306/gsp
+      REDIS_URL: redis://127.0.0.1:6379
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      - name: Prisma-Client erzeugen und Schema prüfen
+        run: |
+          pnpm --filter @gsp/db generate
+          pnpm --filter @gsp/db validate
+
+      - name: Migrationen anwenden
+        run: pnpm db:deploy
+
+      - name: Formatierung
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Testdaten für Browser-Tests anlegen
+        run: pnpm db:seed
+        env:
+          SEED_ADMIN_EMAIL: e2e-admin@example.com
+          SEED_ADMIN_USERNAME: e2e-admin
+          SEED_ADMIN_PASSWORD: E2E-Admin-Passwort-1
+
+      - name: Chromium für Playwright installieren
+        run: pnpm --filter @gsp/e2e exec playwright install --with-deps chromium
+
+      - name: Browser-Tests (Playwright)
+        run: pnpm e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  daemon:
+    name: Daemon (Go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: daemon
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: daemon/go.mod
+          cache-dependency-path: daemon/go.sum
+
+      - name: Formatierung und go vet
+        run: make lint
+
+      - name: Tests (mit Race-Detector, inkl. Docker-Engine des Runners)
+        run: make test
+
+      - name: Vertrag unverändert
+        run: git diff --exit-code -- testdata/contract
+
+      - name: Build
+        run: make build VERSION="0.1.0-${GITHUB_SHA::7}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsp-daemon-linux-amd64
+          path: daemon/dist/gsp-daemon-linux-amd64
+          retention-days: 30
+
+  images:
+    name: Docker-Images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Das eingebaute BuildKit des Runners; die drei Ziele teilen sich die Stufen im lokalen Cache
+      - name: Panel, Worker und Migrationen bauen
+        run: |
+          for target in migrate worker panel; do
+            docker build --target "$target" --tag "gsp-$target:ci" .
+          done
+
+      - name: Compose-Datei prüfen
+        run: |
+          # Ohne Geheimnisse muss Compose mit klarer Meldung abbrechen, mit ihnen gültig sein
+          if docker compose --env-file deploy/.env.example -f deploy/docker-compose.yml config --quiet 2>/dev/null; then
+            echo "Fehlende Pflichtwerte wurden nicht erkannt" >&2
+            exit 1
+          fi
+          cp deploy/.env.example "$RUNNER_TEMP/ci.env"
+          printf 'APP_KEY=ci\nAUTH_SECRET=ci\nDB_PASSWORD=ci\nDB_ROOT_PASSWORD=ci\n' >> "$RUNNER_TEMP/ci.env"
+          docker compose --env-file "$RUNNER_TEMP/ci.env" -f deploy/docker-compose.yml config --quiet

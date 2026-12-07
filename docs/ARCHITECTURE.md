@@ -1,9 +1,9 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-05 · Status: **Entwurf**, noch kein Code
+Stand: 2026-12-07 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9)
 
-Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest. Nach deiner Freigabe ist es die
-verbindliche Grundlage für den Aufbau.
+Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
+für den Aufbau.
 
 ---
 
@@ -26,13 +26,13 @@ verbindliche Grundlage für den Aufbau.
                                                └───────────────────────────────────────────────┘
 ```
 
-| Baustein | Technik | Aufgabe |
-|---|---|---|
-| `apps/panel` | Next.js 15 (App Router), TypeScript, Tailwind, shadcn/ui (Radix), Prisma, Auth.js v5 | Oberfläche, Rechte, Datenhaltung, öffentliche REST-API, Remote-API für Nodes |
-| `apps/worker` | Node.js/TypeScript, BullMQ | Telemetrie-Historie, Zeitpläne, Mails, Discord-Webhooks, Log- und Metrik-Aufräumen |
-| `daemon/` | Go 1.24, Docker SDK, `gorilla/websocket`, `pkg/sftp` | Container-Lifecycle, Ressourcenlimits, Konsole, Dateien, SFTP, Backups, Konsolen-Logs |
-| Datenbank | MariaDB 11 | Gesamter Zustand des Panels |
-| Redis | Redis 7 | Queues, Rate-Limits, Pub/Sub, kurzlebige Caches |
+| Baustein      | Technik                                                                                      | Aufgabe                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `apps/panel`  | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui (Radix), Prisma 7, Auth.js v5 | Oberfläche, Rechte, Datenhaltung, öffentliche REST-API, Remote-API für Nodes          |
+| `apps/worker` | Node.js/TypeScript, BullMQ                                                                   | Telemetrie-Historie, Zeitpläne, Mails, Discord-Webhooks, Log- und Metrik-Aufräumen    |
+| `daemon/`     | Go 1.26, Moby-Client, `gorilla/websocket`, `pkg/sftp`                                        | Container-Lifecycle, Ressourcenlimits, Konsole, Dateien, SFTP, Backups, Konsolen-Logs |
+| Datenbank     | MariaDB 11                                                                                   | Gesamter Zustand des Panels                                                           |
+| Redis         | Redis 7                                                                                      | Queues, Rate-Limits, Pub/Sub, kurzlebige Caches                                       |
 
 ## 2. Repository-Aufbau (pnpm + Turborepo)
 
@@ -49,8 +49,8 @@ packages/
   shared/           Zod-Schemas, Typen, Rechte-Konstanten, gemeinsam für Panel und Worker
   daemon-api/       TypeScript-Typen der Daemon-API (aus OpenAPI des Daemons generiert)
   config/           tsconfig-, eslint- und tailwind-Basis
-daemon/             Go-Modul (cmd/daemon, internal/{api,docker,server,files,sftp,backup,logs,metrics,config})
-deploy/             docker-compose.yml, Caddyfile, install-daemon.sh, systemd-Unit
+daemon/             Go-Modul (cmd/gsp-daemon, internal/{api,config,docker,host,metrics,version}; später server,files,sftp,backup,logs)
+deploy/             docker-compose.yml, Caddyfile; daemon/ mit install-daemon.sh und systemd-Unit
 docs/               Architektur, API, Betrieb
 ```
 
@@ -63,17 +63,17 @@ REST-Routen sind nur dünne Hüllen darum.
 Übernommen aus `Gmod-Gamemode/WebPanelV2` (`DESIGN.md`, `globals.css`, `tailwind.config.ts`), die
 selbst dem DRM-Panel folgen. **Einzige Änderung: Indigo wird zu dunklem Lila.**
 
-| Token | Wert | Verwendung |
-|---|---|---|
-| `bg` | `#0c0d10` | Seite |
-| `panel` | `#14161b` | Karten |
-| `sunken` | `#101216` | Eingabefelder, Konsole |
-| `overlay` | `#1a1d23` | Menüs, Dialoge |
-| `line` / `line-strong` | `#23272f` / `#30353f` | Haarlinien |
-| `fg` / `fg-muted` / `fg-faint` | `#ececf0` / `#a3a8b3` / `#868c96` | Text (alle ≥ 4,5:1) |
-| **`accent`** | **`#b197fc`** | Links, aktive Symbole, Graph-Linie |
-| **`accent-fill`** | **`#6d28d9`** | Primärknöpfe, Fortschritt (weiße Schrift ≈ 7:1) |
-| `positive` / `negative` / `warning` / `info` | `#3fcf8e` / `#f0616d` / `#f2b84b` / `#5aa9ff` | Nur für Status |
+| Token                                        | Wert                                          | Verwendung                                      |
+| -------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| `bg`                                         | `#0c0d10`                                     | Seite                                           |
+| `panel`                                      | `#14161b`                                     | Karten                                          |
+| `sunken`                                     | `#101216`                                     | Eingabefelder, Konsole                          |
+| `overlay`                                    | `#1a1d23`                                     | Menüs, Dialoge                                  |
+| `line` / `line-strong`                       | `#23272f` / `#30353f`                         | Haarlinien                                      |
+| `fg` / `fg-muted` / `fg-faint`               | `#ececf0` / `#a3a8b3` / `#868c96`             | Text (alle ≥ 4,5:1)                             |
+| **`accent`**                                 | **`#b197fc`**                                 | Links, aktive Symbole, Graph-Linie              |
+| **`accent-fill`**                            | **`#6d28d9`**                                 | Primärknöpfe, Fortschritt (weiße Schrift ≈ 7:1) |
+| `positive` / `negative` / `warning` / `info` | `#3fcf8e` / `#f0616d` / `#f2b84b` / `#5aa9ff` | Nur für Status                                  |
 
 - **Schrift:** Inter 400/500/600 für alles, JetBrains Mono für IDs, IP:Port, Zahlen und die Konsole.
   Typo-Skala 11/12/13/14/16/18/22/28 px.
@@ -97,6 +97,7 @@ Alle IDs sind `cuid2`. Server bekommen zusätzlich eine `uuid` (Name von Contain
 einen 8-stelligen `shortId` für URLs.
 
 **Identität & Zugriff**
+
 - `User`: email, passwordHash (argon2id), name, avatar, locale, totpSecret (verschlüsselt),
   rootAdmin, adminRoleId?, quota (Felder für Self-Service-Kontingent), createdAt.
 - `Account`, `Session`, `VerificationToken`: Auth.js-Adapter. Discord läuft über `Account`.
@@ -109,6 +110,7 @@ einen 8-stelligen `shortId` für URLs.
 - `Invite`: Code, E-Mail, erstellt von, gültig bis.
 
 **Infrastruktur**
+
 - `Location`: short, description.
 - `Node`: name, locationId, fqdn, scheme, daemonPort, sftpPort, memory/disk und Überbuchung in %,
   tokenId plus verschlüsselter Token, maintenance, lastSeenAt.
@@ -116,15 +118,18 @@ einen 8-stelligen `shortId` für URLs.
 - `NodeMetric`: Zeitreihe mit nodeId, ts, cpu, memUsed, diskUsed, netRx, netTx, Auflösung.
 
 **Templates**
+
 - `Nest`: Gruppe, z. B. „Source Engine“ oder „Minecraft“.
 - `Egg`: nestId, name, dockerImages Json, startup, stopCommand, configFiles Json,
   startupDetection Json, installScript, installContainer, installEntrypoint, features, fileDenylist,
-  exportedFrom (Pterodactyl/Pelican-Kompatibilität).
-- `EggVariable`: envName, default, userViewable, userEditable, rules (Zod-ähnliche Regelzeichenkette).
+  configLogs, updateUrl, forceOutgoingIp (Pterodactyl/Pelican-Kompatibilität).
+- `EggVariable`: envName, default, userViewable, userEditable, rules (Laravel-Regeln als Text, z. B.
+  `required|integer|between:1,100`).
 
 **Server**
+
 - `Server`: uuid, shortId, name, description, ownerId, nodeId, eggId, image, startup, status
-  (`installing | install_failed | suspended | restoring | transferring | null`),
+  (`installing | install_failed | suspended | restoring | transferring | importing | null`),
   Limits (memory, swap, disk, io, cpu %, threads, oomKiller), featureLimits (databases,
   allocations, backups), primaryAllocationId, crashRestart (an/aus, maximale Anzahl, Backoff),
   logRetentionDays.
@@ -135,15 +140,17 @@ einen 8-stelligen `shortId` für URLs.
   properties Json, ip, ts.
 
 **Phase 2**
-- `Backup`: serverId, uuid, name, adapter (`local | s3`), ignoredFiles, checksum, bytes, locked,
-  completedAt.
+
+- `BackupTarget`: Name, Typ (`local | s3 | onedrive | gdrive | dropbox | sftp`), verschlüsselte
+  Zugangsdaten, Standard-Ziel ja/nein, Aufbewahrung (Anzahl bzw. Tage). Global vom Admin angelegt.
+- `Backup`: serverId, targetId, uuid, name, ignoredFiles, checksum, bytes, locked, completedAt.
 - `Schedule` und `Task`: Cron-Ausdruck, aktiv, nur wenn online; Aufgaben (Befehl, Power, Backup)
   mit Verzögerung und Reihenfolge.
 - `DatabaseHost` und `ServerDatabase`: MySQL/MariaDB-Hosts, Datenbank und Benutzer pro Server.
 - `ServerTransfer`: oldNode, newNode, alte und neue Allocations, Status.
 - `NotificationTarget`: Discord-Webhook pro Server oder global, Ereignisse (Crash, Offline, Backup
   fehlgeschlagen).
-- `Plan` und `Subscription`: Billing-Grundlage, Umfang ist noch offen (siehe offene Fragen).
+- `Plan`, `Subscription`, `Payment`: Billing (Stripe, PayPal), standardmäßig abgeschaltet.
 
 **Zeitreihen:** Rohwerte alle 10 s für 1 h, Minutenmittel für 24 h, 15-Minuten-Mittel für 7 Tage.
 Das Verdichten macht der Worker.
@@ -151,28 +158,30 @@ Das Verdichten macht der Worker.
 ## 5. Rechtesystem
 
 **Global:**
+
 - `rootAdmin` darf alles.
 - `AdminRole` verteilt Admin-Rechte im Einzelnen.
 - Das Recht `servers.create.self` erlaubt Self-Service-Erstellung innerhalb des `User.quota`
   (Arbeitsspeicher, Disk, CPU, Anzahl Server, erlaubte Eggs und Locations).
 
 **Pro Server:**
+
 - Der Owner hat implizit alles.
 - Sub-User haben eine explizite Liste. Die Konstanten liegen in `packages/shared/permissions.ts`:
 
-| Gruppe | Rechte |
-|---|---|
-| `control` | `console.read`, `console.write`, `start`, `stop`, `restart`, `kill` |
-| `user` | `create`, `read`, `update`, `delete` |
-| `file` | `read`, `read-content`, `create`, `update`, `delete`, `archive`, `sftp` |
-| `backup` | `create`, `read`, `delete`, `download`, `restore` |
-| `allocation` | `read`, `create`, `update`, `delete` |
-| `startup` | `read`, `update`, `docker-image` |
-| `database` | `create`, `read`, `update`, `delete`, `view-password` |
-| `schedule` | `create`, `read`, `update`, `delete` |
-| `settings` | `rename`, `reinstall` |
-| `activity` | `read` |
-| `logs` | `read`, `download` |
+| Gruppe       | Rechte                                                                  |
+| ------------ | ----------------------------------------------------------------------- |
+| `control`    | `console.read`, `console.write`, `start`, `stop`, `restart`, `kill`     |
+| `user`       | `create`, `read`, `update`, `delete`                                    |
+| `file`       | `read`, `read-content`, `create`, `update`, `delete`, `archive`, `sftp` |
+| `backup`     | `create`, `read`, `delete`, `download`, `restore`                       |
+| `allocation` | `read`, `create`, `update`, `delete`                                    |
+| `startup`    | `read`, `update`, `docker-image`                                        |
+| `database`   | `create`, `read`, `update`, `delete`, `view-password`                   |
+| `schedule`   | `create`, `read`, `update`, `delete`                                    |
+| `settings`   | `rename`, `reinstall`                                                   |
+| `activity`   | `read`                                                                  |
+| `logs`       | `read`, `download`                                                      |
 
 - Ein Sub-User kann nur Rechte vergeben, die er selbst hat.
 - **API-Keys** tragen Scopes aus derselben Liste plus `admin.*`. Die wirksamen Rechte sind die
@@ -202,24 +211,28 @@ Das Verdichten macht der Worker.
 ## 7. Kommunikation Panel ⇄ Daemon
 
 **Node einrichten**
-1. Ein Admin legt die Node an. Das Panel erzeugt `tokenId` und `token` (32 Byte) und zeigt einen
-   Installationsbefehl an.
-2. `install-daemon.sh` installiert die Binary und eine systemd-Unit, schreibt
-   `/etc/gsp/config.yml` (Panel-URL, Token, Panel-Public-Key) und holt ein Let's-Encrypt-Zertifikat
-   für die FQDN der Node (ACME im Daemon über `autocert`).
-3. Der Daemon meldet sich beim Panel und lädt beim Start alle Server-Konfigurationen.
+
+1. Ein Admin legt die Node an. Das Panel erzeugt `tokenId` und `token` (32 Byte) und zeigt die fertige
+   `/etc/gsp/config.yml` an.
+2. `deploy/daemon/install-daemon.sh` installiert Binary und systemd-Unit; die Konfiguration wird aus dem
+   Panel kopiert (Anleitung: [`docs/DAEMON.md`](DAEMON.md)). TLS übernimmt entweder ein Reverse-Proxy
+   (Caddy auf demselben Host, Daemon lauscht auf `127.0.0.1:8443`) oder der Daemon selbst per ACME
+   (`autocert`, HTTP-01 auf Port 80).
+3. Der Worker fragt den Daemon jede Minute ab; ab Schritt 5 lädt der Daemon beim Start zusätzlich alle
+   Server-Konfigurationen vom Panel.
 
 **Authentifizierung**
 
-| Richtung | Verfahren |
-|---|---|
-| Panel → Daemon | `Authorization: Bearer <tokenId>.<token>`, Vergleich in konstanter Zeit |
-| Daemon → Panel (`/api/remote/*`) | derselbe Node-Token |
-| Browser → Daemon | JWT mit **Ed25519**, signiert mit dem Panel-Private-Key. Der Daemon kennt nur den Public Key, ein kompromittierter Daemon kann also keine Tokens fälschen. Claims: `sub` (User), `server_uuid`, `permissions`, `jti`, `exp` = 10 min. Der Browser erneuert das Token über die WS-Nachricht `auth`, sobald `token expiring` kommt. Gesperrte JTIs (Rechte entzogen, Sub-User entfernt) schickt das Panel an den Daemon. |
-| Up- und Downloads | eigenes Einmal-JWT mit Pfad, Ablauf nach 15 min |
-| SFTP | Benutzer `<username>.<shortId>`. Der Daemon prüft Passwort oder SSH-Key über `/api/remote/sftp/auth`; das Panel antwortet mit den Rechten. |
+| Richtung                         | Verfahren                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panel → Daemon                   | `Authorization: Bearer <tokenId>.<token>`, Vergleich in konstanter Zeit                                                                                                                                                                                                                                                                                                                                                |
+| Daemon → Panel (`/api/remote/*`) | derselbe Node-Token                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Browser → Daemon                 | JWT mit **Ed25519**, signiert mit dem Panel-Private-Key. Der Daemon kennt nur den Public Key, ein kompromittierter Daemon kann also keine Tokens fälschen. Claims: `sub` (User), `server_uuid`, `permissions`, `jti`, `exp` = 10 min. Der Browser erneuert das Token über die WS-Nachricht `auth`, sobald `token expiring` kommt. Gesperrte JTIs (Rechte entzogen, Sub-User entfernt) schickt das Panel an den Daemon. |
+| Up- und Downloads                | eigenes Einmal-JWT mit Pfad, Ablauf nach 15 min                                                                                                                                                                                                                                                                                                                                                                        |
+| SFTP                             | Benutzer `<username>.<shortId>`. Der Daemon prüft Passwort oder SSH-Key über `/api/remote/sftp/auth`; das Panel antwortet mit den Rechten.                                                                                                                                                                                                                                                                             |
 
 **Daemon-REST (Auswahl):**
+
 - System: `GET /api/system`
 - Server anlegen, ändern, löschen: `POST /api/servers`, `PATCH|DELETE /api/servers/{uuid}`
 - Server-Aktionen: `POST /api/servers/{uuid}/power|reinstall|commands|sync`
@@ -229,6 +242,7 @@ Das Verdichten macht der Worker.
 - Transfers: `POST /api/transfers`
 
 **WebSocket** `wss://node:8443/api/servers/{uuid}/ws`
+
 - Browser → Daemon: `auth`, `send command`, `set state`, `send logs`, `send stats`
 - Daemon → Browser: `console output`, `install output`, `status`, `stats` (jede Sekunde),
   `token expiring`, `daemon error`
@@ -292,9 +306,8 @@ Das Verdichten macht der Worker.
 ## 10. Dateimanager
 
 - **Path-Traversal-Schutz im Daemon:**
-  - Jeder Pfad wird gegen die Volume-Wurzel aufgelöst und mit `filepath.EvalSymlinks` geprüft.
-  - Symlinks, die aus dem Volume zeigen, werden abgelehnt.
-  - Alle Operationen laufen über `os.Root` (Go 1.24).
+  - Alle Operationen laufen über `os.Root`; Pfade mit `..` oder Symlinks, die aus dem Volume
+    zeigen, werden abgelehnt (Details in Abschnitt 23).
   - Die `fileDenylist` des Eggs gilt auch hier.
 - **UI:**
   - Brotkrumen-Navigation, Mehrfachauswahl und Drag-and-Drop.
@@ -305,7 +318,7 @@ Das Verdichten macht der Worker.
 - **Upload:** in Chunks zu 8 MB, fortsetzbar über Upload-ID, bis 5 GB; die Grenze ist einstellbar.
 - **Archive:** ZIP und tar.gz packen und entpacken. Beim Entpacken prüft der Daemon jeden Eintrag
   auf Traversal, Symlinks und Zip-Bomben (Gesamtgröße gegen das Disk-Limit).
-- **Editor:** Monaco mit Lazy-Load; Sprache nach Dateiendung (Lua, JSON, YAML, properties, cfg).
+- **Editor:** CodeMirror 6 (wie im Egg-Editor, ohne externes CDN); Sprache nach Dateiendung (Lua, JSON, YAML, properties, cfg).
   Bis 5 MB im Editor, Speichern mit Strg+S.
 - **SFTP** auf Port 2022, siehe Abschnitt 7.
 
@@ -315,7 +328,7 @@ Das Verdichten macht der Worker.
 - Mitgelieferte, getestete Eggs: **Garry's Mod**, **Minecraft (Paper, Vanilla)** und
   **FiveM (txAdmin)**.
 - Egg-Editor im Admin-Bereich für Docker-Images, Startparameter, Variablen mit Regeln,
-  Install-Skript (Monaco) und Konfigurationsdateien.
+  Install-Skript (CodeMirror) und Konfigurationsdateien.
 
 ## 12. Phasen
 
@@ -332,15 +345,22 @@ Das Verdichten macht der Worker.
 6. Konsole, Konsolen-Logs, Live- und historische Graphen.
 7. Dateimanager und SFTP.
 8. Activity-Log, Härtung, Playwright-E2E, Deployment-Paket, Betriebsdoku.
+9. **Pelican-Import** (siehe Abschnitt 15). Damit endet Phase 1: Die vier Server laufen im neuen
+   Panel.
 
 **Phase 2 – Erweiterungen**
 
-9. Backups (lokal und S3-kompatibel), Wiederherstellen, Sperren.
-10. Zeitpläne und Tasks.
-11. Datenbank-Hosts und Datenbanken pro Server.
-12. Server-Transfer zwischen Nodes.
-13. Benachrichtigungen (Discord-Webhooks).
-14. Billing (Umfang laut offenen Fragen).
+10. Backups mit einstellbaren Zielen (siehe Abschnitt 14), Wiederherstellen, Sperren.
+11. Zeitpläne und Tasks.
+12. Datenbank-Hosts und Datenbanken pro Server.
+13. Server-Transfer zwischen Nodes.
+14. Benachrichtigungen (Discord-Webhooks).
+
+**Phase 3 – optional, erst bei Bedarf**
+
+15. Billing: Pakete, Stripe und PayPal, automatische Server-Erstellung nach Zahlung, Laufzeiten,
+    Sperre und Löschung bei Nichtzahlung. Hinter dem Feature-Schalter `billing.enabled`, standardmäßig
+    aus. Das Datenmodell wird so vorbereitet, dass nichts umgebaut werden muss.
 
 Jeder Schritt ist ein lauffähiger, getesteter Commit auf dem Arbeits-Branch.
 
@@ -358,23 +378,420 @@ Jeder Schritt ist ein lauffähiger, getesteter Commit auf dem Arbeits-Branch.
 - **Updates:** Das Panel zeigt neue Daemon-Versionen an. `gsp-daemon update` lädt eine signierte
   Binary und prüft die SHA-256-Prüfsumme.
 
-## 14. Offene Fragen
+## 14. Backups, Mail
 
-1. **Domains:** Unter welcher Domain läuft das Panel (z. B. `panel.deine-domain.de`)? Welche FQDN
-   bekommt die Node (z. B. `node1.deine-domain.de`)?
-2. **Gleicher Host?** Laufen Panel und Daemon auf demselben Ubuntu-Server? Wie viel RAM, CPU und
-   Disk hat er?
-3. **Bestehende 4 Server:** Wie laufen die heute (Pterodactyl, Pelican, Screen/systemd, Docker)?
-   Sollen sie migriert werden? Wenn ja, baue ich einen Import, der vorhandene Verzeichnisse
-   übernimmt.
-4. **Billing:** Was ist gemeint?
-   a) nur Kontingente und Pakete, die Admins zuweisen, ohne Zahlung;
-   b) Stripe- bzw. PayPal-Zahlung mit automatischer Server-Erstellung, Laufzeit und Sperre bei
-      Nichtzahlung;
-   c) nur eine Schnittstelle für ein externes Shop-System (z. B. WHMCS-ähnlich über API-Keys).
-5. **SMTP:** Gibt es schon einen Mailserver oder -anbieter?
-6. **Backups:** Reicht lokal auf der Node, oder gibt es ein S3-kompatibles Ziel (z. B. Hetzner
-   Object Storage, Backblaze B2)?
-7. **Aufbewahrung der Konsolen-Logs:** Sind 14 Tage als Standard in Ordnung?
-8. **Farbe:** Passt `#6d28d9` für Knöpfe und `#b197fc` für Text-Akzente, oder soll es noch dunkler
-   bzw. röter werden (Richtung `#5b21b6` / `#7e22ce`)?
+**Backup-Ziele** legt der Admin im Panel an. Ein Server-Backup geht an das Standard-Ziel oder an ein
+gewähltes Ziel.
+
+| Typ                                   | Umsetzung                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Lokal                                 | `/var/lib/gsp/backups/<uuid>.tar.gz` auf der Node                                                      |
+| S3-kompatibel                         | Hetzner, Backblaze B2, MinIO, AWS; Multipart-Upload direkt aus dem Daemon                              |
+| OneDrive, Google Drive, Dropbox, SFTP | über die **rclone-Bibliothek**, die in den Go-Daemon eingebaut ist. Keine Zusatzsoftware auf dem Host. |
+
+- **Verbindung zu OneDrive:** Im Panel auf „Mit Microsoft verbinden“ klicken; das Panel führt den
+  OAuth-Login durch und speichert das Token verschlüsselt. Dafür braucht es einmalig eine kostenlose
+  App-Registrierung in Microsoft Entra (Client-ID und Secret). Eine Schritt-für-Schritt-Anleitung
+  kommt in `docs/`.
+- **Ablauf eines Backups:** Der Daemon packt den Server-Ordner als tar.gz und streamt ihn direkt zum
+  Ziel, ohne Zwischenkopie bei Cloud-Zielen. Danach meldet er Prüfsumme und Größe ans Panel.
+- **Wiederherstellen** läuft in umgekehrter Richtung. Es gibt eine Aufbewahrungsregel pro Ziel und
+  pro Server und die Grenze `featureLimits.backups`.
+
+**Mail:**
+
+- Das Panel funktioniert **auch ganz ohne SMTP**:
+  - Die E-Mail-Verifizierung ist dann aus.
+  - Passwort-Resets setzt ein Admin im Panel (Einmal-Link zum Kopieren).
+  - Discord-Login geht immer.
+- Sobald SMTP-Daten eingetragen sind (Host, Port, TLS, Benutzer, Absender), werden Mails verschickt.
+  Mit „Test-Mail senden“ lässt sich die Verbindung prüfen.
+- **Empfehlung:** keinen eigenen Mailserver betreiben. Mails von Heim- oder Server-IPs landen oft im
+  Spam; man braucht PTR-, SPF-, DKIM- und DMARC-Einträge, und viele Anbieter sperren Port 25.
+  Einfacher ist das SMTP-Postfach des Domain-Anbieters oder ein kostenloser Versanddienst (z. B.
+  Brevo, 300 Mails pro Tag). Beides wird im Panel nur eingetragen.
+
+## 15. Pelican-Import
+
+Ziel: Die vier bestehenden Server ziehen auf denselben Host um, ohne Dateien zu verlieren und mit
+denselben Spiel-Ports.
+
+1. **Lesen:**
+   - Admin → Import → Pelican-URL und Application-API-Key eingeben.
+   - Das Panel liest über die Pelican-API Nutzer, Nodes, Allocations, Eggs (inkl. Variablen) und
+     Server mit Limits, Startparametern und Sub-Usern.
+2. **Vorschau:**
+   - Eine Tabelle zeigt, was übernommen wird.
+   - Eggs werden mit den mitgelieferten zusammengeführt oder 1:1 übernommen.
+   - Nutzer werden per E-Mail zugeordnet. Pelican-Passwörter (bcrypt) werden übernommen und beim
+     ersten Login auf argon2id umgestellt.
+3. **Übernehmen:** Das Panel legt alle Datensätze an; die Server haben den Status `importing`.
+4. **Dateien:**
+   - Für jeden Server wird der Pelican-Container gestoppt (abweichend: der Admin stoppt ihn in Pelican,
+     der Daemon prüft das, siehe §25) und der Umzug im Panel bestätigt.
+   - Er **verschiebt** das Volume `/var/lib/pelican/volumes/<uuid>` nach `/var/lib/gsp/volumes/<uuid>`.
+     Auf derselben Platte ist das sofort erledigt, ohne Kopie.
+   - Danach setzt er die Besitzrechte neu.
+   - Server-UUIDs bleiben gleich.
+5. **Umschalten:** Der Server startet im neuen Panel auf denselben Ports. Ein Rückweg bleibt möglich,
+   solange Pelican installiert ist („Zurück zu Pelican“ verschiebt das Volume zurück).
+6. **Abschalten:** Wenn alle vier laufen, werden Wings und das Pelican-Panel deinstalliert. Erst
+   dann bekommt der Daemon Port 2022 für SFTP; vorher nutzt er übergangsweise 2023.
+
+**Port-Konflikte auf dem gemeinsamen Host:**
+
+- Wings nutzt 8080 und 2022, unser Daemon 8443 und 2023 (später 2022).
+- Wenn das Pelican-Panel per nginx auf 80/443 läuft, übernimmt Caddy beide Domains. Pelican bleibt
+  dann bis zum Ende des Umzugs hinter Caddy erreichbar.
+
+## 16. Adressen (lostevo.de)
+
+Panel, Daemon und die vier Server laufen auf demselben Ubuntu-Host (64 GB RAM, i7 6. Gen., ≥ 500 GB).
+
+| Adresse            | Zweck                           | Zeitraum                                                             |
+| ------------------ | ------------------------------- | -------------------------------------------------------------------- |
+| `panel.lostevo.de` | Pelican-Panel (bestehend)       | bis zum Ende des Umzugs                                              |
+| `gsp.lostevo.de`   | neues Panel                     | während des Umzugs                                                   |
+| `panel.lostevo.de` | neues Panel                     | nach dem Abschalten von Pelican (nur `APP_URL` und Caddyfile ändern) |
+| `node1.lostevo.de` | Daemon (Konsole, Dateien, SFTP) | dauerhaft                                                            |
+
+Alle drei Namen sind A-Records (bzw. AAAA) auf die IP des Hosts. Die DNS-Einträge werden erst für das
+Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
+
+## 17. Technische Festlegungen aus Schritt 0
+
+- **Versionen:** Node.js 22, pnpm 10, Turborepo 2, Next.js 16, React 19, Tailwind CSS 4, Prisma 7 mit
+  MariaDB-Treiberadapter, Zod 4, ESLint 9, TypeScript 5.9, Vitest, Go 1.26 (Daemon; von den aktuellen Moby- und x/crypto-Modulen vorausgesetzt).
+- **Schriften** kommen aus npm (`@fontsource-variable/*`), damit Build und Betrieb keine Verbindung zu
+  Google Fonts brauchen.
+- **Eine `.env`** im Wurzelverzeichnis für Panel, Worker und Prisma.
+- **Workspace-Pakete** werden als TypeScript-Quellen eingebunden: Next transpiliert sie, der Worker wird
+  mit tsup gebündelt.
+- **Passwort-Hashing** (argon2id, Import von bcrypt) liegt in `@gsp/shared/password`, getrennt von
+  `@gsp/shared/server`, damit Pakete ohne Login-Funktion kein natives Modul laden.
+- **Einstellungen** werden mit Zod geprüft. Ungültige oder fehlende Felder fallen auf Standardwerte
+  zurück; ohne Datenbank laufen Layout, Fehlerseiten und Systemstatus mit Standardwerten weiter.
+
+## 18. Festlegungen aus Schritt 2 (Nodes und Telemetrie)
+
+- **Daemon-Konfiguration** `/etc/gsp/config.yml` erzeugt das Panel unter **Nodes → Node → Konfiguration**
+  (`apps/panel/src/server/services/node-config.ts`). Alle Zeichenketten stehen in Anführungszeichen,
+  damit YAML-1.1-Parser `off` nicht als Boolean lesen:
+
+  ```yaml
+  uuid: "…"
+  token_id: "…" # 16 Zeichen, im Klartext in der Datenbank
+  token: "…" # 32 Byte, in der Datenbank mit APP_KEY verschlüsselt
+  panel_url: "https://gsp.lostevo.de"
+  api:
+    host: "0.0.0.0"
+    port: 8443
+    upload_limit_mb: 5120
+    tls:
+      mode: "acme" # "acme" bei HTTPS ohne Proxy, sonst "off"
+      domain: "node1.lostevo.de" # nur bei "acme"
+  sftp:
+    port: 2022
+  system:
+    data_directory: "/var/lib/gsp"
+  ```
+
+  „Token zurücksetzen“ erzeugt einen neuen Token; der alte gilt sofort nicht mehr.
+
+- **Telemetrie-Vertrag** (`packages/shared/src/daemon/protocol.ts`, `DAEMON_API_VERSION = 1`, Antworten werden
+  mit Zod geprüft):
+  - `GET /api/system`: Version, API-Version, Betriebssystem, Kernel, Architektur, CPU-Modell und Threads,
+    RAM und Disk gesamt, Laufzeit sowie Docker-Version, -Status und Containerzahlen.
+  - `GET /api/metrics?since=<ISO>`: `{ intervalSeconds: 60, samples: [...] }` mit höchstens 1440 Minutenwerten
+    (24 h Puffer im Daemon). Ein Wert: `ts`, `cpu` (0–100), `memUsed`/`memTotal`, `diskUsed`/`diskTotal`
+    in Byte sowie `netRx`/`netTx` in Byte **pro Intervall**.
+- **Worker:** Queue `telemetry`, Job `poll-nodes` jede Minute. Er holt alle Werte seit dem letzten
+  gespeicherten Zeitstempel, setzt `lastSeenAt` und `daemonVersion` und speichert MINUTE-Zeilen. Der
+  stündliche Job `compact-metrics` (Queue `maintenance`) fasst MINUTE-Zeilen älter als 24 h zu
+  Viertelstunden (QUARTER) zusammen: Mittelwert für CPU, RAM und Disk, Summe für Netzwerk. QUARTER-Zeilen
+  werden nach 7 Tagen gelöscht.
+- **Status:** Eine Node gilt als offline, wenn sie sich 3 Minuten nicht gemeldet hat (`NODE_OFFLINE_AFTER_MS`).
+- **Graphen:** 1 h und 24 h aus Minutenwerten (Raster 1 bzw. 5 min), 7 Tage im 30-min-Raster aus
+  Viertelstunden- und Minutenwerten. Lücken bleiben sichtbar. Netzwerk wird als Byte/s dargestellt.
+  Farben: `--chart-1` für Einzelreihen, `--chart-rx`/`--chart-tx` für Netzwerk, gegen die Kartenfläche
+  auf Kontrast und Farbfehlsichtigkeit geprüft.
+- **Allocations:** Ports 1024–65535, höchstens 1000 pro Eingabe, Bereiche und Listen
+  (`25565-25600, 27015`). Doppelte IP/Port-Kombinationen werden übersprungen; löschen lassen sich nur
+  Allocations ohne Server.
+- **Kapazität:** vergebbar = Größe × (1 + Überbuchung/100). Negative Werte halten eine Reserve frei.
+
+## 19. Festlegungen aus Schritt 3 (Daemon-Grundgerüst)
+
+- **Aufbau:** `cmd/gsp-daemon` (Befehle `run`, `check-config`, `version`), `internal/config` (YAML mit
+  `KnownFields`, sammelt alle Fehler), `internal/host` (`/proc`, `statfs`, `uname`; Pfade für Tests
+  austauschbar), `internal/metrics` (Messung zu jeder vollen Minute, Ringpuffer mit 1440 Werten),
+  `internal/docker` (Moby-Client mit Aushandeln der API-Version), `internal/api` (HTTP-Server).
+- **Statische Binary** (`CGO_ENABLED=0`), Version per `-ldflags`; die CI baut sie bei jedem Lauf und
+  stellt sie als Artefakt bereit.
+- **Messwerte:** CPU aus der Differenz von `/proc/stat` (iowait zählt als Leerlauf), RAM als
+  `MemTotal − MemAvailable`, Disk über `statfs` des Datenverzeichnisses, Netzwerk als Summe der
+  physischen Schnittstellen (Docker-Bridges, veth und Tunnel zählen nicht, sonst doppelt). Zähler, die
+  zurückspringen, ergeben 0 statt riesiger Werte. Der Puffer wird alle 10 Minuten und beim Beenden in
+  `/var/lib/gsp/metrics.json` gespeichert.
+- **Vertragstest:** Der Go-Test schreibt die echten Antworten nach `daemon/testdata/contract`;
+  `packages/shared/src/daemon/contract.test.ts` prüft dieselben Dateien mit den Zod-Schemas. Die CI
+  bricht ab, wenn die Dateien nicht zum Code passen oder ein Schema sie ablehnt.
+- **Protokoll:** JSON über `slog` auf stdout (journald). Erfolgreiche Anfragen nur auf Debug-Ebene, da der
+  Worker jede Minute abfragt; abgelehnte Tokens als Warnung mit Absenderadresse (hinter einem lokalen
+  Proxy aus `X-Forwarded-For`).
+- **systemd:** läuft als root (Docker-Socket, später Dateien der Game-Server), mit `NoNewPrivileges`,
+  `ProtectSystem=full`, `ProtectHome` und `PrivateTmp`; `check-config` vor jedem Start.
+
+## 20. Festlegungen aus Schritt 4 (Eggs)
+
+- **Internes Format:** `EggDefinition` in `packages/shared/src/eggs` mit den Grenzen der Datenbank.
+  Import (`parseEggFile`) liest `PTDL_v1`, `PTDL_v2` und `PLCN_v*`: `images` (v1) und
+  `startup_commands` (Pelican) werden übernommen, `config.*` als JSON-Text oder Objekt, Regeln als
+  Text oder Liste, Flags auch als 0/1. Install-Skripte verlieren dabei Windows-Zeilenenden.
+- **Export:** wahlweise `PTDL_v2` (config als JSON-Text) oder Pelican `PLCN_v2` (config als Objekte,
+  Regeln als Liste, mit UUID). Die Server Action liefert den Text, der Browser speichert ihn als Datei.
+- **Reservierte Variablen:** `SERVER_MEMORY`, `SERVER_IP`, `SERVER_PORT`, `ENV`, `HOME`, `USER`,
+  `STARTUP`, `SERVER_UUID`, `UUID` und alles mit `P_SERVER_` setzt der Daemon; Eggs dürfen sie nicht
+  definieren.
+- **Regeln:** eigener Validator für die Laravel-Regeln, die Eggs tatsächlich nutzen (required, nullable,
+  string, integer, numeric, boolean, alpha*, min/max/between/size, digits, in/not_in, regex/not_regex,
+  url, ip, email, starts_with/ends_with, uuid). PHP-Regex wird in JavaScript-Regex übersetzt.
+  Unbekannte Regeln werden beim Speichern abgelehnt und beim Import gemeldet, nicht stillschweigend
+  ignoriert.
+- **Import als Aktualisierung:** Variablen werden über den Umgebungsnamen zugeordnet; bestehende
+  behalten ihre ID und damit die Werte der Server, fehlende werden gelöscht. Ein Import mit bereits
+  vorhandener UUID legt kein Duplikat an, sondern verweist auf „Aus Datei aktualisieren“.
+- **Löschen:** Nests nur ohne Eggs, Eggs nur ohne Server und Tarife.
+- **Editor:** CodeMirror 6 statt Monaco, weil Monaco seine Dateien von einem externen CDN lädt (CSP,
+  Offline-Betrieb). Shell- und JSON-Modus, JSON mit Syntaxprüfung beim Tippen.
+- **Standard-Eggs** liegen als normale Egg-Dateien in `packages/db/eggs` (Pterodactyl-Format, auch
+  in anderen Panels importierbar) und werden vom Seed über ihre UUID angelegt, falls sie fehlen.
+  Bestehende Eggs ändert der Seed nicht. Ein Test prüft Regeln, Standardwerte, Platzhalter im
+  Startbefehl und den Rundlauf Import → Export → Import.
+- **Install-Skripte** prüfen Prüfsummen (Paper SHA-256, Mojang SHA-1), brechen bei Fehlern ab und
+  überschreiben keine Konfigurationsdateien der Nutzer. Paper nutzt die PaperMC-API Fill v3, FiveM
+  die Changelog-API von Cfx.re mit Kanal (recommended, latest, optional, critical).
+
+## 21. Festlegungen aus Schritt 5 (Server-Lifecycle)
+
+- **Vertrag:** Das Panel schickt die vollständige Konfiguration mit `PUT /api/servers/{uuid}`
+  (`daemonServerConfigSchema` in `packages/shared`): Image, Startbefehl, Umgebung, Stoppart,
+  Startmeldung, Konfigurationsdateien, Limits, Allocations, Install-Skript, Absturz-Neustart, Sperre.
+  Startbefehl und Variablen werden erst im Container eingesetzt, nie in einer Shell des Daemons.
+- **Anlegen:** In einer Transaktion werden Allocations nur reserviert, wenn sie noch frei sind
+  (bedingtes Update), und die Kapazität der Node inklusive Überbuchung geprüft. Lehnt der Daemon
+  `PUT` oder die Installation ab, wird der Server im Panel wieder entfernt.
+- **Änderungen** (Ressourcen, Startparameter, Besitzer, Sperre) speichert das Panel zuerst und
+  synchronisiert dann; ist die Node nicht erreichbar, holt der Daemon den Stand beim nächsten Start.
+  Die Oberfläche weist darauf hin.
+- **Remote-API für Nodes:** `GET /api/remote/servers` und `POST /api/remote/servers/{uuid}/install`
+  mit dem Node-Token (konstante Laufzeit beim Vergleich). Ein Installationsergebnis überschreibt eine
+  Sperre nicht.
+- **Anzeige-Zustand:** Panel-Status (gesperrt, Installation, fehlgeschlagen …) hat Vorrang vor dem
+  Power-Zustand des Daemons; antwortet die Node nicht, heißt der Zustand „Node nicht erreichbar“,
+  antwortet sie unerwartet (Token, Version), zeigt die Oberfläche den konkreten Grund. Die Seite fragt
+  alle 2 s ab, solange ein Übergang läuft, sonst alle 6 s.
+- **Zugriff:** Besitzer haben alle Rechte, Admins mit `servers.manage` ebenso, mit `servers.read` nur
+  lesend; Subuser bekommen ihre gespeicherten Rechte. Fremde Server liefern 404, nicht 403.
+  Variablen, die das Egg verbirgt, sehen Nutzer nicht; nicht änderbare bleiben auch bei
+  manipulierten Formularen unverändert.
+- **Power-Steuerung im Daemon:** Zustandsmaschine pro Server; Container-Aufrufe laufen nie unter der
+  Sperre. Stopp eskaliert Befehl → SIGTERM → SIGKILL; Absturz-Neustarts mit 10/30/60 s Pause.
+- **Löschen:** Der Name muss zur Bestätigung eingegeben werden. Kennt die Node den Server nicht
+  mehr, gilt er dort als gelöscht; ist sie nicht erreichbar, nur mit „Auch löschen, wenn die Node nicht
+  erreichbar ist“.
+- **Tests:** Go-Unit-Tests mit einer Fake-Runtime (`servertest`), ein Integrationstest mit echtem
+  Docker (`make integration`) und ein Ende-zu-Ende-Test im Browser (Anlegen, Installation, Start,
+  Config-Patch, Neustart, Nutzeransicht, Variablen, Kill, Ressourcen, Neuinstallation, Sperre,
+  Löschen).
+
+## 22. Festlegungen aus Schritt 6 (Konsole und Graphen)
+
+- **Verbindung:**
+  - Der Browser spricht direkt mit dem Daemon (`/api/servers/{uuid}/ws`).
+  - Das Panel stellt nur Tickets aus (`POST /api/servers/{shortId}/websocket`):
+    - prüft dabei Same-Origin, CSRF, Rechte und Sperre;
+    - erlaubt höchstens 60 Tickets pro Minute und Nutzer;
+    - antwortet bei fremden Servern mit 404 und bei gesperrten mit 409.
+- **Token:**
+  - JWT mit Ed25519, 10 Minuten gültig.
+  - Der Schlüssel wird per HKDF-SHA256 aus `APP_KEY` abgeleitet (`gsp:daemon-jwt:v1`).
+  - `kid` sind die ersten 16 Zeichen von base64url(SHA-256 des öffentlichen Schlüssels).
+  - Claims: `iss`, `sub` (Nutzer), `aud` (Node), `server_uuid`, `permissions`, `jti`, `iat`, `exp`.
+  - Erneuerung im laufenden Betrieb nach `token_expiring`. Der neue Token muss zu Nutzer und Server
+    passen.
+  - Bei einem Besitzerwechsel trennt `POST /api/servers/{uuid}/ws/revoke` die Konsolen des
+    bisherigen Besitzers sofort (später auch beim Entfernen von Subusern).
+- **Protokoll:**
+  - Die Schemas liegen in `packages/shared/src/daemon/console.ts`: Nachrichten, Schließcodes,
+    Fehlercodes und Rechte.
+  - Go-Tests schreiben JSON-Beispiele nach `daemon/testdata/contract/`, die Vitest gegen die Schemas
+    prüft (`ws-messages`, `server-logs`, `server-log-page`, `server-metrics`, `remote-activity`).
+- **Aktivität:**
+  - Konsolenbefehle meldet der Daemon gebündelt an `POST /api/remote/activity` (1–100 Ereignisse,
+    höchstens 256 KiB).
+  - Bei 400 oder 422 verwirft er den Stapel. Bei vorübergehenden Fehlern versucht er es erneut,
+    mit begrenzter Warteschlange.
+- **Oberfläche:**
+  - xterm.js wird erst im Browser geladen.
+  - Suche mit ↑/↓, Links nur `http(s)`.
+  - Befehlsverlauf in `localStorage`, höchstens 100 Einträge pro Server.
+  - Kacheln für CPU, RAM, Netzwerk und Laufzeit mit Sparkline der letzten 60 s.
+  - Der Status reagiert auf `status`-Nachrichten. Solange die Konsole verbunden ist, fragt die Seite
+    nur noch alle 30 s ab.
+  - Gesperrte, gelöschte oder entzogene Konsolen zeigen einen Hinweis statt still neu zu verbinden.
+- **Verlauf:**
+  - Der Worker holt Server-Minutenwerte (`GET /api/metrics/servers?since=`) zusammen mit der
+    Node-Telemetrie.
+  - Er verdichtet sie wie bei den Nodes: Minuten 24 h, Viertelstunden 7 Tage.
+  - Die Übersicht zeigt 1 h / 24 h / 7 Tage mit denselben Diagrammen wie die Node-Seite.
+- **Logs-Tab:**
+  - Datumsauswahl, Suche mit Markierung, Filter „Nur Systemzeilen“, Download über das Panel
+    (`logs.download`).
+  - Das Datum wird gegen `YYYY-MM-DD` geprüft, bevor es an die Node geht.
+- **Tests:**
+  - Go-Tests für WebSocket (Origin, Anmeldung, Ablauf, Erneuerung, Rechte, Rate-Limit, Entzug,
+    Sperre, Löschen, Shutdown), Aktivitäts-Warteschlange und Logs.
+  - Vitest für Token, Socket-Zustandsmaschine, Verlauf und Formatierung.
+  - Ein Ende-zu-Ende-Test im Browser deckt ab:
+    - Live-Ausgabe, Befehle, Suche und Kacheln;
+    - Verlauf und Aktivitätsprotokoll;
+    - Sicherheitsprüfungen;
+    - Logs;
+    - Sperre, Besitzerwechsel und Löschen.
+
+## 23. Festlegungen aus Schritt 7 (Dateien und SFTP)
+
+- **Dateisystem im Daemon** (`daemon/internal/files`):
+  - Jede Operation läuft über `os.Root` (Go 1.26); damit sind `..` und Symlinks nach außen ausgeschlossen,
+    ohne eigene Pfadprüfung mit `EvalSymlinks`.
+  - Schreiben ist atomar (Temp-Datei + Rename, Rechte bleiben). Uploads werden relativ zum
+    Datei-Deskriptor des Zielordners verschoben (`renameat`).
+  - Die Sperrliste des Eggs (`fileDenylist`) geht mit der Server-Konfiguration an den Daemon und gilt
+    für Panel, Uploads, Entpacken und SFTP gleich.
+  - Das Disk-Limit wird beim Schreiben laufend geprüft (Quota-Zähler, jede Minute mit der Messung
+    abgeglichen). Zip-Bomben stoppen an den tatsächlich geschriebenen Bytes.
+- **Panel als Vermittler:**
+  - Listen, Lesen, Schreiben und alle Änderungen laufen über `POST|GET /api/servers/{shortId}/files/{action}`
+    im Panel: Same-Origin, Rechte je Aktion, 240 Anfragen pro Minute, Aktivitätsprotokoll.
+  - Große Datenmengen gehen am Panel vorbei: Uploads (8-MiB-Teilstücke, fortsetzbar) und Downloads
+    (Einmal-Link) laufen mit eigenen JWTs (`purpose` `upload` bzw. `download`, `path`) direkt zum Daemon.
+    Tokens eines Zwecks gelten für keinen anderen.
+  - Neue Dateien aus dem Editor brauchen `file.create` und dürfen nichts überschreiben, Änderungen
+    `file.update`. Hochladen über bestehende Dateien braucht ebenfalls `file.update`.
+- **Rechte:** `file.read` (Liste), `file.read-content` (Editor, Download), `file.create` (Ordner, Dateien,
+  Uploads, Kopien, URL-Download), `file.update` (Bearbeiten, Umbenennen, Verschieben, chmod),
+  `file.delete`, `file.archive` (Packen, Entpacken), `file.sftp` (SFTP-Anmeldung).
+- **SFTP:**
+  - `golang.org/x/crypto/ssh` und `github.com/pkg/sftp` mit eigenen Handlern auf dem Dateisystem-Paket.
+  - Benutzername `<name>.<shortId>`; das Panel prüft Passwort (argon2) oder Schlüssel (SHA256-Fingerabdruck
+    und gespeicherter Schlüssel müssen passen), Node, Sperren und `file.sftp`. Antwort sind nur die
+    Datei-Rechte.
+  - Gesperrt: Shell, `exec`, Weiterleitungen, Symlinks. Drosselung je IP im Daemon, je Benutzername und
+    IP im Panel.
+  - SSH-Schlüssel verwaltet jeder Nutzer selbst (höchstens 25; Ed25519, ECDSA, RSA ab 2048 Bit).
+- **Oberfläche:**
+  - Tab „Dateien“ mit Brotkrumen, Mehrfachauswahl, Rechtsklick- und Zeilenmenü, Drag & Drop (auch Ordner),
+    Upload-Liste mit Abbruch und Wiederholung, Auftragsliste mit Fortschritt.
+  - Editor: CodeMirror 6, Hervorhebung nach Endung (nachgeladen), Strg+S, Warnung bei ungespeicherten
+    Änderungen. Binärdateien und Dateien über 5 MiB bieten den Download an.
+  - SFTP-Zugangsdaten auf der Dateien-Seite, SSH-Schlüssel unter „Konto → SSH-Schlüssel“.
+- **Vertrag:** `packages/shared/src/daemon/files.ts`; Go-Tests schreiben `file-list`, `file-batch`,
+  `file-jobs` und `upload-states` nach `daemon/testdata/contract/`.
+- **Tests:**
+  - Go: Pfade, Sperrliste, Symlink-Ausbruch, Quota, bösartige Archive, Zip-Bomben, SSRF-Sperre,
+    Aufträge, API, Uploads und Downloads, SFTP (Anmeldung, Drosselung, Rechte, Quota, Trennen).
+  - Vitest: Daemon-Client, SSH-Schlüssel (Fingerabdrücke gegen Go geprüft), Sperrliste in der
+    Konfiguration, Pfad-Helfer.
+  - Ende-zu-Ende im Browser plus SFTP-Client: Editor, Uploads, Drag & Drop, Downloads, Rechte,
+    Archive, URL-Sperre, Sperrliste, SSH-Schlüssel, Sperren des Servers.
+
+## 24. Festlegungen aus Schritt 8 (Aktivitätsprotokoll, Härtung, Deployment)
+
+- **Aktivitätsprotokoll:**
+  - Ereignisnamen und Gruppen stehen in `apps/panel/src/lib/activity-events.ts` (auch im Browser nutzbar).
+    Die Übersetzung liegt unter `activity.events.<Ereignis>` mit `:` und `.` durch `_` ersetzt;
+    `ACTIVITY_PARAMS` legt die Platzhalter fest, ein Vitest prüft beide Sprachen dagegen.
+  - Drei Ansichten: Server (Recht `activity.read`, nur `server:*`-Ereignisse; IP-Adressen anderer
+    Nutzer sehen nur Admins), Konto (eigene `auth:`- und `account:`-Ereignisse) und Admin (alles,
+    Filter nach Gruppe, Nutzer, Server und IP). 50 Einträge pro Seite.
+  - Fehlgeschlagene Anmeldungen werden nur für existierende Konten gespeichert, damit das Protokoll
+    nicht mit erfundenen Namen gefüllt werden kann.
+  - Aufbewahrung über die Einstellung `activityRetentionDays` (Standard 90); der Worker löscht ältere
+    Einträge beim Aufräumen alle 15 Minuten.
+- **Härtung des Panels:**
+  - CSP mit Nonce pro Anfrage (`proxy.ts`, `lib/csp.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`,
+    `frame-ancestors 'none'`, `form-action 'self' https://discord.com`, bei HTTPS `upgrade-insecure-requests`
+    und HSTS. `style-src` erlaubt Inline-Styles (Radix und xterm setzen sie zur Laufzeit).
+  - `instrumentation.ts` prüft beim Start die Umgebung; im Produktionsbetrieb beendet sich das Panel bei
+    Fehlern, unsichere Werte (HTTP, localhost) erzeugen Warnungen im Log.
+  - Das Sprach-Cookie ist bei HTTPS `Secure`. Die Nutzersuche im Admin-Bereich verknüpft Suche und
+    Filter jetzt mit UND (vorher überschrieben sie sich).
+- **Daemon-Unit:** Capabilities auf `CHOWN`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `FOWNER`, `FSETID` und
+  `NET_BIND_SERVICE` begrenzt, `ProtectSystem=strict` mit `/var/lib/gsp` beschreibbar, Kernel-, Cgroup-
+  und Namespace-Schutz, nur Unix-, IP- und Netlink-Sockets. Abweichend von Abschnitt 13 läuft der
+  Daemon als root ohne eigenen Benutzer, weil er Dateien mit der UID der Container anlegen muss; der
+  Installer installiert Docker nicht selbst, sondern weist darauf hin.
+- **Deployment-Paket:**
+  - Ein `Dockerfile` mit den Zielen `panel` (Next.js standalone), `worker` und `migrate`
+    (`prisma migrate deploy` und idempotenter Seed). Alle laufen als Nutzer `node`.
+  - `deploy/docker-compose.yml`: MariaDB, Redis, `migrate`, Panel (nur `127.0.0.1`), Worker, Caddy im
+    Host-Netz und eine tägliche Datenbank-Sicherung. Schreibgeschützte Dateisysteme, keine Capabilities,
+    `no-new-privileges`. Pflichtwerte bricht Compose mit Meldung ab.
+  - Caddy liest weitere Seiten aus `deploy/caddy/sites/*.caddy`, z. B. den Daemon auf demselben Host.
+  - Releases (`v*`-Tags): Daemon-Binaries für amd64 und arm64 mit `SHA256SUMS`, Installer und Unit
+    als GitHub-Release; Images unter `ghcr.io/<owner>/gsp-{panel,worker,migrate}`. Ein eingebautes
+    `gsp-daemon update` gibt es noch nicht; Updates laufen über das Release und den Installer.
+  - Betriebsanleitung: `docs/BETRIEB.md`.
+- **Tests:**
+  - Playwright-Suite in `e2e/` (Sicherheits-Header und Nonces, blockierte Inline-Handler, Login-Fehlversuche,
+    SSH-Schlüssel, 2FA mit Wiederherstellungscode, Rechte von Mitgliedern, Aktivitätsprotokoll). Sie läuft
+    in der CI nach dem Build gegen eine frische Datenbank; der Admin meldet sich einmal an.
+  - Die CI baut alle Images und prüft die Compose-Datei mit und ohne Pflichtwerte.
+  - Vitest: CSP, Startprüfung, Ereignis-Übersetzungen (ICU-Parser für Platzhalter), Seiten-Parameter.
+
+## 25. Festlegungen aus Schritt 9 (Pelican-Import)
+
+Betriebsanleitung: `docs/IMPORT.md`.
+
+- **Auslesen (`packages/shared/src/server/pelican-client.ts`):** Application-API mit Bearer-Schlüssel
+  (`papp_…`), nacheinander und seitenweise (100 pro Seite): Nutzer, Nodes, Eggs, Server mit
+  `allocations,variables,subusers`. Egg-Exporte (`/eggs/{id}/export?format=json`) nur für benutzte Eggs.
+  Weiterleitungen gelten als „kein Pelican“, Antworten sind in Größe und Zeit begrenzt. Der Schlüssel wird
+  nicht gespeichert.
+- **Vorschau (`packages/shared/src/pelican/plan.ts`):** reine Funktion aus gelesenem Stand, eigener
+  Datenbank und Entscheidungen des Admins (Node- und Egg-Zuordnung, Serverauswahl). Fehler blockieren
+  einen Server, Hinweise nicht. Sub-User-Rechte übersetzt `permissions.ts`.
+- **Passwörter:** Die API liefert keine Hashes. Optional eine eingefügte Liste aus
+  `SELECT email, password FROM users`, nur bcrypt; sie liegt bis zum Übernehmen/Verwerfen im `ImportRun`
+  und wird dann gelöscht. Umstellung auf argon2id beim ersten Login (vorhandene Logik).
+- **Lauf (`ImportRun`):** `PREVIEW` (Stand und Entscheidungen) → `RUNNING` (nach dem Übernehmen,
+  `mapping.created` mit den neuen IDs) → `COMPLETED`. Übernehmen läuft in einer Transaktion; der Wechsel
+  PREVIEW → RUNNING sperrt den Lauf gegen doppeltes Absenden. Vorhandene Nutzer werden per E-Mail
+  zugeordnet, Pelican-Admins werden hier **keine** Admins. 1:1 übernommene Eggs landen in der Kategorie
+  „Pelican“ (Namenskonflikt → Nummer, UUID-Konflikt → neue UUID). `externalId` entfällt, wenn sie vergeben
+  ist. Variablenwerte werden ohne Regelprüfung übernommen, die Kapazität der Node wird nicht geprüft.
+- **Status `importing`:** gesperrt sind Power, Neuinstallation, Sperren, Konsole (Ticket 409 `importing`),
+  Datei-API (409 `server_importing`) und SFTP. Der Daemon lehnt Start, Installation und Dateizugriffe
+  während des Verschiebens ebenfalls ab (`server_importing`).
+- **Dateien (Daemon, `internal/pelican`):** `GET/POST/DELETE /api/servers/{uuid}/import`.
+  - Vorbedingungen: Server offline, keine laufenden Dateiaufträge, Pelican-Container (`<uuid>`) nicht
+    laufend, Ziel leer.
+  - `os.Rename`, bei `EXDEV` Kopie (Rechte, Zeiten, Links) und danach Löschen des Originals; danach
+    `chown` auf den Container-Nutzer. Fortschritt in Bytes.
+  - Zustand je Server in `<data>/imports/<uuid>.json`; nach einem Neustart wird eine halbe Kopie gelöscht
+    bzw. das Löschen des Originals fortgesetzt.
+  - Rückweg (`revert`) in umgekehrter Richtung, solange der Eintrag existiert; `DELETE` (Abschluss)
+    entfernt ihn.
+- **Freigabe:** Die Import-Übersicht fragt die Daemons ab. Meldet einer `imported`, setzt das Panel den
+  Status auf frei bzw. `suspended`, wenn der Server in Pelican gesperrt war. Beim Rückweg setzt das Panel
+  `importing` erst, nachdem der Daemon den Auftrag angenommen hat.
+- **Abweichungen von §15:**
+  - Der Daemon stoppt den Pelican-Container nicht selbst; der Admin stoppt den Server in Pelican, der
+    Daemon prüft das über Docker.
+  - Die API-Adresse hinter einem Proxy ist jetzt `127.0.0.1:8443` (vorher 8080, kollidierte mit Wings).
+  - systemd bindet `/var/lib/pelican` und `/var/lib/gsp` getrennt ein, daher wird standardmäßig kopiert;
+    ein Drop-in mit `ReadWritePaths=/var/lib` erlaubt sofortiges Verschieben (`docs/IMPORT.md`).
+- **Tests:** Go-Tests für Umzug, Rückweg, Kopie über Dateisystemgrenzen, Vorbedingungen und Wiederaufnahme
+  nach Abbruch; Vertragstests für den Status; Vitest für Schemas, Zuordnung und Client
+  (`pelican/fixture.ts` simuliert die API); Playwright-Test mit simuliertem Pelican (`e2e/tests/import.spec.ts`).

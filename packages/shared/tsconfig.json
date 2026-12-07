@@ -1,0 +1,4 @@
+{
+  "extends": "@gsp/config/tsconfig.library.json",
+  "include": ["src", "eslint.config.js", "vitest.config.ts"]
+}

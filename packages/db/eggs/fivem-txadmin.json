@@ -1,0 +1,92 @@
+{
+    "_comment": "Standard-Egg von GameServerPanel; kompatibel mit Pterodactyl und Pelican",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "uuid": "85544de8-f3c0-4a1d-8fbc-713b07b98789",
+    "name": "FiveM (txAdmin)",
+    "author": "eggs@gameserverpanel.local",
+    "description": "GTA-V-Multiplayer-Server (FXServer) mit txAdmin-Weboberfläche zur Einrichtung und Verwaltung.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io/parkervcp/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "$(pwd)/alpine/opt/cfx-server/ld-musl-x86_64.so.1 --library-path \"$(pwd)/alpine/usr/lib/v8/:$(pwd)/alpine/lib/:$(pwd)/alpine/usr/lib/\" -- $(pwd)/alpine/opt/cfx-server/FXServer +set citizen_dir $(pwd)/alpine/opt/cfx-server/citizen/ +set sv_licenseKey {{FIVEM_LICENSE}} +set steam_webApiKey {{STEAM_WEBAPIKEY}} +set txAdminPort {{TXADMIN_PORT}} +set txDataPath $(pwd)/txData $( [ \"$TXADMIN_ENABLE\" == \"1\" ] || printf %s '+exec server.cfg' )",
+    "config": {
+        "files": "{\n    \"server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"endpoint_add_tcp\": \"endpoint_add_tcp \\\"0.0.0.0:{{server.allocations.default.port}}\\\"\",\n            \"endpoint_add_udp\": \"endpoint_add_udp \\\"0.0.0.0:{{server.allocations.default.port}}\\\"\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"authentication succeeded\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# FiveM-Server (FXServer mit txAdmin) laden. Serverdateien liegen in /mnt/server.\nset -euo pipefail\n\nCHANGELOG=\"https://changelogs-live.fivem.net/api/changelog/versions/linux/server\"\nCHANNEL=\"${FIVEM_VERSION:-recommended}\"\n\nif ! command -v jq >/dev/null 2>&1 || ! command -v xz >/dev/null 2>&1; then\n    apt-get update -qq && apt-get install -y -qq jq xz-utils >/dev/null\nfi\n\nmkdir -p /mnt/server\ncd /mnt/server\n\nif [ -n \"${DOWNLOAD_URL:-}\" ]; then\n    download=\"${DOWNLOAD_URL}\"\nelse\n    case \"${CHANNEL}\" in\n        recommended | latest | optional | critical) ;;\n        *)\n            echo \"Unbekannter Kanal ${CHANNEL}; erlaubt: recommended, latest, optional, critical.\" >&2\n            exit 1\n            ;;\n    esac\n    versions=$(curl -fsSL \"${CHANGELOG}\")\n    download=$(echo \"${versions}\" | jq -r --arg c \"${CHANNEL}_download\" '.[$c] // empty')\n    build=$(echo \"${versions}\" | jq -r --arg c \"${CHANNEL}\" '.[$c] // empty')\n    if [ -z \"${download}\" ]; then\n        echo \"Download für Kanal ${CHANNEL} nicht gefunden.\" >&2\n        exit 1\n    fi\n    echo \"Lade FXServer Build ${build} (${CHANNEL}) …\"\nfi\n\ncurl -fsSL -o /tmp/fx.tar.xz \"${download}\"\n# Alte Laufzeit ersetzen, Ressourcen und Konfiguration bleiben unangetastet\nrm -rf /mnt/server/alpine\ntar -xJf /tmp/fx.tar.xz -C /mnt/server\nrm -f /tmp/fx.tar.xz\nif [ ! -x /mnt/server/alpine/opt/cfx-server/FXServer ]; then\n    echo \"Installation fehlgeschlagen: FXServer fehlt im Archiv.\" >&2\n    exit 1\nfi\n\nmkdir -p /mnt/server/resources /mnt/server/txData\nif [ ! -f /mnt/server/server.cfg ]; then\n    cat > /mnt/server/server.cfg <<'CFG'\n# Nur für den Betrieb ohne txAdmin (TXADMIN_ENABLE = 0).\nendpoint_add_tcp \"0.0.0.0:30120\"\nendpoint_add_udp \"0.0.0.0:30120\"\nsv_hostname \"FiveM-Server\"\nsv_maxclients 48\nsv_enforceGameBuild 3258\nset onesync on\nCFG\nfi\n\necho \"Installation abgeschlossen.\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Lizenzschlüssel",
+            "description": "Server-Schlüssel von portal.cfx.re.",
+            "env_variable": "FIVEM_LICENSE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "txAdmin aktiv",
+            "description": "1 startet txAdmin (Einrichtung im Browser), 0 startet direkt mit server.cfg.",
+            "env_variable": "TXADMIN_ENABLE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "txAdmin-Port",
+            "description": "Port der txAdmin-Oberfläche; braucht eine eigene Allocation.",
+            "env_variable": "TXADMIN_PORT",
+            "default_value": "40120",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Steam-Web-API-Key",
+            "description": "Optionaler Key für Steam-Logins, sonst none.",
+            "env_variable": "STEAM_WEBAPIKEY",
+            "default_value": "none",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Artefakt-Kanal",
+            "description": "Welcher FXServer-Build installiert wird.",
+            "env_variable": "FIVEM_VERSION",
+            "default_value": "recommended",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:recommended,latest,optional,critical",
+            "field_type": "text"
+        },
+        {
+            "name": "Download-Adresse",
+            "description": "Optional: direkte Adresse eines fx.tar.xz-Builds; überschreibt den Kanal.",
+            "env_variable": "DOWNLOAD_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|url",
+            "field_type": "text"
+        }
+    ]
+}

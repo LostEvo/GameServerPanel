@@ -1,0 +1,108 @@
+[
+  {
+    "type": "ready",
+    "permissions": [
+      "control.console.read",
+      "control.console.write"
+    ],
+    "expiresAt": "2026-12-06T12:10:00Z",
+    "status": {
+      "uuid": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "state": "running",
+      "installing": false,
+      "suspended": false,
+      "diskBytes": 1610612736,
+      "crashes": 0,
+      "exitCode": null,
+      "lastError": null
+    },
+    "stats": {
+      "cpu": 37.5,
+      "memoryBytes": 851443712,
+      "memoryLimitBytes": 2469396480,
+      "netRxBytes": 1048576,
+      "netTxBytes": 524288,
+      "diskBytes": 1610612736,
+      "uptimeSeconds": 3600
+    },
+    "console": [
+      "[GSP] Server wird gestartet …",
+      "Done (0.1s)! For help, type \"help\""
+    ],
+    "install": []
+  },
+  {
+    "type": "ready",
+    "permissions": [
+      "control.start"
+    ],
+    "expiresAt": "2026-12-06T12:10:00Z",
+    "status": {
+      "uuid": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "state": "offline",
+      "installing": false,
+      "suspended": false,
+      "diskBytes": 0,
+      "crashes": 0,
+      "exitCode": null,
+      "lastError": null
+    },
+    "stats": null,
+    "console": null,
+    "install": null
+  },
+  {
+    "type": "console",
+    "lines": [
+      "\u003e list",
+      "There are 0 of a max of 20 players online"
+    ]
+  },
+  {
+    "type": "install",
+    "lines": [
+      "[GSP] Install-Skript läuft …"
+    ]
+  },
+  {
+    "type": "status",
+    "status": {
+      "uuid": "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
+      "state": "running",
+      "installing": false,
+      "suspended": false,
+      "diskBytes": 1610612736,
+      "crashes": 0,
+      "exitCode": null,
+      "lastError": null
+    }
+  },
+  {
+    "type": "stats",
+    "stats": {
+      "cpu": 37.5,
+      "memoryBytes": 851443712,
+      "memoryLimitBytes": 2469396480,
+      "netRxBytes": 1048576,
+      "netTxBytes": 524288,
+      "diskBytes": 1610612736,
+      "uptimeSeconds": 3600
+    }
+  },
+  {
+    "type": "auth_ok",
+    "permissions": [
+      "control.console.read"
+    ],
+    "expiresAt": "2026-12-06T12:10:00Z"
+  },
+  {
+    "type": "token_expiring",
+    "expiresAt": "2026-12-06T12:10:00Z"
+  },
+  {
+    "type": "error",
+    "code": "rate_limited",
+    "message": "Zu viele Befehle, bitte kurz warten."
+  }
+]
