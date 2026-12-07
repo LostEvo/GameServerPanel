@@ -123,3 +123,26 @@ func TestLoadWarnsAboutPermissions(t *testing.T) {
 		t.Errorf("keine Warnung erwartet, bekam %v", warnings)
 	}
 }
+
+func TestImportDefaultsAndValidation(t *testing.T) {
+	cfg, err := Parse([]byte(panelConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Import.PelicanVolumes != "/var/lib/pelican/volumes" || cfg.ImportsDirectory() != "/var/lib/gsp/imports" {
+		t.Errorf("Import = %+v, %s", cfg.Import, cfg.ImportsDirectory())
+	}
+	for value, ok := range map[string]bool{
+		"/srv/pelican/data":     true,
+		"relative/volumes":      false,
+		"/":                     false,
+		"/var/lib/gsp":          false,
+		"/var/lib/gsp/volumes":  false,
+		"/var/lib/gsp-pelican/": true,
+	} {
+		_, err := Parse([]byte(panelConfig + "import:\n  pelican_volumes: \"" + value + "\"\n"))
+		if (err == nil) != ok {
+			t.Errorf("pelican_volumes %q: %v", value, err)
+		}
+	}
+}

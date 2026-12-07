@@ -122,6 +122,11 @@ func (s *Server) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.closeSessions(r.PathValue("uuid"), nil)
+	if s.opts.Imports != nil {
+		if err := s.opts.Imports.Delete(r.PathValue("uuid")); err != nil {
+			s.opts.Logger.Warn("Import-Eintrag des gelöschten Servers nicht entfernt", "server", r.PathValue("uuid"), "error", err)
+		}
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -2,7 +2,9 @@
 
 Die Tests prüfen das gebaute Panel im echten Browser: Anmeldung und Fehlversuche,
 Sicherheits-Header und CSP-Nonces, SSH-Schlüssel, Zwei-Faktor-Anmeldung mit Wiederherstellungscode,
-Rechte von Mitgliedern und das Aktivitätsprotokoll. Daemon und Worker werden dafür nicht gebraucht.
+Rechte von Mitgliedern, das Aktivitätsprotokoll und den Pelican-Import. Daemon und Worker werden dafür
+nicht gebraucht; den Import testet ein simuliertes Pelican (`tests/fake-pelican.ts`) auf einem freien
+lokalen Port.
 
 ## Voraussetzungen
 

@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts",
-    "./password": "./src/server/password.ts"
+    "./password": "./src/server/password.ts",
+    "./pelican-fixture": "./src/pelican/fixture.ts"
   },
   "scripts": {
     "lint": "eslint .",

@@ -58,6 +58,7 @@ export type ServerError =
   | "capacity_memory"
   | "capacity_disk"
   | "installing"
+  | "importing"
   | "daemon";
 
 export type ServerResult<T = undefined> =
@@ -124,7 +125,7 @@ async function pushConfig(server: ServerWithConfig): Promise<DaemonServerState> 
  * Überträgt die Konfiguration; ist der Daemon nicht erreichbar, wird sie beim nächsten Start des Daemons
  * abgeholt. Liefert den Fehler zur Anzeige als Hinweis.
  */
-async function syncConfig(serverId: string): Promise<DaemonFailure | null> {
+export async function syncConfig(serverId: string): Promise<DaemonFailure | null> {
   const server = await loadServer(serverId);
   if (!server) {
     return null;
@@ -637,6 +638,10 @@ export async function reinstallServer(
   if (server.status === "installing") {
     return { status: "error", error: "installing" };
   }
+  // Eine Neuinstallation würde die übernommenen Dateien überschreiben, solange sie noch bei Pelican liegen
+  if (server.status === "importing") {
+    return { status: "error", error: "importing" };
+  }
   // Status vorher setzen: der Daemon kann das Ergebnis melden, bevor diese Anfrage zurückkommt
   const previous = server.status;
   if (previous !== "suspended") {
@@ -673,6 +678,10 @@ export async function setServerSuspended(
   }
   if (suspended && server.status === "installing") {
     return { status: "error", error: "installing" };
+  }
+  // Der Import setzt den Status am Ende selbst (inklusive einer Sperre aus Pelican)
+  if (suspended && server.status === "importing") {
+    return { status: "error", error: "importing" };
   }
   await db().server.update({ where: { id }, data: { status: suspended ? "suspended" : null } });
   await logServerEvent(actor, suspended ? "admin:server.suspended" : "admin:server.unsuspended", id);
@@ -726,6 +735,9 @@ export async function sendPowerAction(
   const server = await db().server.findUnique({ where: { id }, include: { node: true } });
   if (!server) {
     return { status: "error", error: "not_found" };
+  }
+  if (server.status === "importing") {
+    return { status: "error", error: "importing" };
   }
   try {
     await powerDaemonServer(daemonTarget(server.node), server.uuid, action);

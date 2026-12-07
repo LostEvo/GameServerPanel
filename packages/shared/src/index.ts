@@ -8,3 +8,4 @@ export * from "./nodes";
 export * from "./permissions";
 export * from "./settings";
 export * from "./validation";
+export * from "./pelican";

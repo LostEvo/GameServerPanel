@@ -19,7 +19,7 @@ export const NODE_CONFIG_PATH = "/etc/gsp/config.yml";
  * Hinter einem Reverse-Proxy lauscht der Daemon nur lokal auf diesem Port; der Proxy (z. B. Caddy) nimmt
  * die Verbindungen auf dem öffentlichen Daemon-Port der Node an und leitet sie hierher weiter.
  */
-export const DAEMON_PROXY_LISTEN = { host: "127.0.0.1", port: 8080 } as const;
+export const DAEMON_PROXY_LISTEN = { host: "127.0.0.1", port: 8443 } as const;
 
 /** YAML-Zeichenkette in doppelten Anführungszeichen, sicher für beliebige Werte. */
 function quote(value: string): string {

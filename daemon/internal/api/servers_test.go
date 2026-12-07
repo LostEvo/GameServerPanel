@@ -32,6 +32,13 @@ func serverConfig(t *testing.T) string {
 
 func serversHandler(t *testing.T) (http.Handler, *server.Manager) {
 	t.Helper()
+	s, manager, _ := serversSetup(t)
+	return s.Handler(), manager
+}
+
+// serversSetup liefert den API-Server vor dem Erzeugen des Handlers, den Manager und das Datenverzeichnis.
+func serversSetup(t *testing.T) (*Server, *server.Manager, string) {
+	t.Helper()
 	dir := t.TempDir()
 	for _, sub := range []string{"servers", "volumes", "logs", "install"} {
 		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
@@ -56,7 +63,7 @@ func serversHandler(t *testing.T) (http.Handler, *server.Manager) {
 	}, filepath.Join(dir, "servers"))
 	s := testServer(t, fakeDocker{})
 	s.opts.Servers = manager
-	return s.Handler(), manager
+	return s, manager, dir
 }
 
 func send(t *testing.T, handler http.Handler, method, target, body string) *httptest.ResponseRecorder {

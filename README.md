@@ -55,6 +55,8 @@ Das Panel läuft unter http://localhost:3000, der Health-Check unter http://loca
 Der Seed legt außerdem die mitgelieferten Eggs an (Minecraft Paper und Vanilla, Garry's Mod, FiveM mit txAdmin).
 Weitere Eggs importierst du unter Admin → Eggs aus Pterodactyl- oder Pelican-Dateien.
 
+Umzug aus einem bestehenden Pelican-Panel (Nutzer, Eggs, Server mit Dateien): [`docs/IMPORT.md`](docs/IMPORT.md).
+
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.
 Discord-Login ist optional, die Einrichtung steht in [docs/DISCORD.md](docs/DISCORD.md).
 

@@ -38,6 +38,7 @@ const KNOWN_ERRORS = [
   "server_not_running",
   "server_installing",
   "server_suspended",
+  "server_importing",
 ] as const;
 type KnownError = (typeof KNOWN_ERRORS)[number];
 
@@ -343,7 +344,13 @@ export function ServerLive({
         </CardHeader>
         <CardContent className="grid gap-3">
           {snapshot.connection === "closed" && snapshot.closedReason ? (
-            <Notice tone={snapshot.closedReason === "suspended" ? "warning" : "negative"}>
+            <Notice
+              tone={
+                snapshot.closedReason === "suspended" || snapshot.closedReason === "importing"
+                  ? "warning"
+                  : "negative"
+              }
+            >
               {t(`closed.${snapshot.closedReason}`)}
             </Notice>
           ) : null}

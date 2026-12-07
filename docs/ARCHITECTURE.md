@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-07 · Status: **freigegeben**, Umsetzung läuft (Schritte 0–8 abgeschlossen)
+Stand: 2026-12-07 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9)
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -216,7 +216,7 @@ Das Verdichten macht der Worker.
    `/etc/gsp/config.yml` an.
 2. `deploy/daemon/install-daemon.sh` installiert Binary und systemd-Unit; die Konfiguration wird aus dem
    Panel kopiert (Anleitung: [`docs/DAEMON.md`](DAEMON.md)). TLS übernimmt entweder ein Reverse-Proxy
-   (Caddy auf demselben Host, Daemon lauscht auf `127.0.0.1:8080`) oder der Daemon selbst per ACME
+   (Caddy auf demselben Host, Daemon lauscht auf `127.0.0.1:8443`) oder der Daemon selbst per ACME
    (`autocert`, HTTP-01 auf Port 80).
 3. Der Worker fragt den Daemon jede Minute ab; ab Schritt 5 lädt der Daemon beim Start zusätzlich alle
    Server-Konfigurationen vom Panel.
@@ -427,7 +427,8 @@ denselben Spiel-Ports.
      ersten Login auf argon2id umgestellt.
 3. **Übernehmen:** Das Panel legt alle Datensätze an; die Server haben den Status `importing`.
 4. **Dateien:**
-   - Für jeden Server stoppt der Daemon den Pelican-Container (nach Bestätigung im Panel).
+   - Für jeden Server wird der Pelican-Container gestoppt (abweichend: der Admin stoppt ihn in Pelican,
+     der Daemon prüft das, siehe §25) und der Umzug im Panel bestätigt.
    - Er **verschiebt** das Volume `/var/lib/pelican/volumes/<uuid>` nach `/var/lib/gsp/volumes/<uuid>`.
      Auf derselben Platte ist das sofort erledigt, ohne Kopie.
    - Danach setzt er die Besitzrechte neu.
@@ -748,3 +749,49 @@ Deployment (Schritt 8) gebraucht; die Anleitung dazu steht dann in `docs/`.
     in der CI nach dem Build gegen eine frische Datenbank; der Admin meldet sich einmal an.
   - Die CI baut alle Images und prüft die Compose-Datei mit und ohne Pflichtwerte.
   - Vitest: CSP, Startprüfung, Ereignis-Übersetzungen (ICU-Parser für Platzhalter), Seiten-Parameter.
+
+## 25. Festlegungen aus Schritt 9 (Pelican-Import)
+
+Betriebsanleitung: `docs/IMPORT.md`.
+
+- **Auslesen (`packages/shared/src/server/pelican-client.ts`):** Application-API mit Bearer-Schlüssel
+  (`papp_…`), nacheinander und seitenweise (100 pro Seite): Nutzer, Nodes, Eggs, Server mit
+  `allocations,variables,subusers`. Egg-Exporte (`/eggs/{id}/export?format=json`) nur für benutzte Eggs.
+  Weiterleitungen gelten als „kein Pelican“, Antworten sind in Größe und Zeit begrenzt. Der Schlüssel wird
+  nicht gespeichert.
+- **Vorschau (`packages/shared/src/pelican/plan.ts`):** reine Funktion aus gelesenem Stand, eigener
+  Datenbank und Entscheidungen des Admins (Node- und Egg-Zuordnung, Serverauswahl). Fehler blockieren
+  einen Server, Hinweise nicht. Sub-User-Rechte übersetzt `permissions.ts`.
+- **Passwörter:** Die API liefert keine Hashes. Optional eine eingefügte Liste aus
+  `SELECT email, password FROM users`, nur bcrypt; sie liegt bis zum Übernehmen/Verwerfen im `ImportRun`
+  und wird dann gelöscht. Umstellung auf argon2id beim ersten Login (vorhandene Logik).
+- **Lauf (`ImportRun`):** `PREVIEW` (Stand und Entscheidungen) → `RUNNING` (nach dem Übernehmen,
+  `mapping.created` mit den neuen IDs) → `COMPLETED`. Übernehmen läuft in einer Transaktion; der Wechsel
+  PREVIEW → RUNNING sperrt den Lauf gegen doppeltes Absenden. Vorhandene Nutzer werden per E-Mail
+  zugeordnet, Pelican-Admins werden hier **keine** Admins. 1:1 übernommene Eggs landen in der Kategorie
+  „Pelican“ (Namenskonflikt → Nummer, UUID-Konflikt → neue UUID). `externalId` entfällt, wenn sie vergeben
+  ist. Variablenwerte werden ohne Regelprüfung übernommen, die Kapazität der Node wird nicht geprüft.
+- **Status `importing`:** gesperrt sind Power, Neuinstallation, Sperren, Konsole (Ticket 409 `importing`),
+  Datei-API (409 `server_importing`) und SFTP. Der Daemon lehnt Start, Installation und Dateizugriffe
+  während des Verschiebens ebenfalls ab (`server_importing`).
+- **Dateien (Daemon, `internal/pelican`):** `GET/POST/DELETE /api/servers/{uuid}/import`.
+  - Vorbedingungen: Server offline, keine laufenden Dateiaufträge, Pelican-Container (`<uuid>`) nicht
+    laufend, Ziel leer.
+  - `os.Rename`, bei `EXDEV` Kopie (Rechte, Zeiten, Links) und danach Löschen des Originals; danach
+    `chown` auf den Container-Nutzer. Fortschritt in Bytes.
+  - Zustand je Server in `<data>/imports/<uuid>.json`; nach einem Neustart wird eine halbe Kopie gelöscht
+    bzw. das Löschen des Originals fortgesetzt.
+  - Rückweg (`revert`) in umgekehrter Richtung, solange der Eintrag existiert; `DELETE` (Abschluss)
+    entfernt ihn.
+- **Freigabe:** Die Import-Übersicht fragt die Daemons ab. Meldet einer `imported`, setzt das Panel den
+  Status auf frei bzw. `suspended`, wenn der Server in Pelican gesperrt war. Beim Rückweg setzt das Panel
+  `importing` erst, nachdem der Daemon den Auftrag angenommen hat.
+- **Abweichungen von §15:**
+  - Der Daemon stoppt den Pelican-Container nicht selbst; der Admin stoppt den Server in Pelican, der
+    Daemon prüft das über Docker.
+  - Die API-Adresse hinter einem Proxy ist jetzt `127.0.0.1:8443` (vorher 8080, kollidierte mit Wings).
+  - systemd bindet `/var/lib/pelican` und `/var/lib/gsp` getrennt ein, daher wird standardmäßig kopiert;
+    ein Drop-in mit `ReadWritePaths=/var/lib` erlaubt sofortiges Verschieben (`docs/IMPORT.md`).
+- **Tests:** Go-Tests für Umzug, Rückweg, Kopie über Dateisystemgrenzen, Vorbedingungen und Wiederaufnahme
+  nach Abbruch; Vertragstests für den Status; Vitest für Schemas, Zuordnung und Client
+  (`pelican/fixture.ts` simuliert die API); Playwright-Test mit simuliertem Pelican (`e2e/tests/import.spec.ts`).

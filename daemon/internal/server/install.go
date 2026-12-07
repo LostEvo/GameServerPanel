@@ -33,6 +33,9 @@ func (s *Server) Install(reinstall bool) error {
 	case s.installing:
 		s.mu.Unlock()
 		return ErrInstalling
+	case s.importing:
+		s.mu.Unlock()
+		return ErrImporting
 	}
 	if s.crashTimer != nil {
 		s.crashTimer.Stop()

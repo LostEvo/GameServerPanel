@@ -14,6 +14,7 @@ import {
   daemonFileListSchema,
   daemonUploadStateSchema,
 } from "./files";
+import { daemonImportStatusSchema } from "./imports";
 import { DAEMON_API_VERSION, daemonMetricsSchema, daemonSystemSchema } from "./protocol";
 import {
   daemonInstallLogSchema,
@@ -101,5 +102,13 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(jobs.jobs.map((job) => job.status)).toEqual(["running", "completed", "failed"]);
     const states = daemonUploadStateSchema.array().parse(contract("upload-states"));
     expect(states[1]?.entry?.name).toBe("map.bsp");
+  });
+
+  it("Import-Status aus Pelican passt zum Schema", () => {
+    const none = daemonImportStatusSchema.parse(contract("import-status-none"));
+    expect(none.state).toBe("none");
+    expect(none.source.exists).toBe(true);
+    const imported = daemonImportStatusSchema.parse(contract("import-status-imported"));
+    expect(imported).toMatchObject({ state: "imported", direction: "import", method: "rename" });
   });
 });

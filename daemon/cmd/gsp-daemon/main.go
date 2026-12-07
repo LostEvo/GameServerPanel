@@ -23,6 +23,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
 	"github.com/lostevo/gameserverpanel/daemon/internal/panel"
+	"github.com/lostevo/gameserverpanel/daemon/internal/pelican"
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/sftpd"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
@@ -237,6 +238,26 @@ func run(configPath string, logger *slog.Logger) error {
 		return fmt.Errorf("SFTP-Port %s nicht verfügbar: %w", cfg.SFTPAddress(), err)
 	}
 
+	mover, err := pelican.New(pelican.Options{
+		SourceDir: cfg.Import.PelicanVolumes,
+		StateDir:  cfg.ImportsDirectory(),
+		Lookup: func(uuid string) (pelican.Target, error) {
+			instance, err := manager.Get(uuid)
+			if err != nil {
+				return nil, err
+			}
+			return instance, nil
+		},
+		Containers: dockerClient.Runtime(),
+		UID:        cfg.System.ContainerUID,
+		GID:        cfg.System.ContainerGID,
+		Logger:     logger,
+	})
+	if err != nil {
+		return err
+	}
+	defer mover.Wait()
+
 	server := api.New(api.Options{
 		Config:   cfg,
 		Host:     h,
@@ -246,6 +267,7 @@ func run(configPath string, logger *slog.Logger) error {
 		Tokens:   verifier,
 		Activity: activityQueue,
 		SFTP:     sftpServer,
+		Imports:  mover,
 		Logger:   logger,
 		Version:  version.Version,
 	})

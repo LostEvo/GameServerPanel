@@ -19,4 +19,6 @@ var (
 	ErrRunning       = &Error{"server_running", http.StatusConflict, "Der Server läuft bereits."}
 	ErrDiskExceeded  = &Error{"disk_exceeded", http.StatusConflict, "Der Speicherplatz des Servers ist voll."}
 	ErrDockerFailure = &Error{"docker_unavailable", http.StatusServiceUnavailable, "Docker ist nicht erreichbar."}
+	ErrImporting     = &Error{"server_importing", http.StatusConflict, "Die Dateien des Servers werden gerade übernommen."}
+	ErrFileJobs      = &Error{"file_jobs_running", http.StatusConflict, "Für den Server laufen noch Datei-Aufträge."}
 )

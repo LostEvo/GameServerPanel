@@ -4,3 +4,4 @@ export * from "./env";
 export * from "./totp";
 export * from "./daemon-token";
 export * from "./ssh-key";
+export * from "./pelican-client";

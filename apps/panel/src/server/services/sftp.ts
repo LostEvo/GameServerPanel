@@ -89,7 +89,7 @@ export async function authenticateSftp(nodeId: string, request: SftpAuthRequest)
       subusers: { where: { userId: user.id }, select: { permissions: true } },
     },
   });
-  if (!server || server.status === "suspended") {
+  if (!server || server.status === "suspended" || server.status === "importing") {
     return { status: "denied" };
   }
   const access = serverPermissionsFor({

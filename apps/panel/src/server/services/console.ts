@@ -48,7 +48,8 @@ export interface ConsoleTicket {
 }
 
 export type ConsoleTicketResult =
-  { status: "ok"; ticket: ConsoleTicket } | { status: "error"; error: "not_found" | "suspended" };
+  | { status: "ok"; ticket: ConsoleTicket }
+  | { status: "error"; error: "not_found" | "suspended" | "importing" };
 
 /**
  * Stellt ein kurzlebiges Token für die Konsole aus. Es gilt nur für diesen Server auf seiner Node und enthält
@@ -68,6 +69,10 @@ export async function issueConsoleTicket(access: ServerAccess): Promise<ConsoleT
   }
   if (server.status === "suspended") {
     return { status: "error", error: "suspended" };
+  }
+  // Während der Übernahme läuft der Server noch unter Pelican oder seine Dateien werden verschoben
+  if (server.status === "importing") {
+    return { status: "error", error: "importing" };
   }
   const permissions = DAEMON_TOKEN_PERMISSIONS.filter((permission) => canServer(access, permission));
   const { token, claims } = signDaemonToken(daemonSigningKey(), {

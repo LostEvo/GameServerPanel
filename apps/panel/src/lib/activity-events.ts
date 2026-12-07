@@ -55,6 +55,12 @@ export const ACTIVITY_EVENTS = [
   "admin:server.reinstalled",
   "admin:server.suspended",
   "admin:server.unsuspended",
+  "admin:server.import.started",
+  "admin:server.import.ready",
+  "admin:import.read",
+  "admin:import.applied",
+  "admin:import.completed",
+  "admin:import.discarded",
   "server:power.start",
   "server:power.stop",
   "server:power.restart",
@@ -167,6 +173,10 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "admin:server.created": ["name"],
   "admin:server.updated": ["section"],
   "admin:server.deleted": ["name"],
+  "admin:server.import.started": ["direction"],
+  "admin:import.read": ["servers"],
+  "admin:import.applied": ["servers"],
+  "admin:import.completed": ["servers"],
   "server:console.command": ["command"],
   "server:install.completed": ["reinstall"],
   "server:install.failed": ["reinstall"],
@@ -188,7 +198,7 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
 };
 
 /** Platzhalter, die als Zahl formatiert werden (Plural). */
-const NUMERIC_PARAMS = new Set(["count", "created", "deleted"]);
+const NUMERIC_PARAMS = new Set(["count", "created", "deleted", "servers"]);
 
 /** Höchstlänge eines eingesetzten Werts; Befehle und URLs können lang sein. */
 export const ACTIVITY_VALUE_MAX_LENGTH = 200;

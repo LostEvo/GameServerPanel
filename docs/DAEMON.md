@@ -71,12 +71,12 @@ deshalb übernimmt Caddy auch TLS für den Daemon.
 | Hinter einem Reverse-Proxy | an                 |
 | SFTP-Port                  | `2022`             |
 
-Die erzeugte Konfiguration lässt den Daemon dann nur lokal auf `127.0.0.1:8080` lauschen. Im
+Die erzeugte Konfiguration lässt den Daemon dann nur lokal auf `127.0.0.1:8443` lauschen. Im
 Caddyfile:
 
 ```caddyfile
 node1.lostevo.de {
-	reverse_proxy 127.0.0.1:8080
+	reverse_proxy 127.0.0.1:8443
 }
 ```
 

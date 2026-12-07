@@ -1,0 +1,89 @@
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { ImportIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { requireAdminPermission } from "@/server/auth/guards";
+import { listImportRuns } from "@/server/services/pelican-import";
+import { NewImportForm } from "./new-import-form";
+import { RUN_STATUS_TONE } from "./status";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("admin.import");
+  return { title: t("title") };
+}
+
+export default async function AdminImportPage() {
+  await requireAdminPermission("import.run");
+  const [t, format, runs] = await Promise.all([
+    getTranslations("admin.import"),
+    getFormatter(),
+    listImportRuns(),
+  ]);
+  return (
+    <>
+      <PageHeader title={t("title")} description={t("description")} />
+      <div className="grid gap-5">
+        <Notice tone="info" title={t("steps.title")}>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+            <li>{t("steps.read")}</li>
+            <li>{t("steps.preview")}</li>
+            <li>{t("steps.apply")}</li>
+            <li>{t("steps.files")}</li>
+            <li>{t("steps.complete")}</li>
+          </ol>
+        </Notice>
+        <NewImportForm />
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("runs")}</CardTitle>
+          </CardHeader>
+          {runs.length === 0 ? (
+            <EmptyState icon={ImportIcon} title={t("empty")} />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("source")}</TableHead>
+                  <TableHead>{t("status")}</TableHead>
+                  <TableHead>{t("servers")}</TableHead>
+                  <TableHead>{t("created")}</TableHead>
+                  <TableHead>{t("updated")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {runs.map((run) => (
+                  <TableRow key={run.id}>
+                    <TableCell>
+                      <Link
+                        href={`/admin/import/${run.id}` as Route}
+                        className="font-medium text-fg hover:text-accent"
+                      >
+                        {run.sourceUrl}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <Badge tone={RUN_STATUS_TONE[run.status]}>{t(`runStatus.${run.status}`)}</Badge>
+                    </TableCell>
+                    <TableCell className="data text-fg-muted">{run.servers}</TableCell>
+                    <TableCell className="text-fg-muted">
+                      {format.dateTime(run.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+                    </TableCell>
+                    <TableCell className="text-fg-muted">
+                      {format.dateTime(run.updatedAt, { dateStyle: "medium", timeStyle: "short" })}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}

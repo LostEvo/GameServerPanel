@@ -36,6 +36,13 @@ type Config struct {
 	SFTP     SFTP   `yaml:"sftp"`
 	System   System `yaml:"system"`
 	Docker   Docker `yaml:"docker"`
+	Import   Import `yaml:"import"`
+}
+
+// Import beschreibt, woher der Daemon Server aus einem anderen Panel übernimmt.
+type Import struct {
+	// PelicanVolumes ist das Datenverzeichnis von Wings (dort data: in /etc/pelican/config.yml).
+	PelicanVolumes string `yaml:"pelican_volumes"`
 }
 
 // API beschreibt den HTTP-Server des Daemons.
@@ -183,6 +190,9 @@ func (c *Config) applyDefaults() {
 	if c.System.LogRetentionDays == 0 {
 		c.System.LogRetentionDays = 14
 	}
+	if c.Import.PelicanVolumes == "" {
+		c.Import.PelicanVolumes = "/var/lib/pelican/volumes"
+	}
 	c.API.TLS.Domain = strings.ToLower(strings.TrimSpace(c.API.TLS.Domain))
 }
 
@@ -266,6 +276,12 @@ func (c *Config) Validate() error {
 	if c.System.LogRetentionDays < 1 || c.System.LogRetentionDays > 365 {
 		fail("system.log_retention_days: 1–365 erwartet")
 	}
+	if !filepath.IsAbs(c.Import.PelicanVolumes) || filepath.Clean(c.Import.PelicanVolumes) == "/" {
+		fail("import.pelican_volumes: absoluter Pfad erwartet, z. B. /var/lib/pelican/volumes")
+	} else if dataDir := filepath.Clean(c.System.DataDirectory); filepath.Clean(c.Import.PelicanVolumes) == dataDir ||
+		strings.HasPrefix(filepath.Clean(c.Import.PelicanVolumes)+"/", dataDir+"/") {
+		fail("import.pelican_volumes: darf nicht im Datenverzeichnis des Daemons liegen")
+	}
 	return errors.Join(errs...)
 }
 
@@ -313,6 +329,12 @@ func (c *Config) InstallDirectory() string {
 // ohne Kopieren ins Volume verschoben werden können.
 func (c *Config) UploadsDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "uploads")
+}
+
+// ImportsDirectory hält den Fortschritt übernommener Server (<uuid>.json), solange der Rückweg zu
+// Pelican offen ist.
+func (c *Config) ImportsDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "imports")
 }
 
 // CertDirectory ist der Cache für ACME-Zertifikate.

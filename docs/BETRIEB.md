@@ -21,6 +21,8 @@ Details zum Daemon in [DAEMON.md](DAEMON.md).
 Die Game-Server laufen nicht im Panel, sondern auf **Nodes**: Linux-Hosts mit Docker und dem Daemon
 `gsp-daemon`. Panel und Node dürfen derselbe Server sein.
 
+Umzug aus Pelican (Wings und Daemon nebeneinander, Dateien übernehmen): [`IMPORT.md`](IMPORT.md).
+
 Alle Container laufen ohne Root-Rechte (außer MariaDB, Redis und Caddy in ihren offiziellen Images),
 mit schreibgeschütztem Dateisystem, ohne Linux-Capabilities und mit `no-new-privileges`.
 
@@ -145,7 +147,7 @@ Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
 Caddy belegt bereits 80 und 443. Der Daemon lauscht deshalb lokal und Caddy leitet weiter:
 
 1. Im Panel für die Node Protokoll **HTTPS**, Daemon-Port **443** und **Hinter einem Reverse-Proxy**
-   wählen. Die erzeugte Konfiguration lässt den Daemon dann nur unter `127.0.0.1:8080` ohne eigenes
+   wählen. Die erzeugte Konfiguration lässt den Daemon dann nur unter `127.0.0.1:8443` ohne eigenes
    TLS lauschen.
 2. Die Caddy-Seite anlegen und die Domain der Node eintragen:
 

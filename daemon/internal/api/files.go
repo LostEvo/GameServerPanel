@@ -78,6 +78,9 @@ func (s *Server) fileServer(w http.ResponseWriter, r *http.Request, write bool) 
 	case snapshot.Suspended:
 		s.writeServerError(w, server.ErrSuspended)
 		return nil, false
+	case instance.Importing():
+		s.writeServerError(w, server.ErrImporting)
+		return nil, false
 	case write && snapshot.Installing:
 		s.writeServerError(w, server.ErrInstalling)
 		return nil, false

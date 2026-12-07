@@ -17,12 +17,16 @@ export interface ConsoleTicket {
 export type TicketResult =
   | { ok: true; ticket: ConsoleTicket }
   /** retry: vorübergehend (Netz, Rate-Limit); sonst endgültig */
-  | { ok: false; reason: "signed_out" | "not_found" | "suspended" | "unavailable"; retry: boolean };
+  | {
+      ok: false;
+      reason: "signed_out" | "not_found" | "suspended" | "importing" | "unavailable";
+      retry: boolean;
+    };
 
 export type ConnectionState = "connecting" | "open" | "reconnecting" | "closed";
 
 /** Warum die Verbindung endgültig beendet ist. */
-export type ClosedReason = "suspended" | "deleted" | "signed_out" | "not_found";
+export type ClosedReason = "suspended" | "importing" | "deleted" | "signed_out" | "not_found";
 
 export interface StatsPoint {
   ts: number;
@@ -406,8 +410,10 @@ export async function requestTicket(shortId: string): Promise<TicketResult> {
       return { ok: false, reason: "signed_out", retry: false };
     case 404:
       return { ok: false, reason: "not_found", retry: false };
-    case 409:
-      return { ok: false, reason: "suspended", retry: false };
+    case 409: {
+      const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+      return { ok: false, reason: body?.error === "importing" ? "importing" : "suspended", retry: false };
+    }
     default:
       return { ok: false, reason: "unavailable", retry: true };
   }

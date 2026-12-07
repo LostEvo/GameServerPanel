@@ -33,6 +33,11 @@ import {
   type DaemonFileList,
 } from "../daemon/files";
 import {
+  daemonImportStatusSchema,
+  type DaemonImportDirection,
+  type DaemonImportStatus,
+} from "../daemon/imports";
+import {
   daemonMetricsSchema,
   daemonSystemSchema,
   type DaemonMetrics,
@@ -274,6 +279,45 @@ export async function sendDaemonCommand(
   options?: DaemonRequestOptions,
 ): Promise<void> {
   await daemonSend(target, "POST", `${serverPath(uuid)}/commands`, { command }, null, options);
+}
+
+/** Stand des Datei-Umzugs aus Pelican für einen Server. */
+export function fetchDaemonImport(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonImportStatus> {
+  return daemonGet(target, `${serverPath(uuid)}/import`, daemonImportStatusSchema, options);
+}
+
+/** Beginnt den Umzug der Dateien aus Pelican (import) oder zurück (revert); er läuft im Hintergrund. */
+export async function startDaemonImport(
+  target: DaemonTarget,
+  uuid: string,
+  direction: DaemonImportDirection,
+  options?: DaemonRequestOptions,
+): Promise<DaemonImportStatus> {
+  const status = await daemonSend(
+    target,
+    "POST",
+    `${serverPath(uuid)}/import`,
+    { direction },
+    daemonImportStatusSchema,
+    { timeoutMs: 30_000, ...options },
+  );
+  if (!status) {
+    throw new DaemonError("invalid_response", "Leere Antwort des Daemons.");
+  }
+  return status;
+}
+
+/** Schließt den Import ab; danach ist kein Rückweg zu Pelican mehr möglich. */
+export async function forgetDaemonImport(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "DELETE", `${serverPath(uuid)}/import`, undefined, null, options);
 }
 
 export function fetchDaemonServers(

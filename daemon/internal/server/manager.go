@@ -183,6 +183,16 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 		m.mu.Unlock()
 		return ErrNotFound
 	}
+	// Während eines Umzugs gehören die Dateien halb hierhin, halb nach Pelican: nicht löschen.
+	// deleted wird in derselben Sperre gesetzt, damit BeginImport danach sicher scheitert.
+	server.mu.Lock()
+	if server.importing {
+		server.mu.Unlock()
+		m.mu.Unlock()
+		return ErrImporting
+	}
+	server.deleted = true
+	server.mu.Unlock()
 	delete(m.servers, uuid)
 	m.mu.Unlock()
 

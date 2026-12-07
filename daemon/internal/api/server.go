@@ -41,7 +41,9 @@ type Options struct {
 	// Activity nimmt Konsolenbefehle für das Aktivitätsprotokoll des Panels an (optional).
 	Activity ActivitySink
 	// SFTP trennt SFTP-Sitzungen bei Entzug, Sperre und Löschen (optional).
-	SFTP    SessionCloser
+	SFTP SessionCloser
+	// Imports übernimmt Server-Dateien aus Pelican (optional).
+	Imports ImportService
 	Logger  *slog.Logger
 	Version string
 }
@@ -98,6 +100,11 @@ func (s *Server) Handler() http.Handler {
 		http.MethodDelete: auth(s.handleDeleteServer),
 	})
 	routes(mux, "/api/servers/{uuid}/install", methods{http.MethodPost: auth(s.handleInstallServer)})
+	routes(mux, "/api/servers/{uuid}/import", methods{
+		http.MethodGet:    auth(s.handleImportStatus),
+		http.MethodPost:   auth(s.handleImportStart),
+		http.MethodDelete: auth(s.handleImportForget),
+	})
 	routes(mux, "/api/servers/{uuid}/install-log", methods{http.MethodGet: auth(s.handleInstallLog)})
 	routes(mux, "/api/servers/{uuid}/power", methods{http.MethodPost: auth(s.handlePower)})
 	routes(mux, "/api/servers/{uuid}/commands", methods{http.MethodPost: auth(s.handleCommand)})

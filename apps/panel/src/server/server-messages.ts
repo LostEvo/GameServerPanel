@@ -12,6 +12,15 @@ const DAEMON_CODES = new Set([
   "server_running",
   "disk_exceeded",
   "docker_unavailable",
+  "server_importing",
+  "file_jobs_running",
+  "import_unavailable",
+  "import_source_missing",
+  "import_source_invalid",
+  "import_pelican_running",
+  "import_target_not_empty",
+  "import_invalid_state",
+  "import_busy",
 ]);
 
 /** Verständliche Meldung für einen Fehler des Daemons; bekannte Fehlercodes haben Vorrang. */

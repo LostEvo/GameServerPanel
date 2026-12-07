@@ -4,6 +4,6 @@
 # Im Panel für die Node: Protokoll HTTPS, Daemon-Port 443, „Hinter einem Reverse-Proxy“ an.
 node1.example.com {
 	# Uploads gehen direkt an den Daemon; keine Größenbegrenzung durch Caddy
-	reverse_proxy 127.0.0.1:8080
+	reverse_proxy 127.0.0.1:8443
 	header -Server
 }

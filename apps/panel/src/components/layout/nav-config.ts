@@ -5,6 +5,7 @@ import {
   BoxesIcon,
   EggIcon,
   HistoryIcon,
+  ImportIcon,
   MailPlusIcon,
   MapPinIcon,
   ServerIcon,
@@ -27,7 +28,8 @@ export type NavLabelKey =
   | "roles"
   | "invites"
   | "settings"
-  | "activity";
+  | "activity"
+  | "import";
 
 export interface NavItem {
   id: string;
@@ -124,6 +126,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: MailPlusIcon,
         match: "prefix",
         permission: "users.manage",
+      },
+      {
+        id: "admin.import",
+        href: "/admin/import",
+        labelKey: "import",
+        icon: ImportIcon,
+        match: "prefix",
+        permission: "import.run",
       },
       {
         id: "admin.activity",

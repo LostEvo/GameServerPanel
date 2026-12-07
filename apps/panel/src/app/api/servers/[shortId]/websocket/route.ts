@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sh
   if (result.status === "error") {
     return NextResponse.json(
       { error: result.error },
-      { status: result.error === "suspended" ? 409 : 404, headers: NO_STORE },
+      { status: result.error === "not_found" ? 404 : 409, headers: NO_STORE },
     );
   }
   return NextResponse.json(result.ticket, { headers: NO_STORE });

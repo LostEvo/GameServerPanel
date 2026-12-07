@@ -57,8 +57,8 @@ function respond<T>(result: FileResult<T>, status = 200): NextResponse {
   if (result.error === "not_found") {
     return jsonError(404, "not_found");
   }
-  if (result.error === "suspended") {
-    return jsonError(409, "server_suspended");
+  if (result.error !== "daemon") {
+    return jsonError(409, result.error === "suspended" ? "server_suspended" : "server_importing");
   }
   const { failure } = result;
   if (failure.kind === "http" && failure.status !== null && failure.status >= 400 && failure.status < 500) {

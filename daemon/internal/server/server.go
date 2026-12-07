@@ -90,10 +90,12 @@ type Server struct {
 	// uuid ändert sich nie und darf ohne Sperre gelesen werden.
 	uuid string
 
-	mu               sync.Mutex
-	cfg              Config
-	state            State
-	installing       bool
+	mu         sync.Mutex
+	cfg        Config
+	state      State
+	installing bool
+	// importing: Die Dateien werden gerade verschoben (Pelican-Import); Start, Installation und Dateizugriff ruhen.
+	importing        bool
 	deleted          bool
 	diskBytes        int64
 	crashes          []time.Time
@@ -293,6 +295,8 @@ func (s *Server) Start() error {
 		return ErrNotFound
 	case s.installing:
 		return ErrInstalling
+	case s.importing:
+		return ErrImporting
 	case s.cfg.Suspended:
 		return ErrSuspended
 	case s.state != StateOffline:
@@ -314,6 +318,48 @@ func (s *Server) Start() error {
 	s.notifyLocked()
 	go s.boot(cfg)
 	return nil
+}
+
+// BeginImport reserviert den Server für das Verschieben seiner Dateien. Er muss offline sein, darf
+// nicht installiert werden und keine Datei-Aufträge haben. EndImport gibt ihn wieder frei.
+func (s *Server) BeginImport() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case s.deleted:
+		return ErrNotFound
+	case s.installing:
+		return ErrInstalling
+	case s.importing:
+		return ErrImporting
+	case s.state != StateOffline:
+		return ErrRunning
+	}
+	for _, job := range s.files.Jobs() {
+		if job.FinishedAt == nil {
+			return ErrFileJobs
+		}
+	}
+	if s.crashTimer != nil {
+		s.crashTimer.Stop()
+		s.crashTimer = nil
+	}
+	s.importing = true
+	return nil
+}
+
+// EndImport beendet die Reservierung aus BeginImport; diskBytes misst der nächste Lauf neu.
+func (s *Server) EndImport() {
+	s.mu.Lock()
+	s.importing = false
+	s.mu.Unlock()
+}
+
+// Importing meldet, ob die Dateien gerade verschoben werden.
+func (s *Server) Importing() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.importing
 }
 
 // abortBoot setzt den Server nach einem gescheiterten Start auf offline.

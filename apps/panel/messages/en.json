@@ -45,7 +45,8 @@
       "eggs": "Eggs",
       "servers": "My servers",
       "adminServers": "Servers",
-      "activity": "Activity"
+      "activity": "Activity",
+      "import": "Pelican import"
     }
   },
   "status": {
@@ -889,7 +890,7 @@
         "daemonPortHint": "Port the panel and browsers use to reach the daemon.",
         "sftpPort": "SFTP port",
         "behindProxy": "Behind a reverse proxy",
-        "behindProxyHint": "A reverse proxy (e.g. Caddy) handles TLS and forwards to 127.0.0.1:8080. Set the daemon port to the proxy's port, usually 443.",
+        "behindProxyHint": "A reverse proxy (e.g. Caddy) handles TLS and forwards to 127.0.0.1:8443. Set the daemon port to the proxy's port, usually 443.",
         "resources": "Resources",
         "resourcesDescription": "How much memory and disk space may be allocated to servers.",
         "memory": "Memory (MiB)",
@@ -1266,6 +1267,204 @@
         "force": "Delete even if the node is unreachable",
         "forceHint": "Files then stay on the node and must be removed by hand."
       }
+    },
+    "import": {
+      "title": "Pelican import",
+      "description": "Take over users, eggs and servers from a Pelican panel. Servers keep their UUID, ports and files.",
+      "steps": {
+        "title": "How the import works",
+        "read": "Read Pelican with an application API key.",
+        "preview": "In the preview, map nodes and eggs and select servers.",
+        "apply": "Apply: users, eggs and servers are created; the servers stay locked.",
+        "files": "For each server, stop it in Pelican and take over its files. Until completion you can go back to Pelican.",
+        "complete": "Complete the import, then remove Pelican and Wings."
+      },
+      "form": {
+        "title": "New import",
+        "description": "The API key is only used for reading and is not stored.",
+        "url": "Pelican address",
+        "urlHint": "The address of the Pelican panel.",
+        "apiKey": "Application API key",
+        "apiKeyHint": "In Pelican under Admin → API keys, with read access to users, nodes, allocations, eggs and servers.",
+        "passwordHashes": "Password hashes (optional)",
+        "passwordHashesHint": "One line per user: email and bcrypt hash. Without a hash, users set a new password via “Forgot password”.",
+        "hashQuery": "The API does not return passwords. This query in the Pelican database returns the list:",
+        "hashQueryLabel": "SQL query for the password hashes",
+        "submit": "Read Pelican"
+      },
+      "pelicanErrors": {
+        "unreachable": "Pelican cannot be reached at this address.",
+        "timeout": "Pelican did not respond in time.",
+        "unauthorized": "Pelican rejected the API key.",
+        "forbidden": "The API key lacks read access (users, nodes, allocations, eggs, servers).",
+        "not_pelican": "No Pelican panel responds at this address.",
+        "http": "Pelican responded with HTTP {status}.",
+        "invalid_response": "Pelican's response has an unexpected format.",
+        "too_large": "Pelican's response is too large."
+      },
+      "runs": "Previous imports",
+      "empty": "No imports yet",
+      "source": "Source",
+      "status": "Status",
+      "servers": "Servers",
+      "created": "Started",
+      "updated": "Last changed",
+      "runStatus": {
+        "PREVIEW": "Preview",
+        "RUNNING": "Taking over files",
+        "COMPLETED": "Completed",
+        "FAILED": "Failed"
+      },
+      "broken": "The stored data of this import is incomplete.",
+      "applied": "{count, plural, one {# server created.} other {# servers created.}}",
+      "appliedPending": "{count, plural, one {One node was unreachable; it fetches the configuration on its next start.} other {# nodes were unreachable; they fetch the configuration on their next start.}}",
+      "errors": {
+        "not_found": "This import no longer exists.",
+        "invalid_state": "Not possible in the current state of the import. Reload the page.",
+        "not_ready": "The preview is no longer valid (e.g. a port or name was taken meanwhile). Check it again. {detail}",
+        "server_not_found": "This server is not (or no longer) part of the import.",
+        "files_pending": "The files of these servers are not on the node yet: {detail}",
+        "daemon": "The node rejected the action."
+      },
+      "issues": {
+        "node_unmapped": "No target node selected",
+        "node_unknown": "The selected node no longer exists",
+        "egg_unmapped": "No egg mapped",
+        "egg_export_failed": "Egg export from Pelican failed: {detail}",
+        "owner_missing": "Owner not found in Pelican",
+        "uuid_taken": "A server with this UUID already exists here",
+        "short_id_taken": "The short ID is already taken here",
+        "allocation_missing": "No primary allocation",
+        "allocation_invalid": "Invalid address {ip}:{port}",
+        "allocation_taken": "{ip}:{port} is already taken on the node",
+        "image_invalid": "Invalid Docker image: {image}",
+        "limits_invalid": "Invalid resource limits"
+      },
+      "warnings": {
+        "variable_unknown": "Variable {env} does not exist in the target egg; its value is dropped",
+        "threads_invalid": "CPU pinning “{value}” is invalid and is dropped",
+        "subuser_missing": "Subuser #{userId} is missing in Pelican and is dropped",
+        "permission_unknown": "Permissions of {user} without equivalent: {permissions}",
+        "suspended": "Suspended in Pelican; stays suspended here"
+      },
+      "preview": {
+        "servers": "Servers in Pelican",
+        "selected": "{count, plural, one {# selected} other {# selected}}",
+        "users": "Users in Pelican",
+        "needed": "{count, plural, one {# needed} other {# needed}}",
+        "eggs": "Eggs in Pelican",
+        "passwords": "Password hashes",
+        "invalidLines": "{count, plural, one {# invalid line} other {# invalid lines}}",
+        "stopFirst": "Stop servers in Pelican first",
+        "stopFirstBody": "A server's files are only taken over once its container is stopped in Pelican. Until then it keeps running under Pelican. Nodes hosting Pelican servers need this panel's daemon in addition to Wings.",
+        "nodesTitle": "Nodes",
+        "nodesDescription": "Map each Pelican node to the node of this panel that runs on the same machine.",
+        "pelicanNode": "Node in Pelican",
+        "targetNode": "Node here",
+        "targetNodeFor": "Node here for {name}",
+        "noNode": "Not mapped",
+        "eggsTitle": "Eggs",
+        "eggsDescription": "Use an existing egg (variables matched by environment name) or take the egg over from Pelican 1:1.",
+        "pelicanEgg": "Egg in Pelican",
+        "usedBy": "Servers",
+        "targetEgg": "Egg here",
+        "targetEggFor": "Egg here for {name}",
+        "noEgg": "Not mapped",
+        "importEgg": "Take over from Pelican (category “Pelican”)",
+        "exportError": "Export not available: {detail}",
+        "serversTitle": "Servers",
+        "serversDescription": "UUID, ports, limits, startup command, variables and subusers are taken over.",
+        "selectAll": "Select all",
+        "include": "Take over {name}",
+        "server": "Server",
+        "owner": "Owner",
+        "placement": "Node / egg",
+        "ports": "Ports",
+        "check": "Check",
+        "limits": "{memory} MiB RAM · {disk} MiB disk · {cpu} % CPU",
+        "skipped": "Not selected",
+        "usersTitle": "Users",
+        "usersDescription": "Users are matched by email address; missing ones are created. Admin rights from Pelican are not taken over.",
+        "email": "Email",
+        "username": "Username",
+        "userState": "Mapping",
+        "password": "Password",
+        "rootAdmin": "Admin in Pelican",
+        "userExisting": "Existing",
+        "userNew": "Will be created",
+        "passwordKept": "Kept",
+        "passwordImported": "From Pelican, switched to argon2id on first login",
+        "passwordReset": "Via “Forgot password”",
+        "ready": "{count, plural, one {# server can be taken over.} other {# servers can be taken over.}}",
+        "nothingSelected": "No server selected.",
+        "blocked": "{count, plural, one {# server still has errors.} other {# servers still have errors.}}",
+        "discard": "Discard",
+        "discardDescription": "The preview and the stored password hashes are deleted. Nothing changes in Pelican.",
+        "apply": "Apply",
+        "applyDescription": "{count, plural, one {# server is} other {# servers are}} created with {users, plural, one {# user} other {# users}}. The servers stay locked until their files have been taken over; nothing changes in Pelican."
+      },
+      "dashboard": {
+        "servers": "Servers",
+        "filesImported": "{count, plural, one {# with files here} other {# with files here}}",
+        "users": "New users",
+        "usersMatched": "{count, plural, one {# existing matched} other {# existing matched}}",
+        "passwords": "Passwords taken over",
+        "eggs": "New eggs",
+        "allocations": "{count, plural, one {# new allocation} other {# new allocations}}",
+        "howTo": "Take over files per server",
+        "howToBody": "Stop the server in the Pelican panel and click “Take over files”. The daemon moves /var/lib/pelican/volumes/<uuid> to /var/lib/gsp/volumes/<uuid> and then releases the server. Until completion you can start it there again with “Back to Pelican”.",
+        "completedAt": "Completed on {date}",
+        "completedBody": "The way back to Pelican is closed. Once no servers run under Pelican anymore, you can remove Wings and Pelican.",
+        "title": "Servers",
+        "description": "State of the files on the nodes.",
+        "refresh": "Refresh",
+        "server": "Server",
+        "panelStatus": "In the panel",
+        "files": "Files",
+        "pelican": "Pelican container",
+        "actions": "Actions",
+        "released": "Released",
+        "deleted": "Deleted",
+        "pelicanSuspended": "Suspended in Pelican",
+        "daemonFailure": "Node unreachable: {message}",
+        "sourcePresent": "Files present in Pelican",
+        "sourceMissing": "No files in Pelican",
+        "fileStates": {
+          "unknown": "Unknown",
+          "deleted": "–",
+          "waiting": "Still in Pelican",
+          "moving": "Being taken over",
+          "imported": "Taken over",
+          "reverting": "Going back to Pelican",
+          "failed": "Failed",
+          "done": "Completed"
+        },
+        "methods": {
+          "rename": "moved",
+          "copy": "copied"
+        },
+        "containers": {
+          "missing": "No container",
+          "stopped": "Stopped",
+          "running": "Running – stop it in Pelican first",
+          "unknown": "Docker unreachable"
+        },
+        "import": "Take over files of {name}",
+        "importShort": "Take over files",
+        "importDescription": "The daemon moves {path} to the node. Afterwards the server only runs via this panel, on the same ports.",
+        "retry": "Try again",
+        "revert": "Return {name} to Pelican",
+        "revertShort": "Back to Pelican",
+        "revertDescription": "The server must be stopped here. Its files go back to /var/lib/pelican/volumes; afterwards you can start it in Pelican again.",
+        "importStarted": "The files are being taken over.",
+        "revertStarted": "The files are going back to Pelican.",
+        "completeTitle": "Complete import",
+        "completeDescription": "Afterwards there is no way back to Pelican; Pelican and Wings can be removed.",
+        "notCompletable": "The import can be completed once the files of all servers are here (or you deleted servers you don't need).",
+        "complete": "Complete import",
+        "completeConfirm": "The way back to Pelican is closed. This cannot be undone.",
+        "completed": "The import is complete."
+      }
     }
   },
   "mail": {
@@ -1421,7 +1620,8 @@
       "primary": "Primary port",
       "installFailed": "The installation failed. Check the variables and start a reinstall.",
       "installing": "The server is being installed. This can take a few minutes.",
-      "suspended": "The server is suspended and cannot be started."
+      "suspended": "The server is suspended and cannot be started.",
+      "importing": "This server is being imported from Pelican. Console, files and power actions become available once its files have arrived here."
     },
     "startup": {
       "command": "Startup command",
@@ -1455,7 +1655,8 @@
       "capacity_disk": "Not enough disk left on the node (including overallocation).",
       "installing": "The server is being installed right now.",
       "daemon": "The daemon rejected the action.",
-      "forbidden": "You don't have permission for that."
+      "forbidden": "You don't have permission for that.",
+      "importing": "The server is being imported from Pelican."
     },
     "daemonErrors": {
       "server_not_found": "The node doesn't know this server. Sync it with a reinstall.",
@@ -1469,7 +1670,16 @@
       "timeout": "The node did not respond in time.",
       "unauthorized": "The node rejected the token. Is the daemon configuration correct?",
       "http": "The node answered with HTTP {status}: {message}",
-      "invalid_response": "The node's response was invalid. Does the daemon version match the panel?"
+      "invalid_response": "The node's response was invalid. Does the daemon version match the panel?",
+      "server_importing": "The server's files are being moved.",
+      "file_jobs_running": "File jobs (e.g. extracting) are still running on the server. Wait until they finish.",
+      "import_unavailable": "The daemon on this node does not support the Pelican import. Update it.",
+      "import_source_missing": "There are no Pelican files for this server on the node (/var/lib/pelican/volumes/<uuid>). Is the server on a different node in Pelican?",
+      "import_source_invalid": "The server's Pelican folder is not a regular directory.",
+      "import_pelican_running": "The server is still running under Pelican. Stop it in the Pelican panel first.",
+      "import_target_not_empty": "There are already files for this server on the node. Moving would overwrite them.",
+      "import_invalid_state": "Not possible in the current state of the move.",
+      "import_busy": "This server's files are being moved right now."
     },
     "stats": {
       "cpu": "CPU",
@@ -1513,7 +1723,8 @@
         "suspended": "The server is suspended. The console is available again once it's unsuspended.",
         "deleted": "The server was deleted.",
         "signed_out": "Your session has expired. Sign in again to use the console.",
-        "not_found": "You no longer have access to this server."
+        "not_found": "You no longer have access to this server.",
+        "importing": "The server is being imported from Pelican. The console becomes available once its files have arrived here."
       },
       "errors": {
         "forbidden": "You're not allowed to send commands.",
@@ -1522,7 +1733,8 @@
         "command_failed": "The command couldn't be sent.",
         "server_not_running": "The server isn't running.",
         "server_installing": "The server is being installed.",
-        "server_suspended": "The server is suspended."
+        "server_suspended": "The server is suspended.",
+        "server_importing": "The server is being imported from Pelican."
       }
     },
     "history": {
@@ -1788,7 +2000,8 @@
         "uploads_disabled": "Uploads are not set up on this node.",
         "downloads_disabled": "Downloads are not set up on this node.",
         "pull_failed": "The file could not be downloaded.",
-        "canceled": "Canceled."
+        "canceled": "Canceled.",
+        "server_importing": "The server is being imported from Pelican. Files become available once they have arrived here."
       }
     }
   },
@@ -1907,7 +2120,13 @@
       "server_sftp_write": "Wrote {path} via SFTP",
       "server_sftp_rename": "Moved {from} to {to} via SFTP",
       "server_sftp_delete": "Deleted {path} via SFTP",
-      "server_sftp_create-directory": "Created folder {path} via SFTP"
+      "server_sftp_create-directory": "Created folder {path} via SFTP",
+      "admin_server_import_started": "{direction, select, revert {Files returned to Pelican} other {Files taken over from Pelican}}",
+      "admin_server_import_ready": "Files from Pelican arrived, server released",
+      "admin_import_read": "Read Pelican ({servers, plural, one {# server} other {# servers}})",
+      "admin_import_applied": "Applied import from Pelican ({servers, plural, one {# server} other {# servers}})",
+      "admin_import_completed": "Completed import from Pelican ({servers, plural, one {# server} other {# servers}})",
+      "admin_import_discarded": "Discarded import preview"
     },
     "properties": {
       "path": "Path",

@@ -67,6 +67,7 @@ export default async function ServerOverviewPage({
         <Notice tone="negative">{t("overview.installFailed")}</Notice>
       ) : null}
       {server.status === "suspended" ? <Notice tone="warning">{t("overview.suspended")}</Notice> : null}
+      {server.status === "importing" ? <Notice tone="info">{t("overview.importing")}</Notice> : null}
       <ServerLive
         shortId={server.shortId}
         initial={state}
