@@ -123,7 +123,9 @@
     "envNameReserved": "Dieser Name ist reserviert und wird vom Daemon gesetzt.",
     "envNameDuplicate": "Ein Umgebungsname kommt mehrfach vor.",
     "dockerImagesRequired": "Mindestens ein Image angeben.",
-    "dockerImagesTooMany": "Höchstens 20 Images."
+    "dockerImagesTooMany": "Höchstens 20 Images.",
+    "scopesRequired": "Wähle mindestens einen Scope.",
+    "ipList": "Nur IP-Adressen oder Netze in CIDR-Schreibweise, höchstens 20."
   },
   "auth": {
     "login": {
@@ -253,6 +255,7 @@
       "security": "Sicherheit",
       "sessions": "Sitzungen",
       "sshKeys": "SSH-Schlüssel",
+      "apiKeys": "API-Schlüssel",
       "activity": "Aktivität"
     },
     "profile": {
@@ -400,6 +403,55 @@
         "duplicate": "Dieser Schlüssel ist bereits gespeichert.",
         "limit": "Du kannst höchstens {max} Schlüssel speichern.",
         "notFound": "Der Schlüssel existiert nicht mehr."
+      }
+    },
+    "apiKeys": {
+      "title": "API-Schlüssel",
+      "description": "{count} von {max} Schlüsseln. Ein Schlüssel handelt in deinem Namen, aber nur mit den gewählten Scopes und nie mit mehr Rechten, als du selbst hast.",
+      "emptyTitle": "Noch keine API-Schlüssel",
+      "emptyDescription": "Mit einem Schlüssel steuern Skripte, Bots oder Monitoring deine Server über die REST-API unter /api/v1.",
+      "name": "Name",
+      "namePlaceholder": "z. B. Discord-Bot",
+      "scopes": "Scopes",
+      "lastUsed": "Zuletzt benutzt",
+      "never": "Nie",
+      "expiry": "Gültig bis",
+      "expired": "Abgelaufen",
+      "ipCount": "{count, plural, one {# IP-Freigabe} other {# IP-Freigaben}}",
+      "expiryOptions": {
+        "never": "Unbegrenzt",
+        "days30": "30 Tage",
+        "days90": "90 Tage",
+        "days365": "1 Jahr"
+      },
+      "createTitle": "Neuen Schlüssel anlegen",
+      "createDescription": "Gib dem Schlüssel nur die Scopes, die er braucht.",
+      "allowedIps": "Erlaubte IP-Adressen",
+      "allowedIpsHint": "Optional: einzelne Adressen oder Netze (CIDR), getrennt durch Komma oder Zeilenumbruch. Leer = alle.",
+      "scopesHint": "Server-Scopes gelten auf allen Servern, auf denen du das Recht hast. Admin-Scopes zeigen wir nur, wenn du Admin-Rechte hast.",
+      "selectGroup": "Alle Scopes für {group}",
+      "scopeGroups": {
+        "account": "Konto",
+        "admin": "Admin",
+        "adminDescription": "Admin-Bereich über die API"
+      },
+      "accountScopes": {
+        "account_read": "Konto lesen",
+        "servers_list": "Server auflisten"
+      },
+      "create": "Schlüssel anlegen",
+      "created": "Schlüssel angelegt.",
+      "tokenTitle": "Schlüssel angelegt",
+      "tokenHint": "Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.",
+      "tokenLabel": "API-Schlüssel",
+      "deleteTitle": "Schlüssel löschen?",
+      "deleteDescription": "Anfragen mit „{name}“ schlagen sofort fehl.",
+      "deleteLabel": "Schlüssel „{name}“ löschen",
+      "deleted": "Schlüssel gelöscht.",
+      "errors": {
+        "limit": "Du kannst höchstens {max} Schlüssel anlegen.",
+        "invalidScopes": "Mindestens ein Scope ist unbekannt.",
+        "notFound": "Diesen Schlüssel gibt es nicht mehr."
       }
     }
   },
@@ -1657,7 +1709,8 @@
       "installing": "Der Server wird gerade installiert.",
       "daemon": "Der Daemon hat die Aktion abgelehnt.",
       "forbidden": "Dafür fehlt dir die Berechtigung.",
-      "importing": "Der Server wird gerade aus Pelican übernommen."
+      "importing": "Der Server wird gerade aus Pelican übernommen.",
+      "suspended": "Der Server ist gesperrt."
     },
     "daemonErrors": {
       "server_not_found": "Der Server ist auf der Node nicht bekannt. Synchronisiere ihn über eine Neuinstallation.",
@@ -2259,7 +2312,9 @@
       "admin_import_discarded": "Import-Vorschau verworfen",
       "server_subuser_created": "Sub-User {email} hinzugefügt",
       "server_subuser_updated": "Rechte von {email} geändert",
-      "server_subuser_deleted": "Sub-User {email} entfernt"
+      "server_subuser_deleted": "Sub-User {email} entfernt",
+      "account_api-key_created": "API-Schlüssel „{name}“ angelegt",
+      "account_api-key_deleted": "API-Schlüssel „{name}“ gelöscht"
     },
     "properties": {
       "path": "Pfad",
@@ -2305,6 +2360,7 @@
       "permissions": "Rechte",
       "variablesCreated": "Neue Variablen",
       "variablesRemoved": "Entfernte Variablen"
-    }
+    },
+    "viaApi": "API"
   }
 }

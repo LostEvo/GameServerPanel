@@ -256,6 +256,7 @@ export async function ActivityLog<V extends ActivityView>({
                           <span className="text-fg-faint">{t("system")}</span>
                         )
                       ) : null}
+                      {entry.apiKey ? <Badge title={entry.apiKey}>{t("viaApi")}</Badge> : null}
                       {entry.viaDaemon ? (
                         <Badge>{entry.event.startsWith("server:sftp.") ? "SFTP" : t("viaDaemon")}</Badge>
                       ) : null}

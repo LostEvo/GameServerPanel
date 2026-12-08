@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-07 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9)
+Stand: 2026-12-08 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9 inkl. Nachträge zu Schritt 5 und 8)
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -341,10 +341,12 @@ Das Verdichten macht der Worker.
 2. Locations, Nodes, Allocation-Pools (Bereiche wie `25565-25600` hinzufügen), Node-Telemetrie.
 3. Daemon-Grundgerüst: Konfiguration, TLS, Auth, Docker-Anbindung, Boot-Sync, Installer.
 4. Eggs: Editor, Import und Export, Standard-Eggs.
-5. Server-Lifecycle, Limits, Härtung, Absturz-Neustart, Sub-User, API-Keys.
+5. Server-Lifecycle, Limits, Härtung, Absturz-Neustart, Sub-User, API-Keys. Sub-User-Verwaltung und
+   API-Keys mit REST-API wurden nach Schritt 9 nachgereicht (Abschnitt 26).
 6. Konsole, Konsolen-Logs, Live- und historische Graphen.
 7. Dateimanager und SFTP.
-8. Activity-Log, Härtung, Playwright-E2E, Deployment-Paket, Betriebsdoku.
+8. Activity-Log, Härtung, Playwright-E2E, Deployment-Paket, Betriebsdoku (nachgereicht: Apache als
+   Reverse-Proxy statt Caddy).
 9. **Pelican-Import** (siehe Abschnitt 15). Damit endet Phase 1: Die vier Server laufen im neuen
    Panel.
 
@@ -795,3 +797,29 @@ Betriebsanleitung: `docs/IMPORT.md`.
 - **Tests:** Go-Tests für Umzug, Rückweg, Kopie über Dateisystemgrenzen, Vorbedingungen und Wiederaufnahme
   nach Abbruch; Vertragstests für den Status; Vitest für Schemas, Zuordnung und Client
   (`pelican/fixture.ts` simuliert die API); Playwright-Test mit simuliertem Pelican (`e2e/tests/import.spec.ts`).
+
+## 26. Nachträge zu Phase 1 (Sub-User, API-Keys, Apache)
+
+- **Sub-User** (Tab „Nutzer“ am Server, `server/services/subusers.ts`):
+  - Hinzufügen per E-Mail eines vorhandenen Kontos, höchstens 50 pro Server. Der Besitzer und man selbst
+    lassen sich nicht hinzufügen.
+  - `mergeSubuserPermissions`: Wer ändert, vergibt und entzieht nur Rechte, die er selbst hat; alle anderen
+    bleiben. Implizite Leserechte werden ergänzt (auch in der Oberfläche beim Anhaken).
+  - Wird etwas entzogen oder der Sub-User entfernt, sperrt das Panel seine Tokens auf der Node
+    (`/ws/revoke`); der Daemon trennt Konsole und SFTP. Ist die Node nicht erreichbar, laufen Tokens
+    nach höchstens 10 Minuten ab, SFTP prüft beim nächsten Login neu.
+  - Sub-User ohne `user.read` sehen im Tab nur sich selbst und können den Server verlassen.
+  - Aktivitäten `server:subuser.created|updated|deleted` (Filter „Nutzer“).
+- **API-Keys** (Konto → API-Schlüssel, `server/services/api-keys.ts`, Doku: [`docs/API.md`](API.md)):
+  - Format `gsp_<8>.<43>`, gespeichert: Präfix (eindeutig) und SHA-256 des geheimen Teils; Vergleich in
+    konstanter Zeit. Ablauf optional, IP-Liste (CIDR) optional, höchstens 25 pro Konto.
+  - Wirksame Rechte = Scopes ∩ aktuelle Rechte. Server-Zugriff über `apiServerAccess` (Rechte des Nutzers,
+    gefiltert nach Scopes); Admin-Scopes nur mit Admin-Recht und, falls Pflicht, eingerichteter 2FA.
+  - `/api/v1/*` über `apiHandler`: Bearer-Auth (keine Cookies, kein CSRF), 240 Anfragen pro Key und Minute,
+    30 Fehlversuche pro IP und Minute. Die Anfrage läuft in einem `AsyncLocalStorage`-Kontext, damit
+    `logActivity` den Key in `ActivityLog.apiKeyId` einträgt; die Oberfläche zeigt „API“.
+  - Konsolenbefehle über die API gehen per `POST /commands` an den Daemon (eine Zeile, höchstens 4000
+    Zeichen) und werden als `server:console.command` protokolliert.
+- **Apache statt Caddy:** Wer auf dem Host schon Apache (oder einen anderen Webserver auf 80/443) betreibt,
+  startet den Compose-Stack mit `--scale caddy=0` und nutzt die Beispiele in `deploy/apache/`
+  (Anleitung in [`docs/BETRIEB.md`](BETRIEB.md)).

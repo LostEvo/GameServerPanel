@@ -37,6 +37,63 @@ test.describe("Konto", () => {
     await expect(page.getByText("SSH-Schlüssel „Laptop“ gelöscht")).toBeVisible();
   });
 
+  test("API-Schlüssel anlegen, über die API nutzen und löschen", async ({ page, browser, request: api }) => {
+    const username = unique("api");
+    const admin = await adminPage(browser);
+    try {
+      await createMember(admin.page, page, username, "Api-Schluessel-Passwort-1");
+    } finally {
+      await admin.close();
+    }
+    expect((await api.get("/api/v1/account")).status()).toBe(401);
+
+    await page.goto("/account/api-keys");
+    await page.fill("#name", "Bot");
+    await page.getByRole("button", { name: "Schlüssel anlegen" }).click();
+    const tokenField = page.getByRole("textbox", { name: "API-Schlüssel" });
+    await expect(tokenField).toBeVisible();
+    const token = await tokenField.inputValue();
+    expect(token).toMatch(/^gsp_[a-z0-9]{8}\./);
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const account = await api.get("/api/v1/account", { headers });
+    expect(account.status()).toBe(200);
+    expect(await account.json()).toMatchObject({ username, apiKey: { name: "Bot" } });
+    const servers = await api.get("/api/v1/servers", { headers });
+    expect(await servers.json()).toEqual({ data: [] });
+    // Ohne Admin-Scope (und ohne Admin-Rechte) bleibt der Admin-Bereich zu
+    expect((await api.get("/api/v1/admin/users", { headers })).status()).toBe(403);
+    expect(
+      (
+        await api.get("/api/v1/account", { headers: { Authorization: `${headers.Authorization}x` } })
+      ).status(),
+    ).toBe(401);
+
+    // Ein Key, der nur von einer fremden IP benutzt werden darf
+    await page.fill("#name", "Nur Büro");
+    await page.fill("#allowedIps", "203.0.113.7, kaputt");
+    await page.getByRole("button", { name: "Schlüssel anlegen" }).click();
+    await expect(page.getByText("Nur IP-Adressen oder Netze in CIDR-Schreibweise")).toBeVisible();
+    await page.fill("#allowedIps", "203.0.113.7");
+    await page.getByRole("button", { name: "Schlüssel anlegen" }).click();
+    await expect(page.getByRole("row", { name: /Nur Büro/ })).toBeVisible();
+    const officeToken = await page.getByRole("textbox", { name: "API-Schlüssel" }).inputValue();
+    const office = await api.get("/api/v1/account", {
+      headers: { Authorization: `Bearer ${officeToken}` },
+    });
+    expect(office.status()).toBe(403);
+    expect(await office.json()).toMatchObject({ error: "ip_not_allowed" });
+
+    await page.getByRole("button", { name: "Schlüssel „Bot“ löschen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+    await expect(page.getByText("Schlüssel gelöscht.")).toBeVisible();
+    expect((await api.get("/api/v1/account", { headers })).status()).toBe(401);
+
+    await page.goto("/account/activity?group=account");
+    await expect(page.getByText("API-Schlüssel „Bot“ angelegt")).toBeVisible();
+    await expect(page.getByText("API-Schlüssel „Bot“ gelöscht")).toBeVisible();
+  });
+
   test("Zwei-Faktor-Anmeldung einrichten und mit Wiederherstellungscode anmelden", async ({
     page,
     browser,

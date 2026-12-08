@@ -57,6 +57,8 @@ Weitere Eggs importierst du unter Admin → Eggs aus Pterodactyl- oder Pelican-D
 
 Umzug aus einem bestehenden Pelican-Panel (Nutzer, Eggs, Server mit Dateien): [`docs/IMPORT.md`](docs/IMPORT.md).
 
+REST-API mit API-Schlüsseln für Skripte und Bots: [`docs/API.md`](docs/API.md).
+
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.
 Discord-Login ist optional, die Einrichtung steht in [docs/DISCORD.md](docs/DISCORD.md).
 

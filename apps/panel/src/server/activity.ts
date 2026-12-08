@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@gsp/db";
 import type { ActivityEvent } from "@/lib/activity-events";
+import { currentApiKeyId } from "./api-context";
 import { db } from "./db";
 
 export { ACTIVITY_EVENTS, type ActivityEvent } from "@/lib/activity-events";
@@ -23,6 +24,8 @@ export async function logActivity(input: ActivityInput): Promise<void> {
         serverId: input.serverId ?? null,
         ip: input.ip ?? null,
         properties: input.properties ?? {},
+        // Über die API ausgelöst: der Key wird mitgespeichert
+        apiKeyId: currentApiKeyId(),
       },
     });
   } catch (error) {

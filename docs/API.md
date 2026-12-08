@@ -1,0 +1,100 @@
+# REST-API (`/api/v1`)
+
+Mit einem API-Schlüssel steuern Skripte, Discord-Bots oder Monitoring das Panel. Der Schlüssel handelt im
+Namen seines Kontos, aber nur mit den Scopes, die beim Anlegen gewählt wurden.
+
+## Schlüssel anlegen
+
+**Konto → API-Schlüssel**
+
+- **Name:** wofür der Schlüssel gedacht ist.
+- **Gültig bis:** unbegrenzt, 30 Tage, 90 Tage oder 1 Jahr.
+- **Erlaubte IP-Adressen:** optional, einzelne Adressen oder Netze in CIDR-Schreibweise (höchstens 20).
+  Die Prüfung braucht die echte Client-IP: Hinter einem Reverse-Proxy muss `TRUST_PROXY=true` gesetzt sein
+  und der Proxy `X-Forwarded-For` setzen (siehe [BETRIEB.md](BETRIEB.md)). Ohne bekannte IP schlägt jede
+  Anfrage mit IP-Liste fehl.
+- **Scopes:** was der Schlüssel darf (siehe unten).
+
+Der Schlüssel (`gsp_xxxxxxxx.<geheimer Teil>`) wird nur einmal angezeigt. Gespeichert wird nur ein
+SHA-256-Hash des geheimen Teils. Pro Konto gibt es höchstens 25 Schlüssel. Ein gelöschter Schlüssel wirkt
+sofort, ebenso das Sperren des Kontos.
+
+## Scopes und wirksame Rechte
+
+| Scope                                             | Bedeutung                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| `account.read`                                    | eigenes Konto lesen                                                       |
+| `servers.list`                                    | eigene Server und Server mit Sub-User-Zugang auflisten                    |
+| Server-Rechte, z. B. `control.start`, `file.read` | dieselben Namen wie bei Sub-Usern ([ARCHITECTURE.md §5](ARCHITECTURE.md)) |
+| `admin.<recht>`, z. B. `admin.users.read`         | Admin-Bereich; nur wählbar, wenn das Konto das Admin-Recht hat            |
+
+- Wirksam ist immer die **Schnittmenge** aus Scopes und den aktuellen Rechten des Kontos. Verliert das Konto
+  ein Recht (z. B. als Sub-User), verliert es der Schlüssel auch.
+- Ist 2FA für Admins Pflicht, wirken Admin-Scopes erst, wenn das Konto 2FA eingerichtet hat.
+- Aktionen über die API erscheinen im Aktivitätsprotokoll wie in der Oberfläche, markiert mit „API“.
+
+## Anfragen
+
+```bash
+curl -H "Authorization: Bearer gsp_ab12cd34.geheim" https://panel.example.com/api/v1/servers
+```
+
+- Antworten sind JSON. Fehler haben die Form `{"error": "code", "message": "…"}`.
+- **Rate-Limit:** 240 Anfragen pro Schlüssel und Minute, danach `429` mit `Retry-After`. Fehlgeschlagene
+  Anmeldungen sind auf 30 pro IP und Minute begrenzt.
+- Fremde Server sind von nicht vorhandenen nicht zu unterscheiden (`404`).
+
+| Status | Code                                      | Bedeutung                                            |
+| ------ | ----------------------------------------- | ---------------------------------------------------- |
+| 401    | `unauthorized`, `invalid_key`, `expired`  | kein, falscher oder abgelaufener Schlüssel           |
+| 403    | `ip_not_allowed`                          | IP nicht freigegeben                                 |
+| 403    | `forbidden`                               | Scope oder Recht fehlt                               |
+| 404    | `not_found`                               | Server unbekannt oder nicht sichtbar                 |
+| 409    | `server_suspended`, `server_importing`, … | Server ist gesperrt oder wird aus Pelican übernommen |
+| 422    | `invalid_body`, `invalid_path`            | Eingabe ungültig                                     |
+| 502    | `daemon_unreachable`, `daemon_error`      | Node nicht erreichbar oder Fehler auf der Node       |
+
+## Endpunkte
+
+### Konto
+
+| Methode | Pfad              | Scope          | Antwort                                                       |
+| ------- | ----------------- | -------------- | ------------------------------------------------------------- |
+| GET     | `/api/v1/account` | `account.read` | Konto, Admin-Rechte, Name und Scopes des benutzten Schlüssels |
+
+### Server
+
+`{id}` ist die Kurz-ID des Servers (8 Zeichen, steht in der Adresse der Serverseite).
+
+| Methode | Pfad                                         | Recht                                          | Beschreibung                                                                       |
+| ------- | -------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| GET     | `/api/v1/servers`                            | `servers.list`                                 | Liste mit Rolle (`owner`, `admin`, `subuser`) und wirksamen Rechten                |
+| GET     | `/api/v1/servers/{id}`                       | irgendein Server-Recht oder `servers.list`     | Server mit Adresse und Limits                                                      |
+| GET     | `/api/v1/servers/{id}/resources`             | wie oben                                       | Zustand, Abstürze, Speicherplatz; letzte Konsolenzeilen mit `control.console.read` |
+| POST    | `/api/v1/servers/{id}/power`                 | `control.start` … `control.kill`               | `{"signal": "start" \| "stop" \| "restart" \| "kill"}`, Antwort `204`              |
+| POST    | `/api/v1/servers/{id}/command`               | `control.console.write`                        | `{"command": "say Hallo"}`, eine Zeile, höchstens 4000 Zeichen, Antwort `204`      |
+| GET     | `/api/v1/servers/{id}/files/list?path=/`     | `file.read`                                    | Verzeichnisinhalt                                                                  |
+| GET     | `/api/v1/servers/{id}/files/contents?path=…` | `file.read-content`                            | Textdatei bis 4 MiB                                                                |
+| PUT     | `/api/v1/servers/{id}/files/contents?path=…` | `file.update` (bestehend), `file.create` (neu) | Rumpf wird als Datei gespeichert (bis 4 MiB)                                       |
+| GET     | `/api/v1/servers/{id}/activity?page=1`       | `activity.read`                                | 50 Einträge pro Seite, `meta` mit `page`, `pageCount`, `total`                     |
+
+Beispiel: Server neu starten und eine Meldung senden
+
+```bash
+KEY="gsp_ab12cd34.geheim"
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"command":"say Neustart in 1 Minute"}' https://panel.example.com/api/v1/servers/1a2b3c4d/command
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"signal":"restart"}' https://panel.example.com/api/v1/servers/1a2b3c4d/power
+```
+
+### Admin
+
+| Methode | Pfad                                  | Scope                | Beschreibung                             |
+| ------- | ------------------------------------- | -------------------- | ---------------------------------------- |
+| GET     | `/api/v1/admin/servers?page=1&query=` | `admin.servers.read` | alle Server, 25 pro Seite                |
+| GET     | `/api/v1/admin/nodes`                 | `admin.nodes.read`   | Nodes mit Belegung und letztem Verbrauch |
+| GET     | `/api/v1/admin/users?page=1&query=`   | `admin.users.read`   | Nutzer, 25 pro Seite                     |
+
+Weitere Endpunkte (Backups, Zeitpläne, Datenbanken) kommen mit den Schritten der Phase 2 dazu; ihre
+Scopes gibt es schon, sodass bestehende Schlüssel sie dann ohne Änderung nutzen können.

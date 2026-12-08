@@ -16,6 +16,7 @@ import {
   fetchDaemonServer,
   installDaemonServer,
   powerDaemonServer,
+  sendDaemonCommand,
   putDaemonServer,
   type DaemonErrorKind,
 } from "@gsp/shared/server";
@@ -59,6 +60,7 @@ export type ServerError =
   | "capacity_disk"
   | "installing"
   | "importing"
+  | "suspended"
   | "daemon";
 
 export type ServerResult<T = undefined> =
@@ -745,6 +747,34 @@ export async function sendPowerAction(
     return { status: "error", error: "daemon", daemon: toDaemonFailure(error) };
   }
   await logServerEvent(actor, POWER_EVENTS[action], id);
+  return { status: "ok" };
+}
+
+/** Höchstlänge eines Konsolenbefehls über die API (wie im Daemon) */
+export const COMMAND_MAX_LENGTH = 4000;
+
+/** Sendet einen Befehl an die Konsole (für die API; die Oberfläche nutzt den WebSocket). */
+export async function sendServerCommand(
+  actor: CurrentSession,
+  id: string,
+  command: string,
+): Promise<ServerResult> {
+  const server = await db().server.findUnique({ where: { id }, include: { node: true } });
+  if (!server) {
+    return { status: "error", error: "not_found" };
+  }
+  if (server.status === "importing") {
+    return { status: "error", error: "importing" };
+  }
+  if (server.status === "suspended") {
+    return { status: "error", error: "suspended" };
+  }
+  try {
+    await sendDaemonCommand(daemonTarget(server.node), server.uuid, command);
+  } catch (error) {
+    return { status: "error", error: "daemon", daemon: toDaemonFailure(error) };
+  }
+  await logServerEvent(actor, "server:console.command", id, { command: command.slice(0, 200) });
   return { status: "ok" };
 }
 

@@ -123,7 +123,9 @@
     "envNameReserved": "This name is reserved and set by the daemon.",
     "envNameDuplicate": "An environment name appears more than once.",
     "dockerImagesRequired": "Enter at least one image.",
-    "dockerImagesTooMany": "At most 20 images."
+    "dockerImagesTooMany": "At most 20 images.",
+    "scopesRequired": "Choose at least one scope.",
+    "ipList": "Only IP addresses or CIDR networks, at most 20."
   },
   "auth": {
     "login": {
@@ -253,6 +255,7 @@
       "security": "Security",
       "sessions": "Sessions",
       "sshKeys": "SSH keys",
+      "apiKeys": "API keys",
       "activity": "Activity"
     },
     "profile": {
@@ -400,6 +403,55 @@
         "duplicate": "This key is already saved.",
         "limit": "You can save at most {max} keys.",
         "notFound": "The key no longer exists."
+      }
+    },
+    "apiKeys": {
+      "title": "API keys",
+      "description": "{count} of {max} keys. A key acts on your behalf, but only with the chosen scopes and never with more permissions than you have.",
+      "emptyTitle": "No API keys yet",
+      "emptyDescription": "With a key, scripts, bots or monitoring can control your servers through the REST API at /api/v1.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Discord bot",
+      "scopes": "Scopes",
+      "lastUsed": "Last used",
+      "never": "Never",
+      "expiry": "Valid until",
+      "expired": "Expired",
+      "ipCount": "{count, plural, one {# allowed IP} other {# allowed IPs}}",
+      "expiryOptions": {
+        "never": "No expiry",
+        "days30": "30 days",
+        "days90": "90 days",
+        "days365": "1 year"
+      },
+      "createTitle": "Create a new key",
+      "createDescription": "Only give the key the scopes it needs.",
+      "allowedIps": "Allowed IP addresses",
+      "allowedIpsHint": "Optional: single addresses or networks (CIDR), separated by commas or line breaks. Empty = all.",
+      "scopesHint": "Server scopes apply on every server where you have the permission. Admin scopes are only shown if you have admin permissions.",
+      "selectGroup": "All scopes for {group}",
+      "scopeGroups": {
+        "account": "Account",
+        "admin": "Admin",
+        "adminDescription": "The admin area through the API"
+      },
+      "accountScopes": {
+        "account_read": "Read account",
+        "servers_list": "List servers"
+      },
+      "create": "Create key",
+      "created": "Key created.",
+      "tokenTitle": "Key created",
+      "tokenHint": "Copy the key now. It is only shown this once.",
+      "tokenLabel": "API key",
+      "deleteTitle": "Delete key?",
+      "deleteDescription": "Requests using “{name}” fail immediately.",
+      "deleteLabel": "Delete key “{name}”",
+      "deleted": "Key deleted.",
+      "errors": {
+        "limit": "You can create at most {max} keys.",
+        "invalidScopes": "At least one scope is unknown.",
+        "notFound": "This key no longer exists."
       }
     }
   },
@@ -1657,7 +1709,8 @@
       "installing": "The server is being installed right now.",
       "daemon": "The daemon rejected the action.",
       "forbidden": "You don't have permission for that.",
-      "importing": "The server is being imported from Pelican."
+      "importing": "The server is being imported from Pelican.",
+      "suspended": "The server is suspended."
     },
     "daemonErrors": {
       "server_not_found": "The node doesn't know this server. Sync it with a reinstall.",
@@ -2259,7 +2312,9 @@
       "admin_import_discarded": "Discarded import preview",
       "server_subuser_created": "Added subuser {email}",
       "server_subuser_updated": "Changed permissions of {email}",
-      "server_subuser_deleted": "Removed subuser {email}"
+      "server_subuser_deleted": "Removed subuser {email}",
+      "account_api-key_created": "Created API key “{name}”",
+      "account_api-key_deleted": "Deleted API key “{name}”"
     },
     "properties": {
       "path": "Path",
@@ -2305,6 +2360,7 @@
       "permissions": "Permissions",
       "variablesCreated": "New variables",
       "variablesRemoved": "Removed variables"
-    }
+    },
+    "viaApi": "API"
   }
 }

@@ -16,6 +16,7 @@ import {
   type ServerPermission,
 } from "@gsp/shared";
 import { jsonError, NO_STORE, sameOrigin } from "@/server/api-route";
+import { fileResponse as respond, readLimited } from "@/server/file-response";
 import { canServer, resolveServerAccess, type ServerAccess } from "@/server/auth/server-access";
 import { getCurrentSession } from "@/server/auth/session";
 import { rateLimit } from "@/server/rate-limit";
@@ -35,7 +36,6 @@ import {
   readFile,
   renameFiles,
   writeFile,
-  type FileResult,
 } from "@/server/services/files";
 
 export const dynamic = "force-dynamic";
@@ -48,26 +48,6 @@ const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const jobIdSchema = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) });
 
 type Params = { params: Promise<{ shortId: string; action: string }> };
-
-/** Daemon-Fehler: Codes des Daemons (z. B. file_denied) gehen durch, Verbindungsfehler werden zu 502. */
-function respond<T>(result: FileResult<T>, status = 200): NextResponse {
-  if (result.ok) {
-    return NextResponse.json(result.data, { status, headers: NO_STORE });
-  }
-  if (result.error === "not_found") {
-    return jsonError(404, "not_found");
-  }
-  if (result.error !== "daemon") {
-    return jsonError(409, result.error === "suspended" ? "server_suspended" : "server_importing");
-  }
-  const { failure } = result;
-  if (failure.kind === "http" && failure.status !== null && failure.status >= 400 && failure.status < 500) {
-    return jsonError(failure.status, failure.code ?? "daemon_error");
-  }
-  const code =
-    failure.kind === "unreachable" || failure.kind === "timeout" ? "daemon_unreachable" : "daemon_error";
-  return jsonError(502, code);
-}
 
 async function authorize(
   request: NextRequest,
@@ -117,33 +97,6 @@ async function readJson<T extends z.ZodType>(
   }
   const parsed = schema.safeParse(body);
   return parsed.success ? parsed.data : jsonError(422, "invalid_body");
-}
-
-/** Liest den Rumpf, bricht aber ab, sobald er größer als erlaubt ist. */
-async function readLimited(request: NextRequest, limit: number): Promise<string | null> {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > limit) {
-    return null;
-  }
-  if (!request.body) {
-    return "";
-  }
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
 }
 
 /** GET list | contents | jobs */
