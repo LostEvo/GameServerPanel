@@ -23,6 +23,9 @@ Die Game-Server laufen nicht im Panel, sondern auf **Nodes**: Linux-Hosts mit Do
 
 Umzug aus Pelican (Wings und Daemon nebeneinander, Dateien übernehmen): [`IMPORT.md`](IMPORT.md).
 
+Läuft auf dem Server schon Apache, ersetzt er Caddy: [Apache statt Caddy](#apache-statt-caddy).
+REST-API und API-Schlüssel: [`API.md`](API.md).
+
 Alle Container laufen ohne Root-Rechte (außer MariaDB, Redis und Caddy in ihren offiziellen Images),
 mit schreibgeschütztem Dateisystem, ohne Linux-Capabilities und mit `no-new-privileges`.
 
@@ -165,6 +168,73 @@ Caddy belegt bereits 80 und 443. Der Daemon lauscht deshalb lokal und Caddy leit
 
 SFTP (Port 2022) und die Game-Server-Ports laufen nicht über Caddy und werden direkt freigegeben.
 
+### Apache statt Caddy
+
+Läuft auf dem Server schon Apache (z. B. für andere Webseiten), sind 80 und 443 belegt und Caddy startet
+nicht (`listen tcp :443: bind: address already in use`). Dann übernimmt Apache die Rolle von Caddy:
+
+1. Den Stack ohne Caddy starten. `PANEL_PORT` in `deploy/.env` auf einen freien Port setzen, falls 3000
+   belegt ist:
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml up -d --build --scale caddy=0
+   ```
+
+   Auch bei späteren `up`-Aufrufen (Updates) `--scale caddy=0` anhängen, sonst versucht Compose Caddy
+   wieder zu starten.
+
+2. Module aktivieren (`proxy_wstunnel` nur, wenn eine Node auf demselben Host läuft):
+
+   ```bash
+   sudo a2enmod proxy proxy_http proxy_wstunnel headers ssl rewrite
+   ```
+
+3. Das Zertifikat holen, **bevor** die neue Seite aktiv ist. Apache startet nicht, wenn eine Seite auf ein
+   Zertifikat verweist, das es noch nicht gibt:
+
+   ```bash
+   sudo certbot certonly --apache -d panel.example.com
+   ```
+
+4. Die Beispielseite kopieren und Domain sowie Port (`PANEL_PORT`) anpassen:
+
+   ```bash
+   sudo cp deploy/apache/gsp-panel.conf.example /etc/apache2/sites-available/gsp-panel.conf
+   ```
+
+   ```bash
+   sudo nano /etc/apache2/sites-available/gsp-panel.conf
+   ```
+
+5. Aktivieren, prüfen und neu laden:
+
+   ```bash
+   sudo a2ensite gsp-panel
+   ```
+
+   ```bash
+   sudo apachectl configtest
+   ```
+
+   ```bash
+   sudo systemctl reload apache2
+   ```
+
+`APP_URL` in `deploy/.env` ist die Domain, unter der Apache das Panel ausliefert (`https://panel.example.com`).
+Die Beispielseite verwirft ein vom Client mitgeschicktes `X-Forwarded-For`; nur so ist die IP im
+Aktivitätsprotokoll, für Rate-Limits und für IP-Freigaben von API-Schlüsseln verlässlich.
+
+Für eine Node auf demselben Host gilt dasselbe mit `deploy/apache/gsp-node.conf.example` (Zertifikat für die
+Node-Domain holen, kopieren, anpassen, `a2ensite gsp-node`). Im Panel für die Node Protokoll **HTTPS**,
+Daemon-Port **443** und **Hinter einem Reverse-Proxy** wählen. Die Konsole braucht WebSockets
+(`upgrade=websocket`, ab Apache 2.4.47).
+
+Erneuert certbot die Zertifikate, lädt es Apache selbst neu. Ob das klappt, zeigt:
+
+```bash
+sudo certbot renew --dry-run
+```
+
 ### Firewall
 
 Von außen erreichbar sein müssen:
@@ -212,6 +282,8 @@ docker compose -f deploy/docker-compose.yml pull
 ```bash
 docker compose -f deploy/docker-compose.yml up -d
 ```
+
+Mit Apache statt Caddy jeweils `--scale caddy=0` anhängen.
 
 `migrate` wendet neue Migrationen beim Start an, bevor Panel und Worker hochfahren. Vor größeren
 Updates eine Sicherung anlegen (siehe unten).
