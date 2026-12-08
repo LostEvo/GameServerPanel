@@ -6,6 +6,8 @@ const workerEnvSchema = z.object({
   DATABASE_URL: envSchemas.databaseUrl,
   REDIS_URL: envSchemas.redisUrl,
   APP_KEY: envSchemas.appKey,
+  /** Adresse des Panels für Links in Benachrichtigungen; ohne sie fehlen die Links */
+  APP_URL: z.url().optional(),
   LOG_LEVEL: envSchemas.logLevel,
   /** Anzahl parallel laufender Jobs pro Queue */
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),

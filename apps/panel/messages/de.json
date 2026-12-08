@@ -48,7 +48,8 @@
       "servers": "Meine Server",
       "adminServers": "Server",
       "activity": "Aktivität",
-      "import": "Pelican-Import"
+      "import": "Pelican-Import",
+      "notifications": "Benachrichtigungen"
     }
   },
   "status": {
@@ -138,7 +139,9 @@
     "singleLine": "Nur eine Zeile erlaubt.",
     "databaseName": "Nur Buchstaben, Ziffern und Unterstrich.",
     "databaseRemote": "Nur %, eine IP-Adresse, ein Hostname oder ein Muster mit % und _.",
-    "databaseUser": "Keine Leerzeichen, Anführungszeichen oder Backslashes."
+    "databaseUser": "Keine Leerzeichen, Anführungszeichen oder Backslashes.",
+    "discordWebhook": "Keine Discord-Webhook-Adresse. Erwartet: https://discord.com/api/webhooks/…",
+    "eventsRequired": "Wähle mindestens ein Ereignis."
   },
   "auth": {
     "login": {
@@ -483,7 +486,8 @@
         "backup-targets": "Backup-Ziele",
         "activity": "Aktivität",
         "import": "Import",
-        "billing": "Abrechnung"
+        "billing": "Abrechnung",
+        "notifications": "Benachrichtigungen"
       },
       "items": {
         "overview": {
@@ -582,6 +586,12 @@
           "manage": {
             "label": "Abrechnung verwalten",
             "description": "Tarife, Abos und Zahlungen."
+          }
+        },
+        "notifications": {
+          "manage": {
+            "label": "Benachrichtigungen verwalten",
+            "description": "Globale Discord-Webhooks für alle Server und Nodes."
           }
         }
       }
@@ -1743,6 +1753,14 @@
         "completeConfirm": "Der Rückweg zu Pelican wird geschlossen. Das lässt sich nicht rückgängig machen.",
         "completed": "Der Import ist abgeschlossen."
       }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "description": "Discord-Webhooks für Ereignisse aller Server und für Ausfälle von Nodes.",
+      "new": "Neuer Webhook",
+      "newDescription": "Nachrichten gehen als Embed in den Kanal des Webhooks.",
+      "empty": "Noch keine Benachrichtigungen",
+      "emptyDescription": "Lass dich in Discord informieren, wenn ein Server abstürzt, ein Backup scheitert oder eine Node ausfällt."
     }
   },
   "mail": {
@@ -1888,7 +1906,8 @@
       "backups": "Backups",
       "schedules": "Zeitpläne",
       "users": "Nutzer",
-      "activity": "Aktivität"
+      "activity": "Aktivität",
+      "notifications": "Benachrichtigungen"
     },
     "overview": {
       "details": "Details",
@@ -2386,6 +2405,10 @@
         "logs": {
           "label": "Logs",
           "description": "Konsolen-Logs vergangener Tage"
+        },
+        "notification": {
+          "label": "Benachrichtigungen",
+          "description": "Discord-Webhooks des Servers"
         }
       },
       "items": {
@@ -2431,7 +2454,11 @@
         "settings_reinstall": "Neu installieren",
         "activity_read": "Aktivität ansehen",
         "logs_read": "Logs ansehen",
-        "logs_download": "Logs herunterladen"
+        "logs_download": "Logs herunterladen",
+        "notification_create": "Webhooks hinzufügen",
+        "notification_read": "Webhooks ansehen",
+        "notification_update": "Webhooks ändern und testen",
+        "notification_delete": "Webhooks löschen"
       }
     },
     "backups": {
@@ -2658,6 +2685,13 @@
         "host_unreachable": "Der Datenbank-Host ist nicht erreichbar.",
         "host_error": "Der Datenbank-Host hat einen Fehler gemeldet."
       }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "description": "{count} von {max} Discord-Webhooks. Abstürze, Backups und Transfers dieses Servers als Nachricht in deinen Kanal.",
+      "new": "Webhook hinzufügen",
+      "emptyTitle": "Noch keine Benachrichtigungen",
+      "emptyDescription": "Lass dich in Discord informieren, wenn der Server abstürzt oder ein Backup scheitert."
     }
   },
   "activity": {
@@ -2822,7 +2856,16 @@
       "server_database_deleted": "Datenbank {name} gelöscht",
       "admin_database-host_created": "Datenbank-Host {name} angelegt",
       "admin_database-host_updated": "Datenbank-Host {name} geändert",
-      "admin_database-host_deleted": "Datenbank-Host {name} gelöscht"
+      "admin_database-host_deleted": "Datenbank-Host {name} gelöscht",
+      "server_crashed": "Server abgestürzt (Exit-Code {code}, {crashes, plural, one {# Absturz} other {# Abstürze}} in 10 Minuten)",
+      "server_notification_created": "Benachrichtigung {name} angelegt",
+      "server_notification_updated": "Benachrichtigung {name} geändert",
+      "server_notification_deleted": "Benachrichtigung {name} gelöscht",
+      "server_notification_tested": "Testnachricht an {name} gesendet",
+      "admin_notification_created": "Globale Benachrichtigung {name} angelegt",
+      "admin_notification_updated": "Globale Benachrichtigung {name} geändert",
+      "admin_notification_deleted": "Globale Benachrichtigung {name} gelöscht",
+      "admin_notification_tested": "Testnachricht an {name} gesendet"
     },
     "properties": {
       "path": "Pfad",
@@ -2876,5 +2919,101 @@
       "backup": "Backup"
     },
     "viaApi": "API"
+  },
+  "notifications": {
+    "webhookTitle": "Discord-Webhook",
+    "webhookDescription": "In Discord unter Servereinstellungen → Integrationen → Webhooks einen Webhook anlegen und seine Adresse kopieren.",
+    "name": "Name",
+    "nameHint": "Nur zur Unterscheidung im Panel, z. B. „#server-status“.",
+    "webhookUrl": "Webhook-Adresse",
+    "webhookHint": "Nur Adressen von discord.com. Sie wird verschlüsselt gespeichert und nicht wieder angezeigt.",
+    "webhookKeep": "Gespeichert: {webhook}. Leer lassen, um sie zu behalten.",
+    "locale": "Sprache der Nachrichten",
+    "localeHint": "Unabhängig von der Sprache im Panel.",
+    "locales": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "enabled": "Aktiv",
+    "enabledDescription": "Ausgeschaltet verschickt das Panel nichts an diesen Webhook.",
+    "eventsTitle": "Ereignisse",
+    "eventsDescriptionGlobal": "Server-Ereignisse kommen von allen Servern, Node-Ereignisse nur hier.",
+    "eventsDescriptionServer": "Nur Ereignisse dieses Servers.",
+    "groups": {
+      "server": "Server",
+      "backups": "Backups",
+      "transfers": "Transfers",
+      "nodes": "Nodes"
+    },
+    "events": {
+      "server_crashed": {
+        "label": "Server abgestürzt",
+        "description": "Der Server hat sich unerwartet beendet; mit Exit-Code und ob er neu startet."
+      },
+      "server_install_failed": {
+        "label": "Installation fehlgeschlagen",
+        "description": "Das Install-Skript ist bei Installation oder Neuinstallation gescheitert."
+      },
+      "backup_completed": {
+        "label": "Backup erstellt",
+        "description": "Jedes erfolgreich abgeschlossene Backup."
+      },
+      "backup_failed": {
+        "label": "Backup fehlgeschlagen",
+        "description": "Ein Backup ist gescheitert oder wurde abgebrochen."
+      },
+      "backup_restore_failed": {
+        "label": "Wiederherstellung fehlgeschlagen",
+        "description": "Ein Backup ließ sich nicht zurückspielen."
+      },
+      "transfer_completed": {
+        "label": "Transfer abgeschlossen",
+        "description": "Der Server ist auf eine andere Node umgezogen."
+      },
+      "transfer_failed": {
+        "label": "Transfer fehlgeschlagen",
+        "description": "Ein Umzug ist gescheitert; der Server bleibt auf der alten Node."
+      },
+      "node_offline": {
+        "label": "Node nicht erreichbar",
+        "description": "Eine Node antwortet seit drei Minuten nicht mehr."
+      },
+      "node_online": {
+        "label": "Node wieder erreichbar",
+        "description": "Eine ausgefallene Node antwortet wieder, mit Dauer des Ausfalls."
+      }
+    },
+    "create": "Anlegen",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "created": "Angelegt. Schick eine Testnachricht, um den Webhook zu prüfen.",
+    "test": "Testnachricht",
+    "testSent": "Testnachricht gesendet. Sieh im Discord-Kanal nach.",
+    "testFailed": "Testnachricht nicht zugestellt: {message}",
+    "deleteTitle": "Benachrichtigung löschen?",
+    "deleteDescription": "An {name} werden keine Nachrichten mehr geschickt; noch nicht zugestellte verfallen. Den Webhook in Discord löschst du dort.",
+    "lastError": "Letzter Fehler beim Zustellen: {error}",
+    "disabledAfterError": "Ausgeschaltet, weil Discord den Webhook nicht mehr kennt: {error} Trag eine neue Adresse ein und schalte das Ziel wieder ein.",
+    "columns": {
+      "name": "Name",
+      "events": "Ereignisse",
+      "status": "Status",
+      "lastSent": "Zuletzt gesendet"
+    },
+    "eventCount": "{count, plural, one {# Ereignis} other {# Ereignisse}}",
+    "status": {
+      "active": "Aktiv",
+      "disabled": "Aus",
+      "error": "Fehler"
+    },
+    "pending": "{count} ausstehend",
+    "never": "Noch nie",
+    "errors": {
+      "not_found": "Diese Benachrichtigung gibt es nicht mehr.",
+      "limit": "Die Höchstzahl an Benachrichtigungen ist erreicht.",
+      "webhook_required": "Pflichtfeld.",
+      "unreadable": "Die gespeicherte Adresse lässt sich nicht entschlüsseln (APP_KEY geändert?). Trag sie neu ein.",
+      "forbidden": "Dafür fehlt dir die Berechtigung."
+    }
   }
 }

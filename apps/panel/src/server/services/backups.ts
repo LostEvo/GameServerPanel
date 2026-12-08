@@ -9,6 +9,7 @@ import {
   type RemoteBackupDetails,
   type RemoteBackupResult,
   type RemoteRestoreResult,
+  type NotificationEvent,
 } from "@gsp/shared";
 import {
   createDaemonBackup,
@@ -33,6 +34,7 @@ import {
 } from "./backup-targets";
 import { daemonSigningKey } from "./console";
 import { daemonTarget } from "./nodes";
+import { notify } from "./notifications";
 import { toDaemonFailure, type DaemonFailure } from "./servers";
 
 /** Download-Links für Backups gelten einmal und nur kurz. */
@@ -121,7 +123,31 @@ async function logBackupEvent(
     ip: meta?.ip ?? null,
     properties: { backupId: backup.id, name: backup.name, ...extra },
   });
+  const notification = BACKUP_NOTIFICATIONS[event];
+  if (notification) {
+    const [server, stored] = await Promise.all([
+      db().server.findUnique({ where: { id: serverId }, select: { name: true, shortId: true } }),
+      db().backup.findUnique({ where: { id: backup.id }, select: { error: true } }),
+    ]);
+    if (server) {
+      await notify(notification, {
+        serverId,
+        data: {
+          server,
+          backup: backup.name,
+          ...(notification === "backup.failed" && stored?.error ? { error: stored.error } : {}),
+        },
+      });
+    }
+  }
 }
+
+/** Ereignisse im Protokoll, die zusätzlich als Benachrichtigung verschickt werden */
+const BACKUP_NOTIFICATIONS: Partial<Record<ActivityEvent, NotificationEvent>> = {
+  "server:backup.completed": "backup.completed",
+  "server:backup.failed": "backup.failed",
+  "server:backup.restore.failed": "backup.restore_failed",
+};
 
 /**
  * Gleicht offene Aufträge mit dem Daemon ab: Was er nach einer Schonfrist nicht mehr kennt, ist

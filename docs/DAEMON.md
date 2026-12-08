@@ -184,7 +184,9 @@ Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler
 - **Stoppen:** Stoppbefehl oder Signal des Eggs, nach `stop_timeout` SIGTERM, nach weiteren 30 s
   SIGKILL. „Beenden erzwingen“ schickt sofort SIGKILL.
 - **Absturz:** Mit „Neustart nach Absturz“ startet der Server nach 10 s, 30 s und 60 s neu, höchstens so
-  oft wie eingestellt in 10 Minuten.
+  oft wie eingestellt in 10 Minuten. Jeden Absturz meldet der Daemon an
+  `POST {panel_url}/api/remote/servers/{uuid}/crash` (Exit-Code, OOM-Kill, Zahl der Abstürze, Sekunden bis
+  zum Neustart), damit das Panel ihn protokolliert und per Discord benachrichtigt.
 - **Speicherplatz:** Der Daemon misst die Server-Verzeichnisse jede Minute. Wer sein Limit überschreitet,
   wird gestoppt und lässt sich erst nach dem Aufräumen wieder starten.
 

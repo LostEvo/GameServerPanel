@@ -125,6 +125,16 @@ export const ACTIVITY_EVENTS = [
   "admin:database-host.created",
   "admin:database-host.updated",
   "admin:database-host.deleted",
+  // vom Daemon gemeldet
+  "server:crashed",
+  "server:notification.created",
+  "server:notification.updated",
+  "server:notification.deleted",
+  "server:notification.tested",
+  "admin:notification.created",
+  "admin:notification.updated",
+  "admin:notification.deleted",
+  "admin:notification.tested",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
@@ -132,10 +142,17 @@ export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 /** Ereignis-Präfixe je Filtergruppe; die Gruppen gelten pro Ansicht (Server, Konto, Admin). */
 export const ACTIVITY_GROUPS = {
   server: {
-    control: ["server:power.", "server:console."],
+    control: ["server:power.", "server:console.", "server:crashed"],
     files: ["server:file."],
     sftp: ["server:sftp."],
-    manage: ["server:startup.", "server:reinstall", "server:install.", "server:transfer.", "admin:server."],
+    manage: [
+      "server:startup.",
+      "server:reinstall",
+      "server:install.",
+      "server:transfer.",
+      "server:notification.",
+      "admin:server.",
+    ],
     users: ["server:subuser."],
     backups: ["server:backup."],
     schedules: ["server:schedule."],
@@ -275,10 +292,19 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "admin:backup-target.updated": ["name"],
   "admin:backup-target.deleted": ["name"],
   "admin:backup-target.connected": ["name"],
+  "server:crashed": ["code", "crashes"],
+  "server:notification.created": ["name"],
+  "server:notification.updated": ["name"],
+  "server:notification.deleted": ["name"],
+  "server:notification.tested": ["name"],
+  "admin:notification.created": ["name"],
+  "admin:notification.updated": ["name"],
+  "admin:notification.deleted": ["name"],
+  "admin:notification.tested": ["name"],
 };
 
 /** Platzhalter, die als Zahl formatiert werden (Plural). */
-const NUMERIC_PARAMS = new Set(["count", "created", "deleted", "servers"]);
+const NUMERIC_PARAMS = new Set(["count", "created", "deleted", "servers", "crashes"]);
 
 /** Höchstlänge eines eingesetzten Werts; Befehle und URLs können lang sein. */
 export const ACTIVITY_VALUE_MAX_LENGTH = 200;

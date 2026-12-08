@@ -29,6 +29,7 @@ import {
   daemonServerDetailSchema,
   daemonServerListSchema,
   daemonServerStateSchema,
+  remoteCrashSchema,
 } from "./servers";
 
 /** Antworten des Go-Daemons, erzeugt von daemon/internal/api/api_test.go (make contract). */
@@ -146,5 +147,12 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(daemonTransferSendSchema.parse(contract("transfer-send")).backups).toHaveLength(1);
     expect(remoteTransferResultSchema.parse(contract("transfer-result")).successful).toBe(false);
     expect(daemonServerStateSchema.parse(contract("server-state")).transferring).toBe(false);
+  });
+
+  it("Absturzmeldung", () => {
+    expect(remoteCrashSchema.parse(contract("server-crash"))).toMatchObject({
+      oomKilled: true,
+      restartIn: 30,
+    });
   });
 });

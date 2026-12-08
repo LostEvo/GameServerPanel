@@ -39,20 +39,21 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  adminRole      AdminRole?     @relation(fields: [adminRoleId], references: [id], onDelete: SetNull)
-  quota          UserQuota?
-  accounts       Account[]
-  sessions       Session[]
-  tokens         UserToken[]
-  recoveryCodes  RecoveryCode[]
-  apiKeys        ApiKey[]
-  sshKeys        SshKey[]
-  servers        Server[]       @relation("ServerOwner")
-  subuserOf      Subuser[]
-  activities     ActivityLog[]  @relation("ActivityActor")
-  invitesCreated Invite[]       @relation("InviteCreator")
-  inviteUsed     Invite?        @relation("InviteUser")
-  subscriptions  Subscription[]
+  adminRole           AdminRole?           @relation(fields: [adminRoleId], references: [id], onDelete: SetNull)
+  quota               UserQuota?
+  accounts            Account[]
+  sessions            Session[]
+  tokens              UserToken[]
+  recoveryCodes       RecoveryCode[]
+  apiKeys             ApiKey[]
+  sshKeys             SshKey[]
+  servers             Server[]             @relation("ServerOwner")
+  subuserOf           Subuser[]
+  activities          ActivityLog[]        @relation("ActivityActor")
+  invitesCreated      Invite[]             @relation("InviteCreator")
+  inviteUsed          Invite?              @relation("InviteUser")
+  notificationTargets NotificationTarget[] @relation("NotificationTargetCreator")
+  subscriptions       Subscription[]
 
   @@index([adminRoleId])
 }
@@ -269,6 +270,8 @@ model Node {
   maintenance        Boolean    @default(false)
   daemonVersion      String?    @db.VarChar(32)
   lastSeenAt         DateTime?
+  /// Seit wann die Node als nicht erreichbar gilt (gesetzt nach mehreren fehlgeschlagenen Abfragen)
+  offlineSince       DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -725,21 +728,60 @@ model ServerTransfer {
   @@index([status])
 }
 
+/// Discord-Webhook; ohne serverId global (alle Server und Node-Ereignisse), sonst nur für einen Server.
 model NotificationTarget {
-  id         String   @id @default(cuid(2)) @db.VarChar(32)
-  serverId   String?  @db.VarChar(32)
-  name       String   @db.VarChar(64)
+  id          String    @id @default(cuid(2)) @db.VarChar(32)
+  serverId    String?   @db.VarChar(32)
+  name        String    @db.VarChar(64)
   /// verschlüsselt
-  webhookUrl String   @db.Text
-  /// Liste von Ereignissen, z. B. ["server.crashed", "backup.failed"]
-  events     Json
-  enabled    Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  webhookUrl  String    @db.Text
+  /// Liste von Ereignissen, z. B. ["server.crashed", "backup.failed"] (NOTIFICATION_EVENTS)
+  events      Json
+  /// Sprache der Nachrichten ("de" | "en")
+  locale      String    @default("de") @db.VarChar(5)
+  enabled     Boolean   @default(true)
+  /// Letzter Fehler beim Zustellen; wird bei Erfolg geleert
+  lastError   String?   @db.Text
+  lastSentAt  DateTime?
+  createdById String?   @db.VarChar(32)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  server Server? @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  server     Server?                @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  createdBy  User?                  @relation("NotificationTargetCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
 
   @@index([serverId])
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Ausgang für Benachrichtigungen: Panel und Worker legen Einträge an, der Worker stellt sie zu.
+model NotificationDelivery {
+  id            String                     @id @default(cuid(2)) @db.VarChar(32)
+  targetId      String                     @db.VarChar(32)
+  /// NotificationEvent
+  event         String                     @db.VarChar(64)
+  /// NotificationData
+  data          Json
+  status        NotificationDeliveryStatus @default(PENDING)
+  attempts      Int                        @default(0)
+  nextAttemptAt DateTime                   @default(now())
+  /// Ein Worker hat den Eintrag bis zu diesem Zeitpunkt beansprucht
+  lockedUntil   DateTime?
+  error         String?                    @db.Text
+  createdAt     DateTime                   @default(now())
+  sentAt        DateTime?
+
+  target NotificationTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([targetId, status])
+  @@index([createdAt])
 }
 
 // ───────────────────────────── Phase 3: Billing (standardmäßig aus) ─────────────────────────────

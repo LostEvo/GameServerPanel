@@ -183,3 +183,15 @@ export const remoteInstallResultSchema = z.object({
   reinstall: z.boolean(),
 });
 export type RemoteInstallResult = z.infer<typeof remoteInstallResultSchema>;
+
+/** POST /api/remote/servers/{uuid}/crash – der Daemon meldet einen Absturz. */
+export const remoteCrashSchema = z.object({
+  exitCode: z.number().int(),
+  oomKilled: z.boolean(),
+  /** Abstürze der letzten 10 Minuten, dieser eingeschlossen */
+  crashes: z.number().int().min(1).max(1000),
+  /** Sekunden bis zum automatischen Neustart; 0 = kein Neustart */
+  restartIn: z.number().int().min(0).max(86_400),
+  at: z.iso.datetime({ offset: true }),
+});
+export type RemoteCrash = z.infer<typeof remoteCrashSchema>;

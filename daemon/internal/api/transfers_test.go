@@ -403,3 +403,10 @@ func TestTransferContract(t *testing.T) {
 	result, _ := json.Marshal(transfer.Result{Successful: false, Error: "Die Prüfsumme der Server-Dateien stimmt nicht."})
 	compareContract(t, "transfer-result", result)
 }
+
+func TestCrashContract(t *testing.T) {
+	crash, _ := json.Marshal(server.Crash{
+		ExitCode: 137, OOMKilled: true, Crashes: 2, RestartIn: 30, At: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC),
+	})
+	compareContract(t, "server-crash", crash)
+}

@@ -301,6 +301,27 @@ func (s *Server) reportInstall(uuid string, successful, reinstall bool) {
 	}
 }
 
+// reportCrash meldet einen Absturz mit Wiederholungen; das Panel ist eventuell kurz nicht erreichbar.
+func (s *Server) reportCrash(uuid string, crash Crash) {
+	if s.env.Reporter == nil {
+		return
+	}
+	delay := 2 * time.Second
+	for attempt := 1; attempt <= reportAttempts; attempt++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		err := s.env.Reporter.ReportCrash(ctx, uuid, crash)
+		cancel()
+		if err == nil {
+			return
+		}
+		s.logger().Warn("Absturz nicht gemeldet", "attempt", attempt, "error", err)
+		if attempt < reportAttempts {
+			time.Sleep(delay)
+			delay *= 2
+		}
+	}
+}
+
 // CancelInstall bricht eine laufende Installation ab.
 func (s *Server) cancelInstall() {
 	s.mu.Lock()

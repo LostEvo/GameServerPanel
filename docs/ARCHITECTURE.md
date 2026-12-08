@@ -148,8 +148,8 @@ einen 8-stelligen `shortId` für URLs.
   mit Verzögerung und Reihenfolge.
 - `DatabaseHost` und `ServerDatabase`: MySQL/MariaDB-Hosts, Datenbank und Benutzer pro Server.
 - `ServerTransfer`: oldNode, newNode, alte und neue Allocations, Status.
-- `NotificationTarget`: Discord-Webhook pro Server oder global, Ereignisse (Crash, Offline, Backup
-  fehlgeschlagen).
+- `NotificationTarget`: Discord-Webhook pro Server oder global (verschlüsselt), abonnierte Ereignisse,
+  Sprache; `NotificationDelivery` ist der Ausgang mit Wiederholungen (Abschnitt 31).
 - `Plan`, `Subscription`, `Payment`: Billing (Stripe, PayPal), standardmäßig abgeschaltet.
 
 **Zeitreihen:** Rohwerte alle 10 s für 1 h, Minutenmittel für 24 h, 15-Minuten-Mittel für 7 Tage.
@@ -356,7 +356,7 @@ Das Verdichten macht der Worker.
 11. Zeitpläne und Tasks (siehe Abschnitt 28). ✔
 12. Datenbank-Hosts und Datenbanken pro Server (siehe Abschnitt 29). ✔
 13. Server-Transfer zwischen Nodes (siehe Abschnitt 30). ✔
-14. Benachrichtigungen (Discord-Webhooks).
+14. Benachrichtigungen per Discord-Webhook (siehe Abschnitt 31). ✔
 
 **Phase 3 – optional, erst bei Bedarf**
 
@@ -965,3 +965,42 @@ Anleitung für Admins: [`docs/TRANSFERS.md`](TRANSFERS.md). Umsetzung:
 - Aktivitäten `admin:server.transfer.started|cancelled` und `server:transfer.completed|failed` (Filter
   „Verwaltung“). Tests: `daemon/internal/api/transfers_test.go` (zwei echte Daemons über HTTP,
   Fehlerfall, Wiederaufnahme nach Neustart, Vertragsdateien) und `TestTransferStopsAndBlocksServer`.
+
+## 31. Benachrichtigungen (Phase 2, Schritt 14)
+
+Anleitung: [`docs/NOTIFICATIONS.md`](NOTIFICATIONS.md). Umsetzung:
+
+- **Ereignisse und Texte** (`packages/shared/src/notifications.ts`): `server.crashed`,
+  `server.install_failed`, `backup.completed|failed|restore_failed`, `transfer.completed|failed` sowie
+  `node.offline|online` (nur globale Ziele). `buildDiscordMessage` baut das Embed auf Deutsch oder Englisch
+  mit `allowed_mentions: { parse: [] }`; Namen und Fehlertexte werden für Markdown und `@` maskiert und
+  gekürzt. Webhook-Adressen prüft `parseDiscordWebhookUrl` (nur Discord-Hosts, optional `thread_id`);
+  gesendet wird immer an die kanonische Adresse `https://discord.com/api/webhooks/{id}/{token}?wait=true`
+  ohne Weiterleitungen (`sendDiscordWebhook` in `@gsp/shared/server`, 10 s Zeitlimit).
+- **Datenmodell:** `NotificationTarget` (`serverId` null = global, `webhookUrl` mit `APP_KEY`
+  verschlüsselt, `events` als JSON, `locale`, `enabled`, `lastError`, `lastSentAt`) und
+  `NotificationDelivery` (Status `PENDING → SENT | FAILED`, `attempts`, `nextAttemptAt`, `lockedUntil`).
+  `Node.offlineSince` merkt sich einen Ausfall.
+- **Ausgang:** `queueNotification` (`@gsp/db`) legt pro abonnierendem Ziel eine Zustellung an, höchstens
+  50 offene pro Ziel. Das Panel ruft es über `notify()` auf (Fehler werden nur geloggt, die auslösende
+  Aktion scheitert nie daran), der Worker für Node-Ereignisse.
+- **Zustellung** (Worker, Queue `notifications`, alle 5 s): Zustellungen werden per bedingtem Update auf
+  `lockedUntil` beansprucht (mehrere Worker stören sich nicht), pro Ziel nacheinander, verschiedene Ziele
+  parallel. Rate-Limit und vorübergehende Fehler verschieben den Rest des Ziels (`Retry-After` von Discord
+  oder 30 s, 2 min, 10 min, 30 min, 60 min; höchstens 6 Versuche). 401/403/404 schaltet das Ziel ab und
+  verwirft seine offenen Zustellungen. Die Bereinigung löscht erledigte Einträge nach 14 Tagen.
+- **Abstürze:** Der Daemon meldet jeden Absturz an `POST /api/remote/servers/{uuid}/crash`
+  (`{exitCode, oomKilled, crashes, restartIn, at}`, bis zu 5 Versuche im Hintergrund); das Panel schreibt
+  `server:crashed` ins Aktivitätsprotokoll und benachrichtigt. Vertrag:
+  `daemon/testdata/contract/server-crash.json`.
+- **Node-Ausfall:** Nach jeder Telemetrie-Runde setzt der Worker `offlineSince` für Nodes, die seit drei
+  Minuten nicht erreichbar sind (nur wenn sie sich schon einmal gemeldet haben), und löscht es wieder,
+  sobald sie antworten. Beide Übergänge per bedingtem Update, damit jede Meldung genau einmal kommt; Nodes
+  im Wartungsmodus lösen keine Nachricht aus.
+- **Rechte:** `notifications.manage` (Admin) für globale Ziele; pro Server `notification.read|create|
+update|delete` (Ändern, Anlegen und Löschen schließen Lesen ein). Höchstens 25 globale Ziele und 5 pro
+  Server. Testnachrichten gehen direkt am Ausgang vorbei raus und zeigen die Antwort von Discord sofort.
+- Aktivitäten `admin:notification.*` und `server:notification.created|updated|deleted|tested`. Tests:
+  `packages/shared/src/notifications.test.ts`, `discord-webhook.test.ts`,
+  `apps/worker/src/jobs/notifications.test.ts` (echte Datenbank: Wiederholung, Abschalten, Node-Ausfall),
+  `TestCrashRestartsWithLimit`, `TestCrashContract` und die E2E-Tests in `e2e/tests/notifications.spec.ts`.

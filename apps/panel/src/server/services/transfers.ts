@@ -18,6 +18,7 @@ import { db } from "../db";
 import { env } from "../env";
 import { getRequestMeta } from "../request";
 import { daemonSigningKey } from "./console";
+import { notify } from "./notifications";
 import { daemonTarget } from "./nodes";
 import {
   capacityError,
@@ -434,7 +435,31 @@ async function completeTransfer(transfer: TransferWithNodes): Promise<void> {
     serverId: transfer.serverId,
     properties: { from: transfer.oldNode.name, to: transfer.newNode.name, transferId: transfer.id },
   });
+  await notifyTransfer(transfer, "transfer.completed");
   await cleanupAfter({ ...transfer, status: "SUCCESS" });
+}
+
+async function notifyTransfer(
+  transfer: TransferWithNodes,
+  event: "transfer.completed" | "transfer.failed",
+  error?: string,
+): Promise<void> {
+  const server = await db().server.findUnique({
+    where: { id: transfer.serverId },
+    select: { name: true, shortId: true },
+  });
+  if (!server) {
+    return;
+  }
+  await notify(event, {
+    serverId: transfer.serverId,
+    data: {
+      server,
+      fromNode: transfer.oldNode.name,
+      toNode: transfer.newNode.name,
+      ...(error ? { error } : {}),
+    },
+  });
 }
 
 /** Fehler oder Abbruch: Der Server bleibt auf der Quelle und wird dort wieder frei. */
@@ -479,6 +504,8 @@ async function failTransfer(
       serverId: transfer.serverId,
       properties: { to: transfer.newNode.name, error: truncate(message, 300), transferId: transfer.id },
     });
+    // Ein Abbruch durch einen Admin ist kein Fehler, über den jemand informiert werden muss
+    await notifyTransfer(transfer, "transfer.failed", truncate(message, 500));
   }
   await cleanupAfter({ ...transfer, status: "FAILED" });
   return true;

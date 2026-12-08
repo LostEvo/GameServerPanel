@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/backup"
+	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
 	"github.com/lostevo/gameserverpanel/daemon/internal/transfer"
 )
@@ -148,6 +149,11 @@ type keyList struct {
 		ID        string `json:"kid"`
 		PublicKey string `json:"publicKey"`
 	} `json:"keys"`
+}
+
+// ReportCrash meldet einen Absturz eines Servers.
+func (c *Client) ReportCrash(ctx context.Context, uuid string, crash server.Crash) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/crash", nil, crash, nil)
 }
 
 // Keys lädt die öffentlichen Schlüssel, mit denen das Panel Tokens für Browser signiert.

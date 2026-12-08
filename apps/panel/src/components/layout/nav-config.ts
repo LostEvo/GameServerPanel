@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   ActivityIcon,
   ArchiveIcon,
+  BellIcon,
   BoxesIcon,
   DatabaseIcon,
   EggIcon,
@@ -26,6 +27,7 @@ export type NavLabelKey =
   | "nodes"
   | "backupTargets"
   | "databaseHosts"
+  | "notifications"
   | "locations"
   | "eggs"
   | "users"
@@ -106,6 +108,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: DatabaseIcon,
         match: "prefix",
         permission: "database-hosts.manage",
+      },
+      {
+        id: "admin.notifications",
+        href: "/admin/notifications",
+        labelKey: "notifications",
+        icon: BellIcon,
+        match: "prefix",
+        permission: "notifications.manage",
       },
       {
         id: "admin.locations",

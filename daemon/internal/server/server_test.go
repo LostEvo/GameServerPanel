@@ -294,6 +294,20 @@ func TestCrashRestartsWithLimit(t *testing.T) {
 	if snapshot.State != server.StateOffline || snapshot.LastError == nil || !strings.Contains(*snapshot.LastError, "kein automatischer Neustart") {
 		t.Errorf("nach drei Abstürzen: %+v", snapshot)
 	}
+	// Jeder Absturz wird gemeldet; die ersten beiden mit Neustart, der dritte ohne
+	for crash := 1; crash <= 3; crash++ {
+		select {
+		case report := <-f.reporter.Crashes:
+			if report.Crashes != crash || report.ExitCode == 0 || report.At.IsZero() {
+				t.Errorf("Meldung %d: %+v", crash, report)
+			}
+			if wantRestart := crash < 3; (report.RestartIn > 0) != wantRestart {
+				t.Errorf("Meldung %d: Neustart in %d s", crash, report.RestartIn)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("Absturz %d nicht gemeldet", crash)
+		}
+	}
 }
 
 func TestRestartAndSuspend(t *testing.T) {

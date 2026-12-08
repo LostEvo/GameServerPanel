@@ -322,6 +322,48 @@ test.describe("Import aus Pelican", () => {
     }
   });
 
+  test("Benachrichtigungen: Discord-Webhook für den Server anlegen und löschen", async ({ browser }) => {
+    const shortId = pelican.uuids.gmod.slice(0, 8);
+    const { page, close } = await adminPage(browser);
+    try {
+      const name = unique("srv-discord-");
+      await page.goto(`/servers/${shortId}`);
+      await page.getByRole("main").getByRole("link", { name: "Benachrichtigungen" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/notifications$`));
+      await expect(page.getByText("0 von 5 Discord-Webhooks.", { exact: false })).toBeVisible();
+      await page.getByRole("link", { name: "Webhook hinzufügen" }).first().click();
+      // Node-Ereignisse gibt es pro Server nicht
+      await expect(page.getByRole("checkbox", { name: "Server abgestürzt" })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: "Node nicht erreichbar" })).toHaveCount(0);
+      await page.fill("#name", name);
+      await page.fill(
+        "#webhookUrl",
+        "https://discord.com/api/webhooks/223344556677889900/srv-token_abcdefghijklmnopqrstuvwxyz",
+      );
+      await page.getByRole("button", { name: "Anlegen" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/notifications/[^/]+\\?created=1$`));
+      await expect(
+        page.getByText("discord.com/api/webhooks/223344556677889900/••••••").first(),
+      ).toBeVisible();
+
+      await page.goto(`/servers/${shortId}/notifications`);
+      await expect(page.getByText("1 von 5 Discord-Webhooks.", { exact: false })).toBeVisible();
+      const row = page.getByRole("row", { name: new RegExp(name) });
+      await expect(row).toContainText("5 Ereignisse");
+      await row.getByRole("link").click();
+      await page.getByRole("button", { name: "Löschen" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/notifications$`));
+      await expect(page.getByText("Noch keine Benachrichtigungen")).toBeVisible();
+
+      await page.goto(`/servers/${shortId}/activity?group=manage`);
+      await expect(page.getByText(`Benachrichtigung ${name} angelegt`)).toBeVisible();
+      await expect(page.getByText(`Benachrichtigung ${name} gelöscht`)).toBeVisible();
+    } finally {
+      await close();
+    }
+  });
+
   test("Sub-User hinzufügen, Rechte ändern und Server verlassen", async ({ browser }) => {
     const shortId = pelican.uuids.gmod.slice(0, 8);
     const { page, close } = await adminPage(browser);

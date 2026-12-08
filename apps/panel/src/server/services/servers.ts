@@ -7,6 +7,7 @@ import {
   type DaemonServerConfig,
   type DaemonServerState,
   type PowerAction,
+  type RemoteCrash,
   type RuleViolation,
 } from "@gsp/shared";
 import {
@@ -29,6 +30,7 @@ import { getRequestMeta } from "../request";
 import { revokeConsoleAccess } from "./console";
 import { dropServerDatabases } from "./databases";
 import { daemonTarget } from "./nodes";
+import { notify } from "./notifications";
 
 export const SERVERS_PAGE_SIZE = 25;
 
@@ -900,7 +902,7 @@ export async function recordInstallResult(
 ): Promise<boolean> {
   const server = await db().server.findUnique({
     where: { uuid },
-    select: { id: true, nodeId: true, status: true },
+    select: { id: true, nodeId: true, status: true, name: true, shortId: true },
   });
   if (!server || server.nodeId !== nodeId) {
     return false;
@@ -920,6 +922,45 @@ export async function recordInstallResult(
     event: result.successful ? "server:install.completed" : "server:install.failed",
     serverId: server.id,
     properties: { reinstall: result.reinstall },
+  });
+  if (!result.successful) {
+    await notify("server.install_failed", {
+      serverId: server.id,
+      data: { server: { name: server.name, shortId: server.shortId }, reinstall: result.reinstall },
+    });
+  }
+  return true;
+}
+
+/** Der Daemon meldet einen Absturz: Eintrag im Aktivitätsprotokoll und Benachrichtigung. */
+export async function recordCrash(nodeId: string, uuid: string, crash: RemoteCrash): Promise<boolean> {
+  const server = await db().server.findUnique({
+    where: { uuid },
+    select: { id: true, nodeId: true, name: true, shortId: true },
+  });
+  if (!server || server.nodeId !== nodeId) {
+    return false;
+  }
+  await logActivity({
+    event: "server:crashed",
+    serverId: server.id,
+    properties: {
+      code: crash.exitCode,
+      oomKilled: crash.oomKilled,
+      crashes: crash.crashes,
+      restartIn: crash.restartIn,
+    },
+  });
+  await notify("server.crashed", {
+    serverId: server.id,
+    data: {
+      server: { name: server.name, shortId: server.shortId },
+      exitCode: crash.exitCode,
+      oomKilled: crash.oomKilled,
+      crashes: crash.crashes,
+      restartIn: crash.restartIn,
+      at: crash.at,
+    },
   });
   return true;
 }

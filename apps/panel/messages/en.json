@@ -48,7 +48,8 @@
       "servers": "My servers",
       "adminServers": "Servers",
       "activity": "Activity",
-      "import": "Pelican import"
+      "import": "Pelican import",
+      "notifications": "Notifications"
     }
   },
   "status": {
@@ -138,7 +139,9 @@
     "singleLine": "Only a single line is allowed.",
     "databaseName": "Only letters, digits and underscores.",
     "databaseRemote": "Only %, an IP address, a hostname or a pattern with % and _.",
-    "databaseUser": "No spaces, quotes or backslashes."
+    "databaseUser": "No spaces, quotes or backslashes.",
+    "discordWebhook": "Not a Discord webhook URL. Expected: https://discord.com/api/webhooks/…",
+    "eventsRequired": "Choose at least one event."
   },
   "auth": {
     "login": {
@@ -483,7 +486,8 @@
         "backup-targets": "Backup targets",
         "activity": "Activity",
         "import": "Import",
-        "billing": "Billing"
+        "billing": "Billing",
+        "notifications": "Notifications"
       },
       "items": {
         "overview": {
@@ -582,6 +586,12 @@
           "manage": {
             "label": "Manage billing",
             "description": "Plans, subscriptions and payments."
+          }
+        },
+        "notifications": {
+          "manage": {
+            "label": "Manage notifications",
+            "description": "Global Discord webhooks for all servers and nodes."
           }
         }
       }
@@ -1743,6 +1753,14 @@
         "completeConfirm": "The way back to Pelican is closed. This cannot be undone.",
         "completed": "The import is complete."
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Discord webhooks for events of all servers and for node outages.",
+      "new": "New webhook",
+      "newDescription": "Messages are posted as embeds to the webhook's channel.",
+      "empty": "No notifications yet",
+      "emptyDescription": "Get notified in Discord when a server crashes, a backup fails or a node goes down."
     }
   },
   "mail": {
@@ -1888,7 +1906,8 @@
       "backups": "Backups",
       "schedules": "Schedules",
       "users": "Users",
-      "activity": "Activity"
+      "activity": "Activity",
+      "notifications": "Notifications"
     },
     "overview": {
       "details": "Details",
@@ -2386,6 +2405,10 @@
         "logs": {
           "label": "Logs",
           "description": "Console logs of past days"
+        },
+        "notification": {
+          "label": "Notifications",
+          "description": "Discord webhooks of the server"
         }
       },
       "items": {
@@ -2431,7 +2454,11 @@
         "settings_reinstall": "Reinstall",
         "activity_read": "View activity",
         "logs_read": "View logs",
-        "logs_download": "Download logs"
+        "logs_download": "Download logs",
+        "notification_create": "Add webhooks",
+        "notification_read": "View webhooks",
+        "notification_update": "Edit and test webhooks",
+        "notification_delete": "Delete webhooks"
       }
     },
     "backups": {
@@ -2658,6 +2685,13 @@
         "host_unreachable": "The database host is unreachable.",
         "host_error": "The database host reported an error."
       }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "{count} of {max} Discord webhooks. Crashes, backups and transfers of this server as messages in your channel.",
+      "new": "Add webhook",
+      "emptyTitle": "No notifications yet",
+      "emptyDescription": "Get notified in Discord when the server crashes or a backup fails."
     }
   },
   "activity": {
@@ -2822,7 +2856,16 @@
       "server_database_deleted": "Deleted database {name}",
       "admin_database-host_created": "Created database host {name}",
       "admin_database-host_updated": "Updated database host {name}",
-      "admin_database-host_deleted": "Deleted database host {name}"
+      "admin_database-host_deleted": "Deleted database host {name}",
+      "server_crashed": "Server crashed (exit code {code}, {crashes, plural, one {# crash} other {# crashes}} in 10 minutes)",
+      "server_notification_created": "Notification {name} created",
+      "server_notification_updated": "Notification {name} updated",
+      "server_notification_deleted": "Notification {name} deleted",
+      "server_notification_tested": "Test message sent to {name}",
+      "admin_notification_created": "Global notification {name} created",
+      "admin_notification_updated": "Global notification {name} updated",
+      "admin_notification_deleted": "Global notification {name} deleted",
+      "admin_notification_tested": "Test message sent to {name}"
     },
     "properties": {
       "path": "Path",
@@ -2876,5 +2919,101 @@
       "backup": "Backup"
     },
     "viaApi": "API"
+  },
+  "notifications": {
+    "webhookTitle": "Discord webhook",
+    "webhookDescription": "In Discord, create a webhook under Server Settings → Integrations → Webhooks and copy its URL.",
+    "name": "Name",
+    "nameHint": "Only to tell webhooks apart in the panel, e.g. “#server-status”.",
+    "webhookUrl": "Webhook URL",
+    "webhookHint": "Only discord.com URLs. It is stored encrypted and never shown again.",
+    "webhookKeep": "Saved: {webhook}. Leave empty to keep it.",
+    "locale": "Message language",
+    "localeHint": "Independent of the panel language.",
+    "locales": {
+      "de": "German",
+      "en": "English"
+    },
+    "enabled": "Active",
+    "enabledDescription": "When off, the panel sends nothing to this webhook.",
+    "eventsTitle": "Events",
+    "eventsDescriptionGlobal": "Server events come from every server; node events are only available here.",
+    "eventsDescriptionServer": "Only events of this server.",
+    "groups": {
+      "server": "Server",
+      "backups": "Backups",
+      "transfers": "Transfers",
+      "nodes": "Nodes"
+    },
+    "events": {
+      "server_crashed": {
+        "label": "Server crashed",
+        "description": "The server stopped unexpectedly; includes the exit code and whether it restarts."
+      },
+      "server_install_failed": {
+        "label": "Installation failed",
+        "description": "The install script failed during installation or reinstallation."
+      },
+      "backup_completed": {
+        "label": "Backup created",
+        "description": "Every successfully completed backup."
+      },
+      "backup_failed": {
+        "label": "Backup failed",
+        "description": "A backup failed or was aborted."
+      },
+      "backup_restore_failed": {
+        "label": "Restore failed",
+        "description": "A backup could not be restored."
+      },
+      "transfer_completed": {
+        "label": "Transfer completed",
+        "description": "The server moved to another node."
+      },
+      "transfer_failed": {
+        "label": "Transfer failed",
+        "description": "A transfer failed; the server stays on its old node."
+      },
+      "node_offline": {
+        "label": "Node unreachable",
+        "description": "A node has not responded for three minutes."
+      },
+      "node_online": {
+        "label": "Node reachable again",
+        "description": "A node that was down responds again, with the length of the outage."
+      }
+    },
+    "create": "Create",
+    "save": "Save",
+    "saved": "Saved.",
+    "created": "Created. Send a test message to check the webhook.",
+    "test": "Test message",
+    "testSent": "Test message sent. Check the Discord channel.",
+    "testFailed": "Test message not delivered: {message}",
+    "deleteTitle": "Delete notification?",
+    "deleteDescription": "No more messages are sent to {name}; undelivered ones are dropped. Delete the webhook itself in Discord.",
+    "lastError": "Last delivery error: {error}",
+    "disabledAfterError": "Turned off because Discord no longer knows the webhook: {error} Enter a new URL and turn it back on.",
+    "columns": {
+      "name": "Name",
+      "events": "Events",
+      "status": "Status",
+      "lastSent": "Last sent"
+    },
+    "eventCount": "{count, plural, one {# event} other {# events}}",
+    "status": {
+      "active": "Active",
+      "disabled": "Off",
+      "error": "Error"
+    },
+    "pending": "{count} pending",
+    "never": "Never",
+    "errors": {
+      "not_found": "This notification no longer exists.",
+      "limit": "The maximum number of notifications has been reached.",
+      "webhook_required": "Required.",
+      "unreadable": "The stored URL cannot be decrypted (APP_KEY changed?). Enter it again.",
+      "forbidden": "You don't have permission to do that."
+    }
   }
 }

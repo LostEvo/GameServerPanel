@@ -15,3 +15,4 @@ export {
   type EggWithVariables,
   type VariableSyncResult,
 } from "./eggs";
+export { NOTIFICATION_PENDING_LIMIT, queueNotification, type QueueNotificationInput } from "./notifications";

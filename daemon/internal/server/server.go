@@ -42,7 +42,7 @@ const (
 // Env sind die gemeinsamen Abhängigkeiten aller Server einer Node.
 type Env struct {
 	Runtime  Runtime
-	Reporter InstallReporter
+	Reporter Reporter
 	Logger   *slog.Logger
 
 	// Verzeichnisse auf der Node
@@ -737,15 +737,20 @@ func (s *Server) handleCrashLocked(exitCode int, oomKilled bool) {
 	s.lastError = "Absturz: " + reason
 	s.systemLine("Server abgestürzt (%s).", reason)
 	s.logger().Warn("Server abgestürzt", "reason", reason, "crashes", len(s.crashes))
+	crash := Crash{ExitCode: exitCode, OOMKilled: oomKilled, Crashes: len(s.crashes), At: s.env.Now().UTC()}
 	if !s.cfg.CrashRestart.Enabled || s.cfg.Suspended {
+		go s.reportCrash(s.uuid, crash)
 		return
 	}
 	if len(s.crashes) > s.cfg.CrashRestart.Max {
 		s.lastError = fmt.Sprintf("Absturz: %s; nach %d Abstürzen in 10 Minuten kein automatischer Neustart mehr", reason, len(s.crashes))
 		s.systemLine("Zu viele Abstürze in 10 Minuten, kein automatischer Neustart.")
+		go s.reportCrash(s.uuid, crash)
 		return
 	}
 	delay := s.env.CrashBackoff[min(len(s.crashes)-1, len(s.env.CrashBackoff)-1)]
+	crash.RestartIn = max(1, int(delay.Round(time.Second)/time.Second))
+	go s.reportCrash(s.uuid, crash)
 	s.systemLine("Automatischer Neustart in %s.", delay.Round(time.Second))
 	s.crashTimer = time.AfterFunc(delay, func() {
 		s.mu.Lock()
