@@ -8,3 +8,4 @@ export * from "./pelican-client";
 export * from "./api-key";
 export * from "./backup-oauth";
 export * from "./backup-target-config";
+export * from "./databases";

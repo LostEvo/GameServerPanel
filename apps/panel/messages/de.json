@@ -42,6 +42,7 @@
       "settings": "Einstellungen",
       "nodes": "Nodes",
       "backupTargets": "Backup-Ziele",
+      "databaseHosts": "Datenbank-Hosts",
       "locations": "Standorte",
       "eggs": "Eggs",
       "servers": "Meine Server",
@@ -134,7 +135,10 @@
     "privateKey": "Kein privater Schlüssel im PEM- oder OpenSSH-Format.",
     "cronField": "Ungültiges Cron-Feld.",
     "cron": "Der Ausdruck hat keinen künftigen Termin.",
-    "singleLine": "Nur eine Zeile erlaubt."
+    "singleLine": "Nur eine Zeile erlaubt.",
+    "databaseName": "Nur Buchstaben, Ziffern und Unterstrich.",
+    "databaseRemote": "Nur %, eine IP-Adresse, ein Hostname oder ein Muster mit % und _.",
+    "databaseUser": "Keine Leerzeichen, Anführungszeichen oder Backslashes."
   },
   "auth": {
     "login": {
@@ -1086,6 +1090,52 @@
         "create": "Ziel anlegen"
       }
     },
+    "databaseHosts": {
+      "title": "Datenbank-Hosts",
+      "description": "MariaDB- oder MySQL-Server, auf denen das Panel Datenbanken für Gameserver anlegt.",
+      "new": "Neuer Host",
+      "newDescription": "Das Panel prüft Verbindung und Rechte, bevor es den Host speichert.",
+      "empty": "Noch keine Datenbank-Hosts",
+      "emptyDescription": "Ohne Host können Server keine Datenbanken anlegen.",
+      "columns": {
+        "host": "Host",
+        "node": "Für Node",
+        "databases": "Datenbanken"
+      },
+      "allNodes": "Alle Nodes",
+      "connection": "Verbindung",
+      "connectionDescription": "Der Zugang braucht globale Rechte mit GRANT OPTION, um Datenbanken und Benutzer anzulegen. Das Passwort wird verschlüsselt gespeichert.",
+      "name": "Name",
+      "nameHint": "Nur für die Anzeige, z. B. „MariaDB Node 1“.",
+      "host": "Adresse",
+      "hostHint": "Hostname oder IP, unter der auch die Gameserver den Host erreichen.",
+      "port": "Port",
+      "username": "Benutzer",
+      "password": "Passwort",
+      "passwordKeep": "Gespeichert. Leer lassen, um es zu behalten.",
+      "maxDatabases": "Höchstzahl an Datenbanken",
+      "maxDatabasesHint": "Leer: keine Grenze.",
+      "node": "Node",
+      "nodeHint": "Server auf dieser Node nutzen den Host bevorzugt; ohne Node steht er allen offen.",
+      "save": "Speichern",
+      "create": "Host anlegen",
+      "saved": "Host gespeichert (Version {version}).",
+      "created": "Datenbank-Host angelegt.",
+      "inUse": "{count, plural, one {Auf diesem Host liegt # Datenbank} other {Auf diesem Host liegen # Datenbanken}}; löschen lässt er sich erst, wenn sie entfernt sind.",
+      "deleteTitle": "Datenbank-Host löschen?",
+      "deleteDescription": "„{name}“ wird aus dem Panel entfernt. Auf dem Host selbst ändert sich nichts.",
+      "errors": {
+        "name_taken": "Dieser Name ist schon vergeben.",
+        "password_required": "Pflichtfeld.",
+        "node_not_found": "Die Node existiert nicht mehr.",
+        "unreachable": "Der Host ist nicht erreichbar.",
+        "auth": "Benutzer oder Passwort falsch.",
+        "permission": "Dem Zugang fehlen Rechte: nötig sind globale Rechte mit GRANT OPTION und CREATE USER.",
+        "other": "Der Host hat einen Fehler gemeldet.",
+        "not_found": "Host nicht gefunden.",
+        "in_use": "Auf dem Host liegen noch Datenbanken."
+      }
+    },
     "allocations": {
       "title": "Allocations",
       "addTitle": "Allocations hinzufügen",
@@ -1788,6 +1838,7 @@
       "startup": "Startparameter",
       "manage": "Verwaltung",
       "logs": "Logs",
+      "databases": "Datenbanken",
       "backups": "Backups",
       "schedules": "Zeitpläne",
       "users": "Nutzer",
@@ -2499,6 +2550,56 @@
         "task_forbidden": "Diese Aufgabe darfst du nicht selbst ausführen.",
         "target_not_found": "Das Backup-Ziel existiert nicht."
       }
+    },
+    "databases": {
+      "title": "Datenbanken",
+      "description": "{used} von {limit} Datenbanken belegt.",
+      "disabled": "Für diesen Server sind keine Datenbanken freigeschaltet.",
+      "noHost": "Es gibt keinen Datenbank-Host mit freiem Platz für diesen Server. Wende dich an einen Admin.",
+      "new": "Neue Datenbank",
+      "newDescription": "Das Panel legt Datenbank und Benutzer mit einem zufälligen Passwort an.",
+      "name": "Name",
+      "nameHint": "Buchstaben, Ziffern und _; das Panel setzt „{prefix}“ davor.",
+      "remote": "Verbindungen von",
+      "remoteHint": "% erlaubt alle Adressen; sonst eine IP oder ein Muster wie 10.0.0.%.",
+      "create": "Datenbank anlegen",
+      "created": "Datenbank angelegt.",
+      "deleted": "Datenbank gelöscht.",
+      "rotated": "Neues Passwort gesetzt. Passe die Konfiguration des Servers an.",
+      "emptyTitle": "Noch keine Datenbanken",
+      "emptyDescription": "Datenbanken brauchen z. B. DarkRP, LuckPerms oder ESX.",
+      "columns": {
+        "database": "Datenbank",
+        "username": "Benutzer",
+        "host": "Host",
+        "remote": "Verbindungen von",
+        "actions": "Aktionen"
+      },
+      "showCredentials": "Zugangsdaten anzeigen",
+      "credentialsTitle": "Zugangsdaten",
+      "credentialsDescription": "Diese Daten trägst du in die Konfiguration des Servers oder Plugins ein.",
+      "details": {
+        "host": "Host",
+        "database": "Datenbank",
+        "username": "Benutzer",
+        "password": "Passwort",
+        "url": "Verbindungs-URL"
+      },
+      "rotate": "Passwort neu setzen",
+      "rotateTitle": "Neues Passwort setzen?",
+      "rotateDescription": "Das alte Passwort für {name} gilt sofort nicht mehr. Der Server verliert die Verbindung, bis seine Konfiguration angepasst ist.",
+      "deleteTitle": "Datenbank löschen?",
+      "deleteDescription": "{name} wird mit allen Tabellen und dem Benutzer gelöscht. Das lässt sich nicht rückgängig machen.",
+      "errors": {
+        "forbidden": "Dafür fehlt dir das Recht.",
+        "not_found": "Datenbank nicht gefunden.",
+        "disabled": "Für diesen Server sind keine Datenbanken freigeschaltet.",
+        "limit": "Höchstzahl an Datenbanken erreicht.",
+        "no_host": "Kein Datenbank-Host mit freiem Platz verfügbar.",
+        "exists": "Eine Datenbank mit diesem Namen gibt es schon.",
+        "host_unreachable": "Der Datenbank-Host ist nicht erreichbar.",
+        "host_error": "Der Datenbank-Host hat einen Fehler gemeldet."
+      }
     }
   },
   "activity": {
@@ -2514,7 +2615,8 @@
         "manage": "Verwaltung",
         "users": "Nutzer",
         "backups": "Backups",
-        "schedules": "Zeitpläne"
+        "schedules": "Zeitpläne",
+        "databases": "Datenbanken"
       },
       "account": {
         "auth": "Anmeldungen",
@@ -2652,7 +2754,13 @@
       "server_schedule_failed": "Zeitplan {name} fehlgeschlagen: {error}",
       "server_schedule_task_created": "Aufgabe in Zeitplan {name} hinzugefügt",
       "server_schedule_task_updated": "Aufgabe in Zeitplan {name} geändert",
-      "server_schedule_task_deleted": "Aufgabe aus Zeitplan {name} gelöscht"
+      "server_schedule_task_deleted": "Aufgabe aus Zeitplan {name} gelöscht",
+      "server_database_created": "Datenbank {name} angelegt",
+      "server_database_password_rotated": "Passwort der Datenbank {name} neu gesetzt",
+      "server_database_deleted": "Datenbank {name} gelöscht",
+      "admin_database-host_created": "Datenbank-Host {name} angelegt",
+      "admin_database-host_updated": "Datenbank-Host {name} geändert",
+      "admin_database-host_deleted": "Datenbank-Host {name} gelöscht"
     },
     "properties": {
       "path": "Pfad",

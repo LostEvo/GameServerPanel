@@ -1,6 +1,7 @@
 import "server-only";
 import { jsonError } from "./api-route";
 import type { BackupError, BackupResult } from "./services/backups";
+import type { DatabaseError, DatabaseResult } from "./services/databases";
 import type { ScheduleError, ScheduleResult } from "./services/schedules";
 import type { DaemonFailure, ServerResult } from "./services/servers";
 
@@ -77,4 +78,22 @@ export function scheduleErrorResponse(result: Exclude<ScheduleResult<unknown>, {
     return jsonError(403, SCHEDULE_ERROR_CODES.task_forbidden);
   }
   return jsonError(result.error === "target_not_found" ? 422 : 409, SCHEDULE_ERROR_CODES[result.error]);
+}
+
+const DATABASE_ERROR_CODES: Record<Exclude<DatabaseError, "not_found">, { status: number; code: string }> = {
+  disabled: { status: 409, code: "databases_disabled" },
+  limit: { status: 409, code: "database_limit_reached" },
+  no_host: { status: 409, code: "no_database_host" },
+  exists: { status: 409, code: "database_exists" },
+  host_unreachable: { status: 502, code: "database_host_unreachable" },
+  host_error: { status: 502, code: "database_host_error" },
+};
+
+/** Fehler einer Datenbank-Aktion als API-Antwort */
+export function databaseErrorResponse(result: Exclude<DatabaseResult<unknown>, { status: "ok" }>): Response {
+  if (result.error === "not_found") {
+    return jsonError(404, "not_found");
+  }
+  const { status, code } = DATABASE_ERROR_CODES[result.error];
+  return jsonError(status, code, result.detail);
 }

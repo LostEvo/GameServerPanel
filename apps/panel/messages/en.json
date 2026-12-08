@@ -42,6 +42,7 @@
       "settings": "Settings",
       "nodes": "Nodes",
       "backupTargets": "Backup targets",
+      "databaseHosts": "Database hosts",
       "locations": "Locations",
       "eggs": "Eggs",
       "servers": "My servers",
@@ -134,7 +135,10 @@
     "privateKey": "Not a private key in PEM or OpenSSH format.",
     "cronField": "Invalid cron field.",
     "cron": "The expression has no future run.",
-    "singleLine": "Only a single line is allowed."
+    "singleLine": "Only a single line is allowed.",
+    "databaseName": "Only letters, digits and underscores.",
+    "databaseRemote": "Only %, an IP address, a hostname or a pattern with % and _.",
+    "databaseUser": "No spaces, quotes or backslashes."
   },
   "auth": {
     "login": {
@@ -1086,6 +1090,52 @@
         "create": "Create target"
       }
     },
+    "databaseHosts": {
+      "title": "Database hosts",
+      "description": "MariaDB or MySQL servers on which the panel creates databases for game servers.",
+      "new": "New host",
+      "newDescription": "The panel checks the connection and permissions before saving the host.",
+      "empty": "No database hosts yet",
+      "emptyDescription": "Without a host, servers cannot create databases.",
+      "columns": {
+        "host": "Host",
+        "node": "For node",
+        "databases": "Databases"
+      },
+      "allNodes": "All nodes",
+      "connection": "Connection",
+      "connectionDescription": "The account needs global privileges with GRANT OPTION to create databases and users. The password is stored encrypted.",
+      "name": "Name",
+      "nameHint": "For display only, e.g. “MariaDB node 1”.",
+      "host": "Address",
+      "hostHint": "Hostname or IP at which the game servers can reach the host as well.",
+      "port": "Port",
+      "username": "User",
+      "password": "Password",
+      "passwordKeep": "Saved. Leave empty to keep it.",
+      "maxDatabases": "Maximum databases",
+      "maxDatabasesHint": "Empty: no limit.",
+      "node": "Node",
+      "nodeHint": "Servers on this node prefer this host; without a node it is open to all.",
+      "save": "Save",
+      "create": "Create host",
+      "saved": "Host saved (version {version}).",
+      "created": "Database host created.",
+      "inUse": "{count, plural, one {# database lives} other {# databases live}} on this host; it can only be deleted once they are removed.",
+      "deleteTitle": "Delete database host?",
+      "deleteDescription": "“{name}” will be removed from the panel. Nothing changes on the host itself.",
+      "errors": {
+        "name_taken": "This name is already taken.",
+        "password_required": "Required.",
+        "node_not_found": "The node no longer exists.",
+        "unreachable": "The host is unreachable.",
+        "auth": "Wrong user or password.",
+        "permission": "The account lacks privileges: global privileges with GRANT OPTION and CREATE USER are required.",
+        "other": "The host reported an error.",
+        "not_found": "Host not found.",
+        "in_use": "Databases still live on this host."
+      }
+    },
     "allocations": {
       "title": "Allocations",
       "addTitle": "Add allocations",
@@ -1788,6 +1838,7 @@
       "startup": "Startup",
       "manage": "Manage",
       "logs": "Logs",
+      "databases": "Databases",
       "backups": "Backups",
       "schedules": "Schedules",
       "users": "Users",
@@ -2499,6 +2550,56 @@
         "task_forbidden": "You are not allowed to run this task yourself.",
         "target_not_found": "The backup target does not exist."
       }
+    },
+    "databases": {
+      "title": "Databases",
+      "description": "{used} of {limit} databases used.",
+      "disabled": "Databases are not enabled for this server.",
+      "noHost": "There is no database host with free capacity for this server. Contact an admin.",
+      "new": "New database",
+      "newDescription": "The panel creates the database and a user with a random password.",
+      "name": "Name",
+      "nameHint": "Letters, digits and _; the panel prepends “{prefix}”.",
+      "remote": "Connections from",
+      "remoteHint": "% allows all addresses; otherwise an IP or a pattern like 10.0.0.%.",
+      "create": "Create database",
+      "created": "Database created.",
+      "deleted": "Database deleted.",
+      "rotated": "New password set. Update the server's configuration.",
+      "emptyTitle": "No databases yet",
+      "emptyDescription": "Databases are needed by e.g. DarkRP, LuckPerms or ESX.",
+      "columns": {
+        "database": "Database",
+        "username": "User",
+        "host": "Host",
+        "remote": "Connections from",
+        "actions": "Actions"
+      },
+      "showCredentials": "Show credentials",
+      "credentialsTitle": "Credentials",
+      "credentialsDescription": "Enter these in the server's or plugin's configuration.",
+      "details": {
+        "host": "Host",
+        "database": "Database",
+        "username": "User",
+        "password": "Password",
+        "url": "Connection URL"
+      },
+      "rotate": "Reset password",
+      "rotateTitle": "Set a new password?",
+      "rotateDescription": "The old password for {name} stops working immediately. The server loses its connection until its configuration is updated.",
+      "deleteTitle": "Delete database?",
+      "deleteDescription": "{name} will be deleted with all tables and its user. This cannot be undone.",
+      "errors": {
+        "forbidden": "You don't have permission for this.",
+        "not_found": "Database not found.",
+        "disabled": "Databases are not enabled for this server.",
+        "limit": "Maximum number of databases reached.",
+        "no_host": "No database host with free capacity available.",
+        "exists": "A database with this name already exists.",
+        "host_unreachable": "The database host is unreachable.",
+        "host_error": "The database host reported an error."
+      }
     }
   },
   "activity": {
@@ -2514,7 +2615,8 @@
         "manage": "Management",
         "users": "Users",
         "backups": "Backups",
-        "schedules": "Schedules"
+        "schedules": "Schedules",
+        "databases": "Databases"
       },
       "account": {
         "auth": "Sign-ins",
@@ -2652,7 +2754,13 @@
       "server_schedule_failed": "Schedule {name} failed: {error}",
       "server_schedule_task_created": "Added a task to schedule {name}",
       "server_schedule_task_updated": "Updated a task in schedule {name}",
-      "server_schedule_task_deleted": "Deleted a task from schedule {name}"
+      "server_schedule_task_deleted": "Deleted a task from schedule {name}",
+      "server_database_created": "Created database {name}",
+      "server_database_password_rotated": "Reset the password of database {name}",
+      "server_database_deleted": "Deleted database {name}",
+      "admin_database-host_created": "Created database host {name}",
+      "admin_database-host_updated": "Updated database host {name}",
+      "admin_database-host_deleted": "Deleted database host {name}"
     },
     "properties": {
       "path": "Path",

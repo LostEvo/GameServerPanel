@@ -27,6 +27,7 @@ import type { CurrentSession } from "../auth/session";
 import { db } from "../db";
 import { getRequestMeta } from "../request";
 import { revokeConsoleAccess } from "./console";
+import { dropServerDatabases } from "./databases";
 import { daemonTarget } from "./nodes";
 
 export const SERVERS_PAGE_SIZE = 25;
@@ -692,10 +693,6 @@ export async function setServerSuspended(
 }
 
 /**
- * Löscht den Server auf der Node und im Panel. Mit force wird er im Panel auch gelöscht, wenn der Daemon
- * nicht erreichbar ist; Dateien bleiben dann auf der Node liegen.
- */
-/**
  * Löscht beim Entfernen eines Servers seine Backups bei den Zielen (auch lokale auf der Node). Fehler werden
  * nur protokolliert, damit das Löschen des Servers nicht daran hängt.
  */
@@ -716,6 +713,11 @@ async function purgeServerBackups(server: { id: string; uuid: string; node: Node
   }
 }
 
+/**
+ * Löscht den Server auf der Node und im Panel. Mit force wird er im Panel auch gelöscht, wenn der Daemon
+ * nicht erreichbar ist; Dateien bleiben dann auf der Node liegen.
+ * Datenbanken auf den Hosts werden mitgelöscht; Fehler dabei werden nur protokolliert.
+ */
 export async function deleteServer(actor: CurrentSession, id: string, force: boolean): Promise<ServerResult> {
   const server = await db().server.findUnique({ where: { id }, include: { node: true } });
   if (!server) {
@@ -730,6 +732,9 @@ export async function deleteServer(actor: CurrentSession, id: string, force: boo
     if (!gone && !force) {
       return { status: "error", error: "daemon", daemon: failure };
     }
+  }
+  for (const failure of await dropServerDatabases(id)) {
+    console.warn("Datenbank beim Löschen des Servers nicht entfernt", failure.database, failure.error);
   }
   await db().$transaction([
     db().allocation.updateMany({ where: { serverId: id }, data: { serverId: null } }),

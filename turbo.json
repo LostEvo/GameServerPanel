@@ -18,7 +18,8 @@
       "dependsOn": ["^generate", "generate"]
     },
     "test": {
-      "dependsOn": ["^generate", "generate"]
+      "dependsOn": ["^generate", "generate"],
+      "passThroughEnv": ["TEST_DATABASE_HOST_URL"]
     },
     "dev": {
       "dependsOn": ["^generate", "generate"],

@@ -4,6 +4,7 @@ import {
   ActivityIcon,
   ArchiveIcon,
   BoxesIcon,
+  DatabaseIcon,
   EggIcon,
   HistoryIcon,
   ImportIcon,
@@ -24,6 +25,7 @@ export type NavLabelKey =
   | "adminServers"
   | "nodes"
   | "backupTargets"
+  | "databaseHosts"
   | "locations"
   | "eggs"
   | "users"
@@ -96,6 +98,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ArchiveIcon,
         match: "prefix",
         permission: "backup-targets.manage",
+      },
+      {
+        id: "admin.databaseHosts",
+        href: "/admin/database-hosts",
+        labelKey: "databaseHosts",
+        icon: DatabaseIcon,
+        match: "prefix",
+        permission: "database-hosts.manage",
       },
       {
         id: "admin.locations",

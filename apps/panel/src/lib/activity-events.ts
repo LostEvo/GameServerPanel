@@ -115,6 +115,12 @@ export const ACTIVITY_EVENTS = [
   "server:schedule.task.created",
   "server:schedule.task.updated",
   "server:schedule.task.deleted",
+  "server:database.created",
+  "server:database.password.rotated",
+  "server:database.deleted",
+  "admin:database-host.created",
+  "admin:database-host.updated",
+  "admin:database-host.deleted",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
@@ -129,6 +135,7 @@ export const ACTIVITY_GROUPS = {
     users: ["server:subuser."],
     backups: ["server:backup."],
     schedules: ["server:schedule."],
+    databases: ["server:database."],
   },
   account: {
     auth: ["auth:"],
@@ -250,6 +257,12 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "server:schedule.task.created": ["name"],
   "server:schedule.task.updated": ["name"],
   "server:schedule.task.deleted": ["name"],
+  "server:database.created": ["name"],
+  "server:database.password.rotated": ["name"],
+  "server:database.deleted": ["name"],
+  "admin:database-host.created": ["name"],
+  "admin:database-host.updated": ["name"],
+  "admin:database-host.deleted": ["name"],
   "admin:backup-target.created": ["name"],
   "admin:backup-target.updated": ["name"],
   "admin:backup-target.deleted": ["name"],

@@ -354,7 +354,7 @@ Das Verdichten macht der Worker.
 
 10. Backups mit einstellbaren Zielen (siehe Abschnitt 14 und 27), Wiederherstellen, Sperren. ✔
 11. Zeitpläne und Tasks (siehe Abschnitt 28). ✔
-12. Datenbank-Hosts und Datenbanken pro Server.
+12. Datenbank-Hosts und Datenbanken pro Server (siehe Abschnitt 29). ✔
 13. Server-Transfer zwischen Nodes.
 14. Benachrichtigungen (Discord-Webhooks).
 
@@ -895,3 +895,31 @@ Anleitung für Admins: [`docs/BACKUPS.md`](BACKUPS.md). Umsetzung:
   innerhalb weniger Sekunden, auch bei inaktiven Zeitplänen.
 - Aktivitäten `server:schedule.*` (Filter „Zeitpläne“); Fehlschläge meldet der Worker ohne Akteur.
   API v1 unter `/api/v1/servers/{id}/schedules` (siehe `docs/API.md`).
+
+## 29. Datenbank-Hosts und Datenbanken (Phase 2, Schritt 12)
+
+Anleitung für Admins: [`docs/DATABASES.md`](DATABASES.md). Umsetzung:
+
+- **Hosts** (`DatabaseHost`, Admin-Recht `database-hosts.manage`): Adresse, Port, Benutzer, Passwort
+  (mit `APP_KEY` verschlüsselt), optionale Höchstzahl und Node. Gespeichert wird nur nach erfolgreichem
+  Verbindungstest; dabei prüft `SHOW GRANTS`, dass der Zugang globale Rechte mit `GRANT OPTION` und
+  `CREATE USER` hat. Löschen nur ohne Datenbanken (`ServerDatabase.host` ist `onDelete: Restrict`).
+- **Verbindung** (`apps/panel/src/server/database-host-client.ts`): `mariadb`-Treiber, eine Verbindung pro
+  Aktion, 5 s Verbindungs- und 15 s Abfrage-Timeout, keine Mehrfachbefehle. Werte (Benutzer, Host-Teil,
+  Passwort) gehen als Platzhalter in die Befehle; Datenbanknamen nur über `quoteIdentifier`
+  (`[A-Za-z0-9_]{1,64}`). Funktioniert mit MariaDB und MySQL 8.
+- **Namen:** Datenbank `s<kurz-id>_<name>` (Name: `[A-Za-z0-9_]`, bis 48 Zeichen), Benutzer
+  `u<kurz-id>_<12 Hex-Zeichen>`; beide pro Host eindeutig (Unique-Index). Passwort: 32 Zeichen aus
+  Buchstaben und Ziffern ohne verwechselbare Zeichen, per Ablehnungsverfahren gleichverteilt.
+- **Rechte des Benutzers:** nur auf seiner Datenbank (`DATABASE_GRANTS`: Daten, Schema, Views,
+  Routinen, Events, Trigger), ohne `GRANT OPTION`. Zeichensatz `utf8mb4_unicode_ci`.
+- **Anlegen:** Host-Wahl wie in der Anleitung; erst der Eintrag im Panel (die Unique-Indizes verhindern
+  doppelte Namen bei gleichzeitigen Anfragen), dann Datenbank, Benutzer und Rechte auf dem Host. Scheitert
+  ein Schritt, wird auf dem Host Angelegtes entfernt und der Eintrag gelöscht.
+- **Löschen** auf dem Host zuerst; ist er nicht erreichbar, bleibt der Eintrag. Beim Löschen eines Servers
+  versucht das Panel alle seine Datenbanken zu entfernen, Fehler werden nur protokolliert.
+- Server-Rechte `database.*`; das Passwort gibt es nur mit `database.view-password` (Dialog im Panel,
+  `?include=password` in der API). Aktivitäten `server:database.*` (Filter „Datenbanken“) und
+  `admin:database-host.*`; API v1 unter `/api/v1/servers/{id}/databases` (siehe `docs/API.md`).
+- Tests gegen einen echten Host: `TEST_DATABASE_HOST_URL` (Vitest, `database-host-client.test.ts`) und
+  `E2E_DATABASE_HOST_URL` (Playwright), in der CI der Root-Zugang des MariaDB-Dienstes.

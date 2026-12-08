@@ -97,6 +97,20 @@ schon), `backup_locked`, `backup_not_successful`, `backup_target_unavailable`, `
 `server_installing`, `server_importing`, `server_restoring`. Fehler der Node kommen wie bei den anderen
 Endpunkten als `daemon_unreachable`/`daemon_error` (`502`) oder mit ihrem Code (z. B. `server_running`).
 
+### Datenbanken
+
+Hintergrund: [`docs/DATABASES.md`](DATABASES.md). `{database}` ist die `id` aus der Liste.
+
+| Methode | Pfad                                                        | Recht             | Beschreibung                                                                                                       |
+| ------- | ----------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| GET     | `/api/v1/servers/{id}/databases`                            | `database.read`   | Datenbanken mit Host; `meta` mit `limit` und `hostAvailable`. `?include=password` braucht `database.view-password` |
+| POST    | `/api/v1/servers/{id}/databases`                            | `database.create` | `{"name": "darkrp", "remote"?: "%"}`, Antwort `201` mit `id`; der Name bekommt das Präfix `s<id>_`                 |
+| POST    | `/api/v1/servers/{id}/databases/{database}/rotate-password` | `database.update` | neues Passwort; mit `database.view-password` in der Antwort, sonst `204`                                           |
+| DELETE  | `/api/v1/servers/{id}/databases/{database}`                 | `database.delete` | löscht Datenbank und Benutzer auf dem Host                                                                         |
+
+Fehlercodes: `databases_disabled`, `database_limit_reached`, `no_database_host`, `database_exists` (`409`),
+`database_host_unreachable` und `database_host_error` (`502`).
+
 ### Zeitpläne
 
 `{schedule}` und `{task}` sind die `id` aus den Listen. `cron` ist ein Objekt

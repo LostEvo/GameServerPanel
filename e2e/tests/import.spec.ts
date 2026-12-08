@@ -185,7 +185,9 @@ test.describe("Import aus Pelican", () => {
       // Jetzt ausführen: der Worker übernimmt (im Test läuft keiner, der Zeitplan bleibt angefordert)
       await page.getByRole("button", { name: "Jetzt ausführen" }).click();
       await expect(page.getByText("Der Zeitplan startet in wenigen Sekunden.")).toBeVisible();
-      await expect(page.getByText("Startet gleich").or(page.getByText("Läuft"))).toBeVisible();
+      await expect(
+        page.getByText("Startet gleich", { exact: true }).or(page.getByText("Läuft", { exact: true })),
+      ).toBeVisible();
       await expect(page.getByRole("button", { name: "Jetzt ausführen" })).toBeDisabled();
 
       await page.goto(`/servers/${shortId}/schedules`);
@@ -203,6 +205,98 @@ test.describe("Import aus Pelican", () => {
       await page.goto(`/servers/${shortId}/activity?group=schedules`);
       await expect(page.getByText("Zeitplan Nachtneustart gelöscht")).toBeVisible();
       await expect(page.getByText("Zeitplan Nachtneustart manuell gestartet")).toBeVisible();
+    } finally {
+      await close();
+    }
+  });
+
+  test("Datenbanken: Host anlegen, Datenbank anlegen, Passwort ändern und löschen", async ({ browser }) => {
+    // Zugang mit globalen Rechten, z. B. mysql://root:root@127.0.0.1:3306 (CI)
+    const hostUrl = process.env.E2E_DATABASE_HOST_URL;
+    test.skip(!hostUrl, "E2E_DATABASE_HOST_URL fehlt");
+    const host = new URL(hostUrl ?? "mysql://x@127.0.0.1");
+    const shortId = pelican.uuids.gmod.slice(0, 8);
+    const { page, close } = await adminPage(browser);
+    try {
+      const hostName = unique("mariadb-");
+      await page.goto("/admin/database-hosts/new");
+      await page.fill("#name", hostName);
+      await page.fill("#host", host.hostname);
+      await page.fill("#port", host.port || "3306");
+      await page.fill("#username", decodeURIComponent(host.username));
+      await page.fill("#password", "falsches-passwort");
+      await page.getByRole("button", { name: "Host anlegen" }).click();
+      await expect(page.getByText("Benutzer oder Passwort falsch.", { exact: false })).toBeVisible();
+      await page.fill("#password", decodeURIComponent(host.password));
+      await page.getByRole("button", { name: "Host anlegen" }).click();
+      await page.waitForURL(/\/admin\/database-hosts\/[^/]+\?created=1$/);
+      await expect(page.getByText("Datenbank-Host angelegt.")).toBeVisible();
+      const hostPage = page.url().replace(/\?.*$/, "");
+
+      await page.goto(`/servers/${shortId}/databases`);
+      // Limit aus Pelican (feature_limits.databases)
+      await expect(page.getByText("0 von 2 Datenbanken belegt.")).toBeVisible();
+      const suffix = unique("rp").replace(/-/g, "_");
+      await page.getByRole("button", { name: "Neue Datenbank" }).click();
+      let dialog = page.getByRole("dialog");
+      await expect(dialog.getByText(`s${shortId}_`, { exact: true })).toBeVisible();
+      await dialog.locator("#name").fill(suffix);
+      await dialog.getByRole("button", { name: "Datenbank anlegen" }).click();
+      await expect(page.getByText("Datenbank angelegt.")).toBeVisible();
+      const name = `s${shortId}_${suffix}`;
+      const row = page.getByRole("row", { name: new RegExp(name) });
+      await expect(row).toContainText(`${host.hostname}:${host.port || "3306"}`);
+      await expect(row).toContainText("%");
+
+      // Gleicher Name ein zweites Mal
+      await page.getByRole("button", { name: "Neue Datenbank" }).click();
+      dialog = page.getByRole("dialog");
+      await dialog.locator("#name").fill(suffix);
+      await dialog.getByRole("button", { name: "Datenbank anlegen" }).click();
+      await expect(dialog.getByText("Eine Datenbank mit diesem Namen gibt es schon.")).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      // Zugangsdaten anzeigen, Passwort neu setzen: danach ein anderes
+      await row.getByRole("button", { name: "Zugangsdaten anzeigen" }).click();
+      dialog = page.getByRole("dialog");
+      const first = await dialog.getByRole("textbox", { name: "Passwort" }).inputValue();
+      expect(first).toMatch(/^[A-Za-z0-9]{32}$/);
+      await expect(dialog.getByRole("textbox", { name: "Verbindungs-URL" })).toHaveValue(
+        new RegExp(`^mysql://u${shortId}_[0-9a-f]+:${first}@.+/${name}$`),
+      );
+      await page.keyboard.press("Escape");
+      await row.getByRole("button", { name: "Passwort neu setzen" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Passwort neu setzen" }).click();
+      await expect(page.getByText("Neues Passwort gesetzt.", { exact: false })).toBeVisible();
+      await row.getByRole("button", { name: "Zugangsdaten anzeigen" }).click();
+      dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("textbox", { name: "Passwort" })).not.toHaveValue(first);
+      await page.keyboard.press("Escape");
+
+      // Solange eine Datenbank darauf liegt, lässt sich der Host nicht löschen
+      await page.goto(hostPage);
+      await expect(page.getByText("Auf diesem Host liegt 1 Datenbank", { exact: false })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Löschen" })).toHaveCount(0);
+
+      await page.goto(`/servers/${shortId}/databases`);
+      await page
+        .getByRole("row", { name: new RegExp(name) })
+        .getByRole("button", { name: "Löschen" })
+        .click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+      await expect(page.getByText("Datenbank gelöscht.")).toBeVisible();
+      await expect(page.getByText("Noch keine Datenbanken")).toBeVisible();
+
+      await page.goto(hostPage);
+      await page.getByRole("button", { name: "Löschen" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+      await page.waitForURL(/\/admin\/database-hosts$/);
+      await expect(page.getByText(hostName)).toHaveCount(0);
+
+      await page.goto(`/servers/${shortId}/activity?group=databases`);
+      await expect(page.getByText(`Datenbank ${name} angelegt`)).toBeVisible();
+      await expect(page.getByText(`Passwort der Datenbank ${name} neu gesetzt`)).toBeVisible();
+      await expect(page.getByText(`Datenbank ${name} gelöscht`)).toBeVisible();
     } finally {
       await close();
     }
