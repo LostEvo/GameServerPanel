@@ -571,7 +571,11 @@ model Backup {
   bytes        BigInt    @default(0)
   locked       Boolean   @default(false)
   isSuccessful Boolean   @default(false)
+  /// Fehlermeldung des Daemons, wenn das Anlegen fehlgeschlagen ist
+  error        String?   @db.VarChar(500)
   completedAt  DateTime?
+  /// Gesetzt, solange das Backup auf den Server zurückgespielt wird
+  restoringAt  DateTime?
   createdAt    DateTime  @default(now())
 
   server Server        @relation(fields: [serverId], references: [id], onDelete: Cascade)

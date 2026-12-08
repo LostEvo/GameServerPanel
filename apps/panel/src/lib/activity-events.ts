@@ -63,6 +63,10 @@ export const ACTIVITY_EVENTS = [
   "admin:import.applied",
   "admin:import.completed",
   "admin:import.discarded",
+  "admin:backup-target.created",
+  "admin:backup-target.updated",
+  "admin:backup-target.deleted",
+  "admin:backup-target.connected",
   "server:power.start",
   "server:power.stop",
   "server:power.restart",
@@ -91,6 +95,17 @@ export const ACTIVITY_EVENTS = [
   "server:subuser.created",
   "server:subuser.updated",
   "server:subuser.deleted",
+  "server:backup.created",
+  "server:backup.completed",
+  "server:backup.failed",
+  "server:backup.deleted",
+  "server:backup.locked",
+  "server:backup.unlocked",
+  "server:backup.restore",
+  "server:backup.restored",
+  "server:backup.restore.failed",
+  // vom Daemon gemeldet
+  "server:backup.download",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
@@ -103,6 +118,7 @@ export const ACTIVITY_GROUPS = {
     sftp: ["server:sftp."],
     manage: ["server:startup.", "server:reinstall", "server:install.", "admin:server."],
     users: ["server:subuser."],
+    backups: ["server:backup."],
   },
   account: {
     auth: ["auth:"],
@@ -206,6 +222,20 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "server:subuser.created": ["email"],
   "server:subuser.updated": ["email"],
   "server:subuser.deleted": ["email"],
+  "server:backup.created": ["name"],
+  "server:backup.completed": ["name"],
+  "server:backup.failed": ["name"],
+  "server:backup.deleted": ["name"],
+  "server:backup.locked": ["name"],
+  "server:backup.unlocked": ["name"],
+  "server:backup.restore": ["name"],
+  "server:backup.restored": ["name"],
+  "server:backup.restore.failed": ["name"],
+  "server:backup.download": ["name"],
+  "admin:backup-target.created": ["name"],
+  "admin:backup-target.updated": ["name"],
+  "admin:backup-target.deleted": ["name"],
+  "admin:backup-target.connected": ["name"],
 };
 
 /** Platzhalter, die als Zahl formatiert werden (Plural). */

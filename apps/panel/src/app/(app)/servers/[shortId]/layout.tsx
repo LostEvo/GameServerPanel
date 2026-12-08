@@ -42,6 +42,9 @@ export default async function ServerLayout({
           ...(canServer(access, "logs.read")
             ? [{ href: `${base}/logs` as Route, label: t("tabs.logs") }]
             : []),
+          ...(canServer(access, "backup.read")
+            ? [{ href: `${base}/backups` as Route, label: t("tabs.backups") }]
+            : []),
           ...(canServer(access, "startup.read")
             ? [{ href: `${base}/startup` as Route, label: t("tabs.startup") }]
             : []),

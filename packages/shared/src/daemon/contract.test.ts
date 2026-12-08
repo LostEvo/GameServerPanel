@@ -15,6 +15,8 @@ import {
   daemonUploadStateSchema,
 } from "./files";
 import { daemonImportStatusSchema } from "./imports";
+import { daemonBackupJobListSchema, remoteBackupResultSchema, remoteRestoreResultSchema } from "./backups";
+import { applyRefreshedParams } from "../backups/targets";
 import { DAEMON_API_VERSION, daemonMetricsSchema, daemonSystemSchema } from "./protocol";
 import {
   daemonInstallLogSchema,
@@ -31,6 +33,22 @@ function contract(name: string): unknown {
 }
 
 describe("Vertrag mit dem Go-Daemon", () => {
+  it("Backup-Aufträge und Meldungen passen zu den Schemas", () => {
+    const jobs = daemonBackupJobListSchema.parse(contract("backup-jobs")).jobs;
+    expect(jobs[0]?.kind).toBe("create");
+    const result = remoteBackupResultSchema.parse(contract("backup-result"));
+    expect(result.checksum).toMatch(/^sha256:/);
+    const refreshed = applyRefreshedParams(
+      { type: "dropbox", clientId: "id", clientSecret: "", token: "", account: "", folder: "" },
+      result.params,
+    );
+    expect(refreshed?.type === "dropbox" && JSON.parse(refreshed.token)).toMatchObject({
+      access_token: "neu",
+    });
+    expect(remoteBackupResultSchema.parse(contract("backup-result-failed")).successful).toBe(false);
+    expect(remoteRestoreResultSchema.parse(contract("backup-restore-result")).skipped).toBe(1);
+  });
+
   it("GET /api/system passt zum Schema", () => {
     const system = daemonSystemSchema.parse(contract("system"));
     expect(system.apiVersion).toBe(DAEMON_API_VERSION);

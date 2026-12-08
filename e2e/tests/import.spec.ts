@@ -99,6 +99,25 @@ test.describe("Import aus Pelican", () => {
     await expect(member.getByText("Files become available once", { exact: false })).toBeVisible();
   });
 
+  test("Backups-Tab: Anlegen ist gesperrt, solange der Server übernommen wird", async ({ browser }) => {
+    const shortId = pelican.uuids.gmod.slice(0, 8);
+    const { page, close } = await adminPage(browser);
+    try {
+      await page.goto(`/servers/${shortId}/backups`);
+      // Limit aus Pelican (feature_limits.backups)
+      await expect(page.getByText("0 von 5 Backups belegt.", { exact: false })).toBeVisible();
+      await expect(page.getByText("Noch keine Backups")).toBeVisible();
+      await page.getByRole("button", { name: "Backup erstellen" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.locator("#name").fill("Vor dem Umzug");
+      await dialog.locator("#ignore").fill("*.log\ncache/");
+      await dialog.getByRole("button", { name: "Backup starten" }).click();
+      await expect(dialog.getByText("Der Server wird gerade aus Pelican übernommen.")).toBeVisible();
+    } finally {
+      await close();
+    }
+  });
+
   test("Sub-User hinzufügen, Rechte ändern und Server verlassen", async ({ browser }) => {
     const shortId = pelican.uuids.gmod.slice(0, 8);
     const { page, close } = await adminPage(browser);

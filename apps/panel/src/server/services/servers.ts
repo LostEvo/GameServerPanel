@@ -11,6 +11,7 @@ import {
 } from "@gsp/shared";
 import {
   DaemonError,
+  deleteDaemonBackup,
   deleteDaemonServer,
   fetchDaemonInstallLog,
   fetchDaemonServer,
@@ -694,11 +695,33 @@ export async function setServerSuspended(
  * Löscht den Server auf der Node und im Panel. Mit force wird er im Panel auch gelöscht, wenn der Daemon
  * nicht erreichbar ist; Dateien bleiben dann auf der Node liegen.
  */
+/**
+ * Löscht beim Entfernen eines Servers seine Backups bei den Zielen (auch lokale auf der Node). Fehler werden
+ * nur protokolliert, damit das Löschen des Servers nicht daran hängt.
+ */
+async function purgeServerBackups(server: { id: string; uuid: string; node: Node }): Promise<void> {
+  const backups = await db().backup.findMany({ where: { serverId: server.id }, select: { uuid: true } });
+  for (const backup of backups) {
+    try {
+      await deleteDaemonBackup(daemonTarget(server.node), server.uuid, backup.uuid);
+    } catch (error) {
+      if (!(error instanceof DaemonError && error.code === "backup_missing")) {
+        console.warn(
+          "Backup beim Löschen des Servers nicht entfernt",
+          backup.uuid,
+          toDaemonFailure(error).message,
+        );
+      }
+    }
+  }
+}
+
 export async function deleteServer(actor: CurrentSession, id: string, force: boolean): Promise<ServerResult> {
   const server = await db().server.findUnique({ where: { id }, include: { node: true } });
   if (!server) {
     return { status: "error", error: "not_found" };
   }
+  await purgeServerBackups(server);
   try {
     await deleteDaemonServer(daemonTarget(server.node), server.uuid);
   } catch (error) {

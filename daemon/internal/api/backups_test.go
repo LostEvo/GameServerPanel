@@ -183,3 +183,21 @@ func TestBackupStoreRejectsUnsafeOptions(t *testing.T) {
 		}
 	}
 }
+
+// TestBackupContract schreibt, was der Daemon dem Panel zu Backups schickt (Aufträge und Meldungen).
+func TestBackupContract(t *testing.T) {
+	started := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	jobs, _ := json.Marshal(map[string]any{"jobs": []backup.JobStatus{{
+		Backup: testBackupUUID, Kind: backup.KindCreate, Done: 1048576, Total: 4194304, StartedAt: started,
+	}}})
+	compareContract(t, "backup-jobs", jobs)
+	result, _ := json.Marshal(backup.Result{
+		Successful: true, Checksum: "sha256:" + strings.Repeat("ab", 32), Bytes: 2048,
+		Params: map[string]string{"token": `{"access_token":"neu","token_type":"Bearer","refresh_token":"r","expiry":"2026-12-08T11:00:00Z"}`},
+	})
+	compareContract(t, "backup-result", result)
+	failed, _ := json.Marshal(backup.Result{Successful: false, Error: "Ziel nicht erreichbar"})
+	compareContract(t, "backup-result-failed", failed)
+	restored, _ := json.Marshal(backup.RestoreResult{Successful: true, Skipped: 1})
+	compareContract(t, "backup-restore-result", restored)
+}

@@ -1,0 +1,11 @@
+{
+  "jobs": [
+    {
+      "backup": "0b6f2d4e-8a1c-4e3b-9d5f-7a2c1e0b4d6f",
+      "kind": "create",
+      "done": 1048576,
+      "total": 4194304,
+      "startedAt": "2026-12-08T10:00:00Z"
+    }
+  ]
+}

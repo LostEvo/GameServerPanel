@@ -77,7 +77,7 @@ export interface DaemonTokenInput {
   permissions: readonly string[];
   /** Zweck des Tokens; der Daemon nimmt es nur dafür an. */
   purpose: DaemonTokenPurpose;
-  /** Upload: Zielordner, Download: Datei */
+  /** Upload: Zielordner, Download: Datei, Backup: UUID des Backups */
   path?: string;
   lifetimeSeconds?: number;
   now?: Date;

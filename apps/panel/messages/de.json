@@ -41,6 +41,7 @@
       "invites": "Einladungen",
       "settings": "Einstellungen",
       "nodes": "Nodes",
+      "backupTargets": "Backup-Ziele",
       "locations": "Standorte",
       "eggs": "Eggs",
       "servers": "Meine Server",
@@ -125,7 +126,12 @@
     "dockerImagesRequired": "Mindestens ein Image angeben.",
     "dockerImagesTooMany": "Höchstens 20 Images.",
     "scopesRequired": "Wähle mindestens einen Scope.",
-    "ipList": "Nur IP-Adressen oder Netze in CIDR-Schreibweise, höchstens 20."
+    "ipList": "Nur IP-Adressen oder Netze in CIDR-Schreibweise, höchstens 20.",
+    "backupFolder": "Ungültiger Ordner: keine Steuerzeichen, kein „.“ oder „..“ als Teil.",
+    "s3Bucket": "Ungültiger Bucket-Name: 3–63 Zeichen, Kleinbuchstaben, Ziffern, Punkt und Bindestrich.",
+    "s3Endpoint": "Für diesen Anbieter ist ein Endpunkt nötig (https://…).",
+    "sftpCredentials": "Passwort oder privaten Schlüssel angeben.",
+    "privateKey": "Kein privater Schlüssel im PEM- oder OpenSSH-Format."
   },
   "auth": {
     "login": {
@@ -956,6 +962,127 @@
         "create": "Node anlegen"
       }
     },
+    "backupTargets": {
+      "title": "Backup-Ziele",
+      "description": "Wohin die Daemons Server-Backups schreiben: lokal auf der Node, S3, SFTP, OneDrive, Google Drive oder Dropbox.",
+      "new": "Neues Ziel",
+      "newDescription": "Zugangsdaten werden verschlüsselt gespeichert und nur an die Node des jeweiligen Servers geschickt.",
+      "empty": "Noch keine Backup-Ziele",
+      "emptyDescription": "Lege ein Ziel an, damit Nutzer Backups erstellen können.",
+      "columns": {
+        "target": "Ziel",
+        "state": "Zustand",
+        "retention": "Aufbewahrung",
+        "backups": "Backups"
+      },
+      "default": "Standard",
+      "ready": "Bereit",
+      "notReady": "Nicht verbunden",
+      "retentionNone": "Unbegrenzt",
+      "retentionCountShort": "{count, plural, one {neuestes Backup} other {# neueste}}",
+      "retentionDaysShort": "{days, plural, one {1 Tag} other {# Tage}}",
+      "types": {
+        "local": "Lokal auf der Node",
+        "s3": "S3-kompatibel",
+        "sftp": "SFTP",
+        "onedrive": "OneDrive",
+        "gdrive": "Google Drive",
+        "dropbox": "Dropbox"
+      },
+      "saved": "Backup-Ziel gespeichert.",
+      "created": "Backup-Ziel angelegt.",
+      "connected": "Verbunden mit {account}.",
+      "oauthFailed": "Verbinden fehlgeschlagen",
+      "oauthErrors": {
+        "state": "Die Anmeldung ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte erneut verbinden.",
+        "denied": "Die Anmeldung wurde beim Anbieter abgebrochen oder abgelehnt.",
+        "token_exchange": "Der Anbieter hat den Code abgelehnt. Stimmen Client-ID, Secret und Redirect-URI?",
+        "no_refresh_token": "Der Anbieter hat kein dauerhaftes Token ausgestellt. Entferne den Zugriff der App im Konto und verbinde erneut.",
+        "account": "Das Konto konnte nicht gelesen werden (bei OneDrive: Hat das Konto ein OneDrive-Laufwerk?).",
+        "not_found": "Das Backup-Ziel existiert nicht mehr."
+      },
+      "unreadable": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln (wurde APP_KEY geändert?). Trage sie neu ein.",
+      "connection": "Verbindung",
+      "notConnected": "Noch nicht verbunden. Speichere Client-ID und Secret und melde dich dann beim Anbieter an.",
+      "connectedAs": "Verbunden mit {account}.",
+      "unknownAccount": "unbekanntem Konto",
+      "connect": {
+        "onedrive": "Mit Microsoft verbinden",
+        "gdrive": "Mit Google verbinden",
+        "dropbox": "Mit Dropbox verbinden"
+      },
+      "reconnect": "Neu verbinden",
+      "deleteTitle": "Backup-Ziel löschen?",
+      "deleteDescription": "„{name}“ wird entfernt. Das geht nur, solange keine Backups dort liegen.",
+      "errors": {
+        "name_taken": "Dieser Name ist bereits vergeben.",
+        "not_found": "Das Backup-Ziel existiert nicht mehr.",
+        "type_locked": "Der Typ eines Ziels lässt sich nicht ändern.",
+        "not_ready": "Das Standardziel muss nutzbar sein. Verbinde das Konto zuerst.",
+        "in_use": "Auf diesem Ziel liegen noch Backups. Lösche sie zuerst.",
+        "is_default": "Das Standardziel lässt sich nicht löschen. Wähle zuerst ein anderes als Standard."
+      },
+      "form": {
+        "general": "Allgemein",
+        "generalDescription": "Name und Rolle des Ziels.",
+        "name": "Name",
+        "type": "Typ",
+        "typeLocked": "Der Typ bleibt fest, damit vorhandene Backups lesbar bleiben.",
+        "isDefault": "Standardziel",
+        "isDefaultHint": "Neue Backups gehen hierhin, wenn der Nutzer kein anderes Ziel wählt.",
+        "isDefaultCurrent": "Dies ist das Standardziel. Um es zu ändern, mache ein anderes Ziel zum Standard.",
+        "localHint": "Backups liegen als tar.gz unter /var/lib/gsp/backups auf der Node des Servers. Plane genug Speicherplatz ein; bei einem Ausfall der Platte sind sie mit verloren.",
+        "access": "Zugang",
+        "accessDescription": {
+          "s3": "Bucket und Zugangsschlüssel. Der Bucket muss existieren; der Schlüssel braucht Lese-, Schreib- und Löschrechte darin.",
+          "sftp": "Ein SFTP-Server, z. B. eine Storage Box. Anmeldung mit Passwort oder privatem Schlüssel.",
+          "onedrive": "Eine App-Registrierung in Microsoft Entra (Anleitung in docs/BACKUPS.md). Danach mit Microsoft verbinden.",
+          "gdrive": "Ein OAuth-Client in der Google Cloud Console (Anleitung in docs/BACKUPS.md). Das Panel sieht nur Dateien, die es selbst angelegt hat.",
+          "dropbox": "Eine App in der Dropbox App Console (Anleitung in docs/BACKUPS.md)."
+        },
+        "provider": "Anbieter",
+        "providerHint": "Hetzner, Backblaze B2, IONOS u. a.: „Anderer“ mit Endpunkt.",
+        "providerOther": "Anderer (S3-kompatibel)",
+        "endpoint": "Endpunkt",
+        "endpointHint": "Bei AWS leer lassen.",
+        "region": "Region",
+        "regionHint": "Optional, z. B. eu-central-1 oder fsn1.",
+        "bucket": "Bucket",
+        "folder": "Ordner",
+        "folderHint": "Ordner beim Ziel; leer für die oberste Ebene.",
+        "accessKeyId": "Access Key ID",
+        "secretAccessKey": "Secret Access Key",
+        "secretStored": "Gespeichert. Leer lassen, um es zu behalten.",
+        "host": "Host",
+        "port": "Port",
+        "user": "Benutzer",
+        "password": "Passwort",
+        "privateKey": "Privater Schlüssel",
+        "privateKeyHint": "Optional statt Passwort, ohne Passphrase (PEM oder OpenSSH).",
+        "sftpHostKey": "Der Host-Schlüssel des SFTP-Servers wird nicht geprüft. Nutze SFTP-Ziele nur in vertrauenswürdigen Netzen oder sichere die Verbindung zusätzlich ab.",
+        "redirectUri": "Redirect-URI",
+        "redirectUriHint": "Diese Adresse in der App-Registrierung beim Anbieter eintragen.",
+        "clientId": {
+          "onedrive": "Anwendungs-ID (Client)",
+          "gdrive": "Client-ID",
+          "dropbox": "App Key"
+        },
+        "clientSecret": {
+          "onedrive": "Geheimer Clientschlüssel",
+          "gdrive": "Clientschlüssel",
+          "dropbox": "App Secret (optional)"
+        },
+        "oauthNewHint": "Nach dem Anlegen meldest du dich einmal beim Anbieter an; das Panel speichert das Token verschlüsselt.",
+        "oauthEditHint": "Eine andere Client-ID trennt die bestehende Verbindung.",
+        "retention": "Aufbewahrung",
+        "retentionDescription": "Gilt pro Server: Nach jedem erfolgreichen Backup löscht das Panel ältere Backups auf diesem Ziel. Gesperrte Backups bleiben, das neueste immer.",
+        "retentionCount": "Höchstens so viele Backups",
+        "retentionCountHint": "Leer: keine Grenze.",
+        "retentionDays": "Höchstens so viele Tage",
+        "retentionDaysHint": "Leer: keine Grenze.",
+        "create": "Ziel anlegen"
+      }
+    },
     "allocations": {
       "title": "Allocations",
       "addTitle": "Allocations hinzufügen",
@@ -1658,6 +1785,7 @@
       "startup": "Startparameter",
       "manage": "Verwaltung",
       "logs": "Logs",
+      "backups": "Backups",
       "users": "Nutzer",
       "activity": "Aktivität"
     },
@@ -1734,7 +1862,13 @@
       "import_pelican_running": "Der Server läuft noch unter Pelican. Stoppe ihn zuerst im Pelican-Panel.",
       "import_target_not_empty": "Auf der Node liegen bereits Dateien für diesen Server. Der Umzug würde sie überschreiben.",
       "import_invalid_state": "Das geht im aktuellen Zustand des Umzugs nicht.",
-      "import_busy": "Die Dateien dieses Servers werden gerade verschoben."
+      "import_busy": "Die Dateien dieses Servers werden gerade verschoben.",
+      "backup_running": "Für diesen Server läuft bereits ein Backup oder eine Wiederherstellung.",
+      "backup_restoring": "Das Backup wird gerade zurückgespielt.",
+      "backup_not_found": "Die Node kennt dieses Backup nicht.",
+      "backup_missing": "Das Backup liegt nicht mehr beim Ziel.",
+      "backups_disabled": "Backups sind auf dieser Node nicht eingerichtet.",
+      "panel_unavailable": "Die Node konnte die Backup-Daten nicht beim Panel abrufen. Stimmt die Panel-Adresse in der Daemon-Konfiguration?"
     },
     "stats": {
       "cpu": "CPU",
@@ -2187,6 +2321,74 @@
         "logs_read": "Logs ansehen",
         "logs_download": "Logs herunterladen"
       }
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "{used} von {limit} Backups belegt. Fehlgeschlagene zählen nicht.",
+      "disabled": "Für diesen Server sind keine Backups freigegeben.",
+      "new": "Backup erstellen",
+      "newDescription": "Sichert alle Dateien des Servers. Das geht auch, während er läuft; für einen konsistenten Stand ist ein gestoppter Server sicherer.",
+      "name": "Name",
+      "nameHint": "Optional; sonst Datum und Uhrzeit.",
+      "target": "Ziel",
+      "targetDefault": "{name} (Standard)",
+      "ignore": "Ausnahmen",
+      "ignoreHint": "Eine pro Zeile, wie in .gitignore (z. B. *.log oder cache/).",
+      "lock": "Sperren",
+      "lockHint": "Gesperrte Backups lassen sich nicht löschen und fallen nicht unter die Aufbewahrung.",
+      "create": "Backup starten",
+      "started": "Backup gestartet.",
+      "deleted": "Backup gelöscht.",
+      "lockedDone": "Backup gesperrt.",
+      "unlockedDone": "Sperre aufgehoben.",
+      "restoreStarted": "Wiederherstellung gestartet. Der Server ist bis dahin gesperrt.",
+      "defaultName": "Backup {date, date, medium} {date, time, short}",
+      "daemonUnavailable": "Die Node ist gerade nicht erreichbar. Laufende Backups werden abgeglichen, sobald sie wieder antwortet.",
+      "noTargets": "Es gibt kein nutzbares Backup-Ziel. Ein Admin muss eins einrichten.",
+      "emptyTitle": "Noch keine Backups",
+      "emptyDescription": "Backups sichern alle Dateien des Servers und lassen sich jederzeit zurückspielen.",
+      "columns": {
+        "backup": "Backup",
+        "status": "Status",
+        "size": "Größe",
+        "created": "Erstellt",
+        "actions": "Aktionen"
+      },
+      "status": {
+        "running": "Läuft",
+        "successful": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "restoring": "Wird zurückgespielt"
+      },
+      "locked": "Gesperrt",
+      "targetMissing": "Ziel gelöscht",
+      "progress": "Fortschritt",
+      "download": "Herunterladen",
+      "restore": "Zurückspielen",
+      "restoreTitle": "Backup zurückspielen?",
+      "restoreDescription": "Die Dateien aus „{name}“ überschreiben die aktuellen. Der Server muss gestoppt sein und bleibt gesperrt, bis die Wiederherstellung fertig ist.",
+      "truncate": "Vorher alle Dateien löschen",
+      "truncateHint": "Entfernt auch Dateien, die es beim Backup noch nicht gab.",
+      "unlock": "Sperre aufheben",
+      "cancelTitle": "Backup abbrechen?",
+      "cancelBackup": "Abbrechen",
+      "deleteTitle": "Backup löschen?",
+      "deleteDescription": "„{name}“ wird beim Ziel gelöscht. Das lässt sich nicht rückgängig machen.",
+      "errors": {
+        "forbidden": "Dafür fehlt dir das Recht.",
+        "ignore": "Höchstens 100 Ausnahmen mit je 255 Zeichen.",
+        "not_found": "Das Backup existiert nicht mehr.",
+        "disabled": "Für diesen Server sind keine Backups freigegeben.",
+        "limit": "Das Backup-Limit ist erreicht. Lösche zuerst ein altes Backup.",
+        "busy": "Für diesen Server läuft bereits ein Backup oder eine Wiederherstellung.",
+        "locked": "Das Backup ist gesperrt. Hebe die Sperre zuerst auf.",
+        "not_successful": "Nur fertige Backups lassen sich herunterladen oder zurückspielen.",
+        "suspended": "Der Server ist gesperrt.",
+        "installing": "Der Server wird gerade installiert.",
+        "importing": "Der Server wird gerade aus Pelican übernommen.",
+        "restoring": "Auf den Server wird gerade ein Backup zurückgespielt.",
+        "target_unavailable": "Das Backup-Ziel ist nicht nutzbar. Ein Admin muss es prüfen."
+      }
     }
   },
   "activity": {
@@ -2200,7 +2402,8 @@
         "files": "Dateien",
         "sftp": "SFTP",
         "manage": "Verwaltung",
-        "users": "Nutzer"
+        "users": "Nutzer",
+        "backups": "Backups"
       },
       "account": {
         "auth": "Anmeldungen",
@@ -2316,7 +2519,21 @@
       "server_subuser_updated": "Rechte von {email} geändert",
       "server_subuser_deleted": "Sub-User {email} entfernt",
       "account_api-key_created": "API-Schlüssel „{name}“ angelegt",
-      "account_api-key_deleted": "API-Schlüssel „{name}“ gelöscht"
+      "account_api-key_deleted": "API-Schlüssel „{name}“ gelöscht",
+      "server_backup_created": "Backup {name} gestartet",
+      "server_backup_completed": "Backup {name} fertig",
+      "server_backup_failed": "Backup {name} fehlgeschlagen",
+      "server_backup_deleted": "Backup {name} gelöscht",
+      "server_backup_locked": "Backup {name} gesperrt",
+      "server_backup_unlocked": "Sperre von Backup {name} aufgehoben",
+      "server_backup_restore": "Backup {name} wird zurückgespielt",
+      "server_backup_restored": "Backup {name} zurückgespielt",
+      "server_backup_restore_failed": "Zurückspielen von Backup {name} fehlgeschlagen",
+      "server_backup_download": "Backup {name} heruntergeladen",
+      "admin_backup-target_created": "Backup-Ziel {name} angelegt",
+      "admin_backup-target_updated": "Backup-Ziel {name} geändert",
+      "admin_backup-target_deleted": "Backup-Ziel {name} gelöscht",
+      "admin_backup-target_connected": "Backup-Ziel {name} mit dem Konto verbunden"
     },
     "properties": {
       "path": "Pfad",
@@ -2361,7 +2578,13 @@
       "via": "Über",
       "permissions": "Rechte",
       "variablesCreated": "Neue Variablen",
-      "variablesRemoved": "Entfernte Variablen"
+      "variablesRemoved": "Entfernte Variablen",
+      "target": "Ziel",
+      "truncate": "Vorher alles gelöscht",
+      "retention": "Aufbewahrungsregel",
+      "account": "Konto",
+      "type": "Typ",
+      "backup": "Backup"
     },
     "viaApi": "API"
   }

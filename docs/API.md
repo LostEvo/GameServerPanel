@@ -78,6 +78,25 @@ curl -H "Authorization: Bearer gsp_ab12cd34.geheim" https://panel.example.com/ap
 | PUT     | `/api/v1/servers/{id}/files/contents?path=…` | `file.update` (bestehend), `file.create` (neu) | Rumpf wird als Datei gespeichert (bis 4 MiB)                                       |
 | GET     | `/api/v1/servers/{id}/activity?page=1`       | `activity.read`                                | 50 Einträge pro Seite, `meta` mit `page`, `pageCount`, `total`                     |
 
+### Backups
+
+Hintergrund und Ziele: [`docs/BACKUPS.md`](BACKUPS.md). `{backup}` ist die `id` aus der Liste.
+
+| Methode | Pfad                                             | Recht             | Beschreibung                                                                                                     |
+| ------- | ------------------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/v1/servers/{id}/backups`                   | `backup.read`     | Backups; `meta` mit `limit`, `used`, `busy` und den wählbaren Zielen (`targets`)                                 |
+| POST    | `/api/v1/servers/{id}/backups`                   | `backup.create`   | `{"name"?, "ignore"?: ["*.log"], "target"?, "locked"?}`, Antwort `202` mit `id`; Sperren braucht `backup.delete` |
+| GET     | `/api/v1/servers/{id}/backups/{backup}`          | `backup.read`     | ein Backup mit `status` (`running`, `successful`, `failed`, `restoring`) und Fortschritt                         |
+| DELETE  | `/api/v1/servers/{id}/backups/{backup}`          | `backup.delete`   | löscht beim Ziel; ein laufendes Backup wird abgebrochen. Gesperrte: `409 backup_locked`                          |
+| POST    | `/api/v1/servers/{id}/backups/{backup}/lock`     | `backup.delete`   | `{"locked": true}` bzw. `false`, Antwort `204`                                                                   |
+| POST    | `/api/v1/servers/{id}/backups/{backup}/restore`  | `backup.restore`  | `{"truncate": false}`, Antwort `202`; der Server muss gestoppt sein                                              |
+| GET     | `/api/v1/servers/{id}/backups/{backup}/download` | `backup.download` | `{"url", "expiresIn": 60}`: Einmal-Link direkt zur Node                                                          |
+
+Fehlercodes (`409`): `backups_disabled` (Limit 0), `backup_limit_reached`, `backup_running` (ein Auftrag läuft
+schon), `backup_locked`, `backup_not_successful`, `backup_target_unavailable`, `server_suspended`,
+`server_installing`, `server_importing`, `server_restoring`. Fehler der Node kommen wie bei den anderen
+Endpunkten als `daemon_unreachable`/`daemon_error` (`502`) oder mit ihrem Code (z. B. `server_running`).
+
 Beispiel: Server neu starten und eine Meldung senden
 
 ```bash
@@ -96,5 +115,5 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 | GET     | `/api/v1/admin/nodes`                 | `admin.nodes.read`   | Nodes mit Belegung und letztem Verbrauch |
 | GET     | `/api/v1/admin/users?page=1&query=`   | `admin.users.read`   | Nutzer, 25 pro Seite                     |
 
-Weitere Endpunkte (Backups, Zeitpläne, Datenbanken) kommen mit den Schritten der Phase 2 dazu; ihre
-Scopes gibt es schon, sodass bestehende Schlüssel sie dann ohne Änderung nutzen können.
+Weitere Endpunkte (Zeitpläne, Datenbanken) kommen mit den Schritten der Phase 2 dazu; ihre Scopes gibt es
+schon, sodass bestehende Schlüssel sie dann ohne Änderung nutzen können.

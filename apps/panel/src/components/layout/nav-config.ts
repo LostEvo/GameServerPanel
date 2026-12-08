@@ -2,6 +2,7 @@ import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
 import {
   ActivityIcon,
+  ArchiveIcon,
   BoxesIcon,
   EggIcon,
   HistoryIcon,
@@ -22,6 +23,7 @@ export type NavLabelKey =
   | "status"
   | "adminServers"
   | "nodes"
+  | "backupTargets"
   | "locations"
   | "eggs"
   | "users"
@@ -86,6 +88,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ServerIcon,
         match: "prefix",
         permission: "nodes.read",
+      },
+      {
+        id: "admin.backupTargets",
+        href: "/admin/backup-targets",
+        labelKey: "backupTargets",
+        icon: ArchiveIcon,
+        match: "prefix",
+        permission: "backup-targets.manage",
       },
       {
         id: "admin.locations",

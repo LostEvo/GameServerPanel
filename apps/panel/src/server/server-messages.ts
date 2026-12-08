@@ -22,6 +22,12 @@ const DAEMON_CODES = new Set([
   "import_target_not_empty",
   "import_invalid_state",
   "import_busy",
+  "backup_running",
+  "backup_restoring",
+  "backup_not_found",
+  "backup_missing",
+  "backups_disabled",
+  "panel_unavailable",
 ]);
 
 /** Verständliche Meldung für einen Fehler des Daemons; bekannte Fehlercodes haben Vorrang. */

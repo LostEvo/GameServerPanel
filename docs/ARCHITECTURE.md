@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-08 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9 inkl. Nachträge zu Schritt 5 und 8)
+Stand: 2026-12-08 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9 inkl. Nachträge zu Schritt 5 und 8), Phase 2 Schritt 10 (Backups) umgesetzt
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -352,7 +352,7 @@ Das Verdichten macht der Worker.
 
 **Phase 2 – Erweiterungen**
 
-10. Backups mit einstellbaren Zielen (siehe Abschnitt 14), Wiederherstellen, Sperren.
+10. Backups mit einstellbaren Zielen (siehe Abschnitt 14 und 27), Wiederherstellen, Sperren. ✔
 11. Zeitpläne und Tasks.
 12. Datenbank-Hosts und Datenbanken pro Server.
 13. Server-Transfer zwischen Nodes.
@@ -393,8 +393,8 @@ gewähltes Ziel.
 
 - **Verbindung zu OneDrive:** Im Panel auf „Mit Microsoft verbinden“ klicken; das Panel führt den
   OAuth-Login durch und speichert das Token verschlüsselt. Dafür braucht es einmalig eine kostenlose
-  App-Registrierung in Microsoft Entra (Client-ID und Secret). Eine Schritt-für-Schritt-Anleitung
-  kommt in `docs/`.
+  App-Registrierung in Microsoft Entra (Client-ID und Secret). Schritt-für-Schritt-Anleitung (auch für
+  Google Drive, Dropbox, S3 und SFTP): [`docs/BACKUPS.md`](BACKUPS.md).
 - **Ablauf eines Backups:** Der Daemon packt den Server-Ordner als tar.gz und streamt ihn direkt zum
   Ziel, ohne Zwischenkopie bei Cloud-Zielen. Danach meldet er Prüfsumme und Größe ans Panel.
 - **Wiederherstellen** läuft in umgekehrter Richtung. Es gibt eine Aufbewahrungsregel pro Ziel und
@@ -823,3 +823,41 @@ Betriebsanleitung: `docs/IMPORT.md`.
 - **Apache statt Caddy:** Wer auf dem Host schon Apache (oder einen anderen Webserver auf 80/443) betreibt,
   startet den Compose-Stack mit `--scale caddy=0` und nutzt die Beispiele in `deploy/apache/`
   (Anleitung in [`docs/BETRIEB.md`](BETRIEB.md)).
+
+## 27. Backups (Phase 2, Schritt 10)
+
+Anleitung für Admins: [`docs/BACKUPS.md`](BACKUPS.md). Umsetzung:
+
+- **Daemon** (`daemon/internal/backup`):
+  - `files.WriteBackup` packt das ganze Volume als tar.gz; Symlinks bleiben Links, Dateien, die während
+    des Packens schrumpfen, werden aufgefüllt. Die Egg-Denylist gilt nicht, die Ausnahmen des Backups schon.
+  - `Store` mit `localStore` (`<data>/backups/<uuid>.tar.gz`, über `.part` und Umbenennen) und `rcloneStore`
+    (`operations.Rcat`, Backends s3, sftp, onedrive, drive, dropbox; `local` nur zum Zwischenspeichern in
+    `<data>/tmp`, das beim Start geleert wird).
+  - Optionen, die rclone Befehle ausführen oder lokale Dateien lesen ließen, sind verboten; Namen nur
+    `[a-z][a-z0-9_]*`.
+  - Höchstens ein Auftrag pro Server. Beim Zurückspielen setzt der Server `restoring`: Start, Installation,
+    Import, Löschen, Datei-API und SFTP lehnen mit `server_restoring` ab. Prüfsumme (SHA-256) wird vor dem
+    Entpacken geprüft; `truncate` leert das Volume vorher.
+  - Download per Einmal-JWT mit `purpose: "backup"`, `path` = Backup-UUID und Recht `backup.download`;
+    der Daemon meldet `server:backup.download` über `/api/remote/activity`.
+- **Panel:**
+  - `BackupTarget.config`: JSON nach `backupTargetConfigSchema` (packages/shared/src/backups), mit `APP_KEY`
+    verschlüsselt; das lokale Ziel (aus der Migration, `id = "local"`) hat eine leere Konfiguration.
+    `toDaemonBackupTarget` übersetzt in rclone-Optionen. Geheimnisse gehen nie in die Oberfläche zurück;
+    leere Felder behalten den alten Wert.
+  - OAuth (OneDrive, Google Drive, Dropbox): Authorization Code mit PKCE, state und Verifier in einem
+    verschlüsselten Cookie (10 Minuten, nur für den Callback-Pfad, an den Admin gebunden). Rücksprung:
+    `/api/backup-targets/oauth/callback`. Erneuerte Tokens meldet der Daemon; übernommen wird nur ein
+    gültiges Token, keine anderen Optionen.
+  - `Backup`: `completedAt = null` heißt „läuft“, `isSuccessful`/`error` das Ergebnis, `restoringAt` eine
+    laufende Wiederherstellung (dazu `Server.status = restoring`).
+  - Abgleich beim Anzeigen und vor neuen Aufträgen: Offene Aufträge, die der Daemon nach 2 Minuten nicht
+    mehr kennt, gelten als abgebrochen; eine hängende Wiederherstellung gibt den Server wieder frei.
+  - Limit `Server.backupLimit` (0 = keine Backups); fehlgeschlagene zählen nicht. `createBackup(…, {rotate})`
+    löscht für Zeitpläne (Schritt 11) das älteste freie Backup, statt abzulehnen.
+  - Aufbewahrung pro Ziel und Server (`backupsToPrune`): nach jedem erfolgreichen Backup per `after()`;
+    gesperrte bleiben, das neueste erfolgreiche immer.
+  - Beim Löschen eines Servers werden seine Backups bei den Zielen mitgelöscht (Fehler nur protokolliert).
+  - Aktivitäten `server:backup.*` (Filter „Backups“) und `admin:backup-target.*`; API v1 unter
+    `/api/v1/servers/{id}/backups` (siehe `docs/API.md`).
