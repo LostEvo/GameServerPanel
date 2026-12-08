@@ -410,3 +410,13 @@ func TestCrashContract(t *testing.T) {
 	})
 	compareContract(t, "server-crash", crash)
 }
+
+func TestGitContract(t *testing.T) {
+	body, _ := json.Marshal(struct {
+		Results []server.GitResult `json:"results"`
+	}{[]server.GitResult{
+		{ID: "cmgit0000000000000000001", Commit: "0123456789abcdef0123456789abcdef01234567", Changed: true, At: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)},
+		{ID: "cmgit0000000000000000002", Error: "Repository nicht gefunden oder kein Zugriff (Token prüfen)", At: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)},
+	}})
+	compareContract(t, "server-git", body)
+}

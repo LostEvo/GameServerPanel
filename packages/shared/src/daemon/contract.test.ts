@@ -30,6 +30,7 @@ import {
   daemonServerListSchema,
   daemonServerStateSchema,
   remoteCrashSchema,
+  remoteGitSyncSchema,
 } from "./servers";
 
 /** Antworten des Go-Daemons, erzeugt von daemon/internal/api/api_test.go (make contract). */
@@ -69,6 +70,7 @@ describe("Vertrag mit dem Go-Daemon", () => {
     const config = daemonServerConfigSchema.parse(contract("server-config"));
     expect(config.fileDenylist).toEqual(["*.secret", "/config/locked.cfg"]);
     expect(config.stop).toEqual({ type: "command", value: "stop" });
+    expect(config.git?.[0]).toMatchObject({ repository: "lostevo/mein-addon", clean: true });
   });
 
   it("Server-Antworten passen zu den Schemas", () => {
@@ -147,6 +149,12 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(daemonTransferSendSchema.parse(contract("transfer-send")).backups).toHaveLength(1);
     expect(remoteTransferResultSchema.parse(contract("transfer-result")).successful).toBe(false);
     expect(daemonServerStateSchema.parse(contract("server-state")).transferring).toBe(false);
+  });
+
+  it("GitHub-Abgleich", () => {
+    const sync = remoteGitSyncSchema.parse(contract("server-git"));
+    expect(sync.results.map((result) => result.changed)).toEqual([true, false]);
+    expect(sync.results[1]?.error).not.toBe("");
   });
 
   it("Absturzmeldung", () => {

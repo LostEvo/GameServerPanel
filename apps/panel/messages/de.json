@@ -141,7 +141,11 @@
     "databaseRemote": "Nur %, eine IP-Adresse, ein Hostname oder ein Muster mit % und _.",
     "databaseUser": "Keine Leerzeichen, Anführungszeichen oder Backslashes.",
     "discordWebhook": "Keine Discord-Webhook-Adresse. Erwartet: https://discord.com/api/webhooks/…",
-    "eventsRequired": "Wähle mindestens ein Ereignis."
+    "eventsRequired": "Wähle mindestens ein Ereignis.",
+    "githubRepository": "GitHub-Repository als owner/name oder github.com-Adresse angeben.",
+    "githubBranch": "Ungültiger Branch- oder Tag-Name.",
+    "githubPath": "Unterordner angeben, z. B. /addons/mein-addon (ohne „..“, nicht die Wurzel).",
+    "githubToken": "Das Token darf keine Leerzeichen enthalten."
   },
   "auth": {
     "login": {
@@ -1924,7 +1928,8 @@
       "schedules": "Zeitpläne",
       "users": "Nutzer",
       "activity": "Aktivität",
-      "notifications": "Benachrichtigungen"
+      "notifications": "Benachrichtigungen",
+      "github": "GitHub"
     },
     "overview": {
       "details": "Details",
@@ -2437,6 +2442,10 @@
         "notification": {
           "label": "Benachrichtigungen",
           "description": "Discord-Webhooks des Servers"
+        },
+        "github": {
+          "label": "GitHub",
+          "description": "Verbundene Repositories"
         }
       },
       "items": {
@@ -2486,7 +2495,11 @@
         "notification_create": "Webhooks hinzufügen",
         "notification_read": "Webhooks ansehen",
         "notification_update": "Webhooks ändern und testen",
-        "notification_delete": "Webhooks löschen"
+        "notification_delete": "Webhooks löschen",
+        "github_create": "Repositories verbinden",
+        "github_read": "Repositories ansehen",
+        "github_update": "Repositories bearbeiten",
+        "github_delete": "Repositories trennen"
       }
     },
     "backups": {
@@ -2720,6 +2733,59 @@
       "new": "Webhook hinzufügen",
       "emptyTitle": "Noch keine Benachrichtigungen",
       "emptyDescription": "Lass dich in Discord informieren, wenn der Server abstürzt oder ein Backup scheitert."
+    },
+    "github": {
+      "title": "GitHub",
+      "description": "{used} von {limit} Repositories. Vor jedem Start holt die Node den aktuellen Stand in den gewählten Ordner.",
+      "new": "Repository verbinden",
+      "editTitle": "Repository bearbeiten",
+      "formDescription": "Der Server erhält den neuesten Stand bei jedem Start oder Neustart. Läuft er gerade, gilt die Änderung ab dem nächsten Neustart.",
+      "repository": "Repository",
+      "repositoryHint": "owner/name oder die Adresse aus GitHub, z. B. https://github.com/owner/name",
+      "branch": "Branch oder Tag",
+      "branchHint": "Leer lassen für den Standard-Branch des Repositorys.",
+      "path": "Zielordner",
+      "pathHint": "Ordner im Server-Verzeichnis, z. B. /garrysmod/addons/mein-addon. Die Wurzel ist nicht erlaubt.",
+      "token": "Zugangstoken",
+      "tokenHint": "Nur für private Repositories: Fine-grained Token mit Leserecht auf „Contents“. Wird verschlüsselt gespeichert.",
+      "tokenKeepHint": "Ein Token ist gespeichert. Leer lassen, um es zu behalten.",
+      "clean": "Ordner spiegelt das Repository",
+      "cleanHint": "Dateien im Zielordner, die nicht im Repository sind, werden beim Abgleich gelöscht. Aus: Eigene Dateien (z. B. Konfigurationen) bleiben erhalten.",
+      "removeToken": "Token entfernen",
+      "removeTokenHint": "Das Repository ist öffentlich und braucht kein Token mehr.",
+      "connect": "Verbinden",
+      "edit": "Bearbeiten",
+      "disconnect": "Trennen",
+      "deleteTitle": "Repository trennen?",
+      "deleteDescription": "{repository} wird nicht mehr nach {path} geholt. Die Dateien im Ordner bleiben erhalten.",
+      "created": "Repository verbunden. Es wird beim nächsten Start geholt.",
+      "updated": "Repository gespeichert. Die Änderung gilt ab dem nächsten Start.",
+      "deleted": "Repository getrennt.",
+      "emptyTitle": "Kein Repository verbunden",
+      "emptyDescription": "Verbinde ein GitHub-Repository, damit Addons, Plugins oder Ressourcen bei jedem Neustart aktuell sind.",
+      "columns": {
+        "repository": "Repository",
+        "path": "Ordner",
+        "state": "Stand",
+        "actions": "Aktionen"
+      },
+      "defaultBranch": "Standard-Branch",
+      "private": "Privat",
+      "mirror": "Spiegeln",
+      "state": {
+        "synced": "Aktuell",
+        "failed": "Fehler",
+        "pending": "Beim nächsten Start"
+      },
+      "commit": "Commit {commit}",
+      "daemonOutdated": "Der Daemon auf der Node kennt den GitHub-Abgleich noch nicht. Aktualisiere ihn, bevor du Repositories verbindest.",
+      "howItWorks": "Bei jedem Start oder Neustart prüft die Node, ob es einen neuen Commit gibt, und lädt ihn nur dann herunter. Schlägt das fehl, startet der Server mit dem bisherigen Stand; die Ursache steht in der Konsole und hier.",
+      "errors": {
+        "forbidden": "Dazu fehlt dir die Berechtigung.",
+        "not_found": "Das Repository ist nicht mehr verbunden.",
+        "limit": "Es sind bereits alle erlaubten Repositories verbunden.",
+        "daemon_outdated": "Der Daemon auf der Node ist zu alt für den GitHub-Abgleich. Aktualisiere ihn zuerst."
+      }
     }
   },
   "activity": {
@@ -2890,6 +2956,11 @@
       "server_notification_updated": "Benachrichtigung {name} geändert",
       "server_notification_deleted": "Benachrichtigung {name} gelöscht",
       "server_notification_tested": "Testnachricht an {name} gesendet",
+      "server_github_created": "GitHub-Repository {repository} mit {path} verbunden",
+      "server_github_updated": "GitHub-Repository {repository} ({path}) geändert",
+      "server_github_deleted": "GitHub-Repository {repository} ({path}) getrennt",
+      "server_github_synced": "{repository} auf Commit {commit} aktualisiert",
+      "server_github_failed": "{repository} konnte nicht geholt werden: {error}",
       "admin_notification_created": "Globale Benachrichtigung {name} angelegt",
       "admin_notification_updated": "Globale Benachrichtigung {name} geändert",
       "admin_notification_deleted": "Globale Benachrichtigung {name} gelöscht",

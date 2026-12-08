@@ -464,6 +464,7 @@ model Server {
   databases     ServerDatabase[]
   transfers     ServerTransfer[]
   notifications NotificationTarget[]
+  gitRepos      ServerGitRepo[]
   subscription  Subscription?
 
   @@index([ownerId])
@@ -685,6 +686,31 @@ model ServerDatabase {
 
   @@unique([hostId, database])
   @@unique([hostId, username])
+  @@index([serverId])
+}
+
+/// GitHub-Repository, das der Daemon vor jedem Start in einen Unterordner des Servers holt
+model ServerGitRepo {
+  id           String    @id @default(cuid(2)) @db.VarChar(32)
+  serverId     String    @db.VarChar(32)
+  /// "owner/name"
+  repository   String    @db.VarChar(141)
+  /// Branch oder Tag; leer = Standard-Branch
+  branch       String    @default("") @db.VarChar(255)
+  /// Zielordner relativ zum Server-Verzeichnis
+  path         String    @db.VarChar(255)
+  /// verschlüsselt; null = öffentliches Repository
+  token        String?   @db.Text
+  /// Der Ordner spiegelt das Repository (andere Dateien darin werden entfernt)
+  clean        Boolean   @default(false)
+  lastCommit   String?   @db.VarChar(40)
+  lastSyncedAt DateTime?
+  lastError    String?   @db.Text
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
   @@index([serverId])
 }
 

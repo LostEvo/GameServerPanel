@@ -21,6 +21,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/config"
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
 	"github.com/lostevo/gameserverpanel/daemon/internal/files"
+	"github.com/lostevo/gameserverpanel/daemon/internal/gitsync"
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
 	"github.com/lostevo/gameserverpanel/daemon/internal/panel"
@@ -160,6 +161,8 @@ func run(configPath string, logger *slog.Logger) error {
 		TermTimeout:      termTimeout,
 		Location:         location,
 		LogRetentionDays: cfg.System.LogRetentionDays,
+		Git:              gitsync.New("gsp-daemon/" + version.String()),
+		GitStateDir:      cfg.GitDirectory(),
 		FilePull: files.PullOptions{
 			MaxBytes:  int64(cfg.API.UploadLimitMB) << 20,
 			UserAgent: "gsp-daemon/" + version.String(),

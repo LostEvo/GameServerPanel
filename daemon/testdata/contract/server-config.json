@@ -47,5 +47,15 @@
   "fileDenylist": [
     "*.secret",
     "/config/locked.cfg"
+  ],
+  "git": [
+    {
+      "id": "cmgit0000000000000000001",
+      "repository": "lostevo/mein-addon",
+      "branch": "main",
+      "path": "garrysmod/addons/mein-addon",
+      "token": "github_pat_test",
+      "clean": true
+    }
   ]
 }

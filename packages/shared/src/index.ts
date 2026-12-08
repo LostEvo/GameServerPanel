@@ -12,4 +12,5 @@ export * from "./backups";
 export * from "./pelican";
 export * from "./schedules";
 export * from "./databases";
+export * from "./github";
 export * from "./notifications";

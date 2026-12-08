@@ -1,0 +1,64 @@
+# GitHub-Repositories mit einem Server verbinden
+
+Ein Server kann bis zu 10 GitHub-Repositories haben. Vor **jedem Start oder Neustart** holt die Node den
+aktuellen Stand eines Branches oder Tags in einen Unterordner des Servers. Typische Anwendung: eigene
+Garry's-Mod-Addons, Minecraft-Plugins oder FiveM-Ressourcen, die im Repository gepflegt werden.
+
+Zwischen zwei Starts ändert sich nichts. Ein Push auf GitHub wird also erst mit dem nächsten Neustart des
+Servers übernommen, z. B. über einen Zeitplan mit der Power-Aktion „Neu starten“.
+
+## Einrichten
+
+1. Server öffnen → Tab **GitHub** → **Repository verbinden**.
+2. **Repository:** `owner/name` oder die Adresse aus dem Browser
+   (`https://github.com/owner/name`, auch mit `/tree/<branch>`).
+3. **Branch oder Tag:** leer lassen für den Standard-Branch.
+4. **Zielordner:** z. B. `/garrysmod/addons/mein-addon`. Die Wurzel des Servers ist nicht erlaubt.
+5. **Zugangstoken:** nur für private Repositories (siehe unten).
+6. **Ordner spiegelt das Repository:**
+   - **An:** Der Ordner enthält danach genau das Repository. Dateien, die dort sonst liegen (auch
+     Konfigurationen, die der Server selbst schreibt), werden beim Abgleich gelöscht.
+   - **Aus (Standard):** Dateien aus dem Repository werden überschrieben bzw. neu angelegt, alles andere
+     im Ordner bleibt. Im Repository gelöschte Dateien bleiben dann aber ebenfalls liegen.
+
+Das Repository wird beim nächsten Start geholt. Die Spalte **Stand** zeigt danach den Commit, den Zeitpunkt
+und gegebenenfalls den Fehler.
+
+## Private Repositories
+
+Lege auf GitHub unter _Settings → Developer settings → Personal access tokens → Fine-grained tokens_ ein
+Token an:
+
+- **Repository access:** nur die Repositories, die der Server braucht
+- **Permissions → Repository permissions → Contents:** _Read-only_ (mehr ist nicht nötig)
+- Ablaufdatum nach Bedarf; ein abgelaufenes Token führt zu „Repository nicht gefunden oder kein Zugriff“
+
+Das Token wird mit dem `APP_KEY` des Panels verschlüsselt gespeichert und nie wieder angezeigt. Beim
+Bearbeiten bleibt ein leeres Feld das gespeicherte Token; „Token entfernen“ löscht es.
+
+## Ablauf beim Start
+
+1. Die Node fragt bei GitHub den aktuellen Commit des Branches bzw. Tags ab.
+2. Ist er gleich dem zuletzt geholten und der Ordner vorhanden, passiert nichts weiter.
+3. Sonst lädt sie das Archiv dieses Commits (höchstens 2 GiB) und entpackt es in den Ordner. Gesperrte
+   Dateien des Eggs, Symlinks und unsichere Pfade werden übersprungen; das Speicherlimit gilt.
+4. Die Konsole zeigt jeden Schritt mit `[GSP] GitHub …`.
+
+Schlägt ein Schritt fehl (GitHub nicht erreichbar, Token falsch, Branch gelöscht, Speicher voll), startet
+der Server trotzdem mit dem bisherigen Stand. Die Ursache steht in der Konsole, im Tab GitHub und im
+Aktivitätsprotokoll.
+
+## Voraussetzungen
+
+- Daemon mit API-Version 3 oder neuer. Ist der Daemon älter, zeigt der Tab einen Hinweis und das Panel
+  nimmt keine neuen Repositories an. Aktualisieren: siehe [`BETRIEB.md`](BETRIEB.md).
+- Die Node muss `github.com` und `api.github.com` per HTTPS erreichen.
+
+## Rechte für Sub-User
+
+| Recht           | Erlaubt                                               |
+| --------------- | ----------------------------------------------------- |
+| `github.read`   | Tab und Stand ansehen                                 |
+| `github.create` | Repositories verbinden                                |
+| `github.update` | Repository, Branch, Ordner, Token und Spiegeln ändern |
+| `github.delete` | Repositories trennen (die Dateien bleiben)            |

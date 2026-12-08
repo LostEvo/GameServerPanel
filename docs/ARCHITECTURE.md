@@ -1006,9 +1006,34 @@ update|delete` (Ändern, Anlegen und Löschen schließen Lesen ein). Höchstens 
   `TestCrashRestartsWithLimit`, `TestCrashContract` und die E2E-Tests in `e2e/tests/notifications.spec.ts`.
 
 **Nachtrag: Versionsprüfung Panel ⇄ Daemon.** `DAEMON_API_VERSION` (shared) und `APIVersion` (Daemon)
-stehen auf 2 und steigen mit jeder Vertragsänderung, die die Gegenseite nicht versteht. Der Daemon sendet
+stehen auf 3 (seit dem GitHub-Abgleich, §32) und steigen mit jeder Vertragsänderung, die die Gegenseite nicht versteht. Der Daemon sendet
 sie in jeder Antwort als `X-GSP-API-Version` und in `GET /api/system`; der Worker speichert sie in
 `Node.daemonApiVersion`. Passt eine Antwort nicht zum Schema oder ist ein Endpunkt unbekannt, meldet der
 Daemon-Client bei abweichender Version `daemon_outdated` bzw. `panel_outdated` statt `invalid_response`.
 Die Admin-Oberfläche zeigt abweichende Nodes mit „Daemon veraltet“. Builds ohne Git-Informationen melden
 die Version `dev`.
+
+## 32. GitHub-Repositories pro Server
+
+- **Modell:** `ServerGitRepo` (Repository `owner/name`, Branch/Tag oder leer = Standard-Branch, Zielordner
+  relativ zum Server-Verzeichnis, Token mit `APP_KEY` verschlüsselt, Schalter „Spiegeln“, zuletzt gemeldeter
+  Commit, Zeitpunkt und Fehler). Höchstens 10 pro Server (`GIT_REPOS_MAX`, `MaxGitRepos` im Daemon).
+- **Konfiguration:** Das Panel schickt die Repositories (Token entschlüsselt) als `git` in der
+  Server-Konfiguration; das Feld fehlt, wenn keine verbunden sind, damit ältere Daemons die Konfiguration
+  weiter annehmen. Ändern, Anlegen und Löschen schicken die Konfiguration sofort an die Node.
+- **Abgleich (Daemon, `internal/gitsync`):** nur beim Start bzw. Neustart, nach der Vorbereitung des
+  Volumes und vor dem Image-Pull. Der aktuelle Commit kommt aus `info/refs` (Smart-HTTP, ohne `git` auf der
+  Node), Reihenfolge Branch → Tag; das Archiv aus `api.github.com/repos/{repo}/tarball/{sha}` (höchstens
+  2 GiB gepackt, Entpacken über `os.Root` mit Denylist, Quota und ohne Symlinks). Heruntergeladen wird nur,
+  wenn sich der Commit gegenüber `<data>/git/<uuid>.json` geändert hat oder der Ordner fehlt. „Spiegeln“
+  entfernt danach alles im Ordner, was nicht im Archiv war (gesperrte Pfade bleiben). Fehler halten den
+  Start nicht auf: Der Server startet mit dem bisherigen Stand, Konsole und Panel bekommen die Ursache.
+- **Meldung:** `POST /api/remote/servers/{uuid}/git` mit `{results: [{id, commit, changed, error, at}]}`
+  (Vertrag `daemon/testdata/contract/server-git.json`, bis zu 5 Versuche im Hintergrund). Das Panel
+  speichert Stand und Fehler und protokolliert `server:github.synced` bzw. `server:github.failed` (nur beim
+  ersten Fehlschlag in Folge).
+- **Rechte:** `github.read|create|update|delete` (Sub-User); Aktivitäten `server:github.created|updated|
+deleted`. Neue Repositories werden abgelehnt, wenn die Node einen Daemon mit API-Version < 3 meldet.
+- Tests: `packages/shared/src/github.test.ts`, `daemon/internal/gitsync/gitsync_test.go` (Fake-GitHub),
+  `daemon/internal/files/tree_test.go`, `daemon/internal/server/git_test.go`, Vertragstests und der
+  E2E-Test „GitHub“ in `e2e/tests/import.spec.ts`.

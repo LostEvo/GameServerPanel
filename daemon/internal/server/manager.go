@@ -237,7 +237,15 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 		server.installDirectory(),
 		filepath.Join(m.configsDir, uuid+".json"),
 	} {
+		if path == "" {
+			continue
+		}
 		if err := os.RemoveAll(path); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if m.env.GitStateDir != "" {
+		if err := os.Remove(server.gitStatePath()); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errs = append(errs, err)
 		}
 	}

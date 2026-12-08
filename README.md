@@ -63,6 +63,8 @@ Backups lokal, nach S3, SFTP, OneDrive, Google Drive oder Dropbox: [`docs/BACKUP
 Datenbanken für Gameserver auf eigenen MariaDB/MySQL-Hosts: [`docs/DATABASES.md`](docs/DATABASES.md).
 Server zwischen Nodes umziehen: [`docs/TRANSFERS.md`](docs/TRANSFERS.md).
 Discord-Benachrichtigungen bei Absturz, Backup-Fehlern und Node-Ausfall: [`docs/NOTIFICATIONS.md`](docs/NOTIFICATIONS.md).
+
+GitHub-Repositories mit einem Server verbinden (Stand wird bei jedem Start geholt): [`docs/GITHUB.md`](docs/GITHUB.md).
 Zeitpläne führen Befehle, Power-Aktionen und Backups per Cron aus; dafür muss der Worker laufen.
 
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.

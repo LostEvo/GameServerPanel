@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"time"
+
+	"github.com/lostevo/gameserverpanel/daemon/internal/gitsync"
 )
 
 // Mount bindet ein Verzeichnis der Node in den Container.
@@ -86,6 +88,25 @@ type Reporter interface {
 	ReportInstall(ctx context.Context, uuid string, successful, reinstall bool) error
 	// ReportCrash meldet einen Absturz (für Aktivitätsprotokoll und Benachrichtigungen).
 	ReportCrash(ctx context.Context, uuid string, crash Crash) error
+	// ReportGit meldet das Ergebnis der GitHub-Abgleiche vor einem Start.
+	ReportGit(ctx context.Context, uuid string, results []GitResult) error
+}
+
+// GitClient holt GitHub-Repositories (gitsync.Client; in Tests austauschbar).
+type GitClient interface {
+	Resolve(ctx context.Context, repo gitsync.Repo) (string, error)
+	Download(ctx context.Context, repo gitsync.Repo, sha string) (io.ReadCloser, error)
+}
+
+// GitResult ist das Ergebnis eines Abgleichs (remoteGitSyncSchema in packages/shared).
+type GitResult struct {
+	ID string `json:"id"`
+	// Commit ist der Stand im Ordner; leer, wenn noch nie erfolgreich geholt
+	Commit string `json:"commit"`
+	// Changed: Der Ordner wurde in diesem Abgleich aktualisiert
+	Changed bool      `json:"changed"`
+	Error   string    `json:"error"`
+	At      time.Time `json:"at"`
 }
 
 // Crash beschreibt einen Absturz (remoteCrashSchema in packages/shared).

@@ -29,6 +29,7 @@ import { db } from "../db";
 import { getRequestMeta } from "../request";
 import { revokeConsoleAccess } from "./console";
 import { dropServerDatabases } from "./databases";
+import { daemonGitRepos } from "./git-repos";
 import { daemonTarget } from "./nodes";
 import { notify } from "./notifications";
 
@@ -81,6 +82,7 @@ const configInclude = {
   allocation: true,
   allocations: { orderBy: [{ ip: "asc" }, { port: "asc" }] },
   variables: true,
+  gitRepos: { orderBy: { createdAt: "asc" } },
 } satisfies Prisma.ServerInclude;
 
 type ServerWithConfig = Prisma.ServerGetPayload<{ include: typeof configInclude }>;
@@ -120,6 +122,7 @@ export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig
       envName: variable.envName,
       value: variable.value,
     })),
+    git: daemonGitRepos(server.gitRepos),
   });
 }
 

@@ -156,6 +156,14 @@ func (c *Client) ReportCrash(ctx context.Context, uuid string, crash server.Cras
 	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/crash", nil, crash, nil)
 }
 
+// ReportGit meldet das Ergebnis des GitHub-Abgleichs vor einem Start (remoteGitSyncSchema in packages/shared).
+func (c *Client) ReportGit(ctx context.Context, uuid string, results []server.GitResult) error {
+	body := struct {
+		Results []server.GitResult `json:"results"`
+	}{results}
+	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/git", nil, body, nil)
+}
+
 // Keys lädt die öffentlichen Schlüssel, mit denen das Panel Tokens für Browser signiert.
 func (c *Client) Keys(ctx context.Context) (map[string]ed25519.PublicKey, error) {
 	var list keyList

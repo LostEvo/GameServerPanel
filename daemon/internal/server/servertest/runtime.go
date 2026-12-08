@@ -308,11 +308,12 @@ type Reporter struct {
 	Reports []string
 	Done    chan string
 	Crashes chan server.Crash
+	Git     chan []server.GitResult
 }
 
 // NewReporter erzeugt einen Reporter, dessen Done-Kanal jede Meldung liefert.
 func NewReporter() *Reporter {
-	return &Reporter{Done: make(chan string, 16), Crashes: make(chan server.Crash, 16)}
+	return &Reporter{Done: make(chan string, 16), Crashes: make(chan server.Crash, 16), Git: make(chan []server.GitResult, 16)}
 }
 
 func (r *Reporter) ReportInstall(_ context.Context, uuid string, successful, reinstall bool) error {
@@ -321,6 +322,14 @@ func (r *Reporter) ReportInstall(_ context.Context, uuid string, successful, rei
 	r.Reports = append(r.Reports, report)
 	r.mu.Unlock()
 	r.Done <- report
+	return nil
+}
+
+func (r *Reporter) ReportGit(_ context.Context, _ string, results []server.GitResult) error {
+	select {
+	case r.Git <- results:
+	default:
+	}
 	return nil
 }
 

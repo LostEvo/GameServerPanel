@@ -70,6 +70,10 @@ type Env struct {
 	LogRetentionDays int
 	// FilePull steuert Downloads per URL in den Dateimanager.
 	FilePull files.PullOptions
+	// Git holt GitHub-Repositories vor dem Start; GitStateDir merkt sich je Server die geholten Commits.
+	// Ohne Git werden verbundene Repositories übergangen.
+	Git         GitClient
+	GitStateDir string
 }
 
 // Snapshot ist der Zustand für die API (daemonServerStateSchema in packages/shared).
@@ -543,6 +547,11 @@ func (s *Server) boot(cfg Config) {
 
 	if err := s.prepareVolume(); err != nil {
 		s.abortBoot("Server-Verzeichnis nicht nutzbar", err)
+		return
+	}
+	s.syncRepos(ctx, cfg)
+	if s.stopWhileBooting() {
+		s.abortBoot("Start abgebrochen.", nil)
 		return
 	}
 	s.systemLine("Lade Image %s …", cfg.Image)

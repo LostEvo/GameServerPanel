@@ -352,6 +352,11 @@ func (c *Config) TransfersDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "transfers")
 }
 
+// GitDirectory hält je Server den zuletzt geholten Commit verbundener GitHub-Repositories (<uuid>.json).
+func (c *Config) GitDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "git")
+}
+
 // CertDirectory ist der Cache für ACME-Zertifikate.
 func (c *Config) CertDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "certs")
@@ -359,7 +364,7 @@ func (c *Config) CertDirectory() string {
 
 // EnsureDirectories legt das Datenverzeichnis an (nur für root zugänglich).
 func (c *Config) EnsureDirectories() error {
-	for _, dir := range []string{c.System.DataDirectory, c.CertDirectory(), c.ServersDirectory(), c.LogsDirectory(), c.InstallDirectory(), c.UploadsDirectory()} {
+	for _, dir := range []string{c.System.DataDirectory, c.CertDirectory(), c.ServersDirectory(), c.LogsDirectory(), c.InstallDirectory(), c.UploadsDirectory(), c.GitDirectory()} {
 		if err := os.MkdirAll(dir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
 			return fmt.Errorf("Verzeichnis %s nicht anlegbar: %w", dir, err)
 		}

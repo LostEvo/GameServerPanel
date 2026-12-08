@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/configfiles"
+	"github.com/lostevo/gameserverpanel/daemon/internal/gitsync"
 )
 
 // Allocation ist eine IP-Port-Kombination der Node.
@@ -71,7 +72,12 @@ type Config struct {
 	CrashRestart CrashRestart       `json:"crashRestart"`
 	// FileDenylist sperrt Dateien für Dateimanager und SFTP (Muster wie .gitignore, siehe files.Denylist).
 	FileDenylist []string `json:"fileDenylist"`
+	// Git sind GitHub-Repositories, die vor jedem Start in Unterordner geholt werden.
+	Git []gitsync.Repo `json:"git,omitempty"`
 }
+
+// MaxGitRepos ist die Höchstzahl an Repositories pro Server.
+const MaxGitRepos = 10
 
 var (
 	uuidPattern    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -167,6 +173,18 @@ func (c *Config) Validate() error {
 			fail("fileDenylist: Muster mit 1–255 Zeichen erwartet")
 			break
 		}
+	}
+	if len(c.Git) > MaxGitRepos {
+		fail("git: höchstens %d Repositories", MaxGitRepos)
+	}
+	ids := map[string]bool{}
+	for _, repo := range c.Git {
+		if err := repo.Validate(); err != nil {
+			fail("git: %v", err)
+		} else if ids[repo.ID] {
+			fail("git: doppelte id %s", repo.ID)
+		}
+		ids[repo.ID] = true
 	}
 	return errors.Join(errs...)
 }

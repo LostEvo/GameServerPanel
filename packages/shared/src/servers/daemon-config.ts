@@ -3,6 +3,7 @@ import {
   daemonServerConfigSchema,
   STOP_SIGNALS,
   type DaemonConfigFile,
+  type DaemonGitRepo,
   type DaemonServerConfig,
 } from "../daemon/servers";
 
@@ -35,6 +36,8 @@ export interface ServerConfigSource {
   };
   /** Wert je Egg-Variable (Serverwert, sonst Standardwert) */
   variables: readonly { envName: string; value: string }[];
+  /** Verbundene GitHub-Repositories, Token schon entschlüsselt */
+  git?: readonly DaemonGitRepo[];
 }
 
 /** Pterodactyl-Konvention: "^C" sendet SIGINT, Signalnamen werden als Signal geschickt, alles andere als Befehl. */
@@ -161,6 +164,7 @@ export function buildDaemonServerConfig(source: ServerConfigSource): DaemonServe
     },
     crashRestart: { enabled: source.crashRestartEnabled, max: source.crashRestartMax },
     fileDenylist: normalizeFileDenylist(source.egg.fileDenylist),
+    ...(source.git && source.git.length > 0 ? { git: source.git.map((repo) => ({ ...repo })) } : {}),
   } satisfies DaemonServerConfig);
 }
 

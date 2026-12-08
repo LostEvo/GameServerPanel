@@ -364,6 +364,10 @@ type extractor struct {
 	entries  int
 	skipped  int
 	modTimes map[string]time.Time
+	// strip entfernt so viele führende Pfadteile je Eintrag (GitHub-Archive: "<owner>-<repo>-<sha>/").
+	strip int
+	// seen sammelt geschriebene Pfade samt Elternordnern, wenn Fremdes danach entfernt werden soll.
+	seen map[string]bool
 }
 
 // Decompress entpackt ein Archiv in einen Ordner. Bestehende Dateien werden überschrieben; Symlinks,
@@ -521,6 +525,14 @@ func (x *extractor) target(name string) (string, error) {
 		return "", failure(ErrArchive, "Das Archiv hat zu viele Einträge.")
 	}
 	name = strings.ReplaceAll(name, "\\", "/")
+	if x.strip > 0 {
+		parts := strings.SplitN(strings.TrimPrefix(name, "./"), "/", x.strip+1)
+		if len(parts) <= x.strip || parts[x.strip] == "" {
+			// Der gemeinsame Oberordner selbst: nichts anzulegen
+			return "", nil
+		}
+		name = parts[x.strip]
+	}
 	if name == "" || strings.HasPrefix(name, "/") || strings.ContainsRune(name, 0) || (len(name) > 1 && name[1] == ':') {
 		x.skipped++
 		return "", nil
@@ -554,7 +566,18 @@ func (x *extractor) directory(name string, modTime time.Time) error {
 	if !modTime.IsZero() {
 		x.modTimes[relative] = modTime
 	}
+	x.markSeen(relative)
 	return nil
+}
+
+// markSeen merkt sich einen Pfad und seine Elternordner bis zum Ziel.
+func (x *extractor) markSeen(relative string) {
+	if x.seen == nil {
+		return
+	}
+	for current := relative; current != x.dest && current != "." && !x.seen[current]; current = parent(current) {
+		x.seen[current] = true
+	}
 }
 
 func (x *extractor) file(name string, perm fs.FileMode, modTime time.Time, content io.Reader) error {
@@ -619,5 +642,6 @@ func (x *extractor) file(name string, perm fs.FileMode, modTime time.Time, conte
 	if !modTime.IsZero() {
 		_ = x.root.Chtimes(relative, modTime, modTime)
 	}
+	x.markSeen(relative)
 	return nil
 }

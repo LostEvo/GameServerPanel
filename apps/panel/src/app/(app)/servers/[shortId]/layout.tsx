@@ -51,6 +51,9 @@ export default async function ServerLayout({
           ...(canServer(access, "schedule.read")
             ? [{ href: `${base}/schedules` as Route, label: t("tabs.schedules"), prefix: true }]
             : []),
+          ...(canServer(access, "github.read")
+            ? [{ href: `${base}/github` as Route, label: t("tabs.github") }]
+            : []),
           ...(canServer(access, "notification.read")
             ? [{ href: `${base}/notifications` as Route, label: t("tabs.notifications"), prefix: true }]
             : []),

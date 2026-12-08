@@ -38,6 +38,21 @@ export const daemonConfigFileSchema = z.object({
 });
 export type DaemonConfigFile = z.infer<typeof daemonConfigFileSchema>;
 
+/** Verbundenes GitHub-Repository (gitsync.Repo im Daemon); der Daemon holt es vor jedem Start. */
+export const daemonGitRepoSchema = z.object({
+  id: z.string().min(1).max(64),
+  repository: z.string().regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/),
+  /** Leer = Standard-Branch */
+  branch: z.string().max(255),
+  /** Unterordner im Server-Verzeichnis, nie die Wurzel */
+  path: z.string().min(1).max(255),
+  /** Leer = öffentliches Repository */
+  token: z.string().max(512),
+  /** Der Ordner spiegelt das Repository; andere Dateien darin werden entfernt */
+  clean: z.boolean(),
+});
+export type DaemonGitRepo = z.infer<typeof daemonGitRepoSchema>;
+
 export const daemonServerConfigSchema = z.object({
   uuid: z.uuid(),
   suspended: z.boolean(),
@@ -101,6 +116,8 @@ export const daemonServerConfigSchema = z.object({
   }),
   /** Gesperrte Dateien für Dateimanager und SFTP (Muster wie .gitignore, aus dem Egg) */
   fileDenylist: z.array(z.string().min(1).max(255)).max(200),
+  /** Nur gesetzt, wenn Repositories verbunden sind (ältere Daemons lehnen unbekannte Felder ab) */
+  git: z.array(daemonGitRepoSchema).max(10).optional(),
 });
 export type DaemonServerConfig = z.infer<typeof daemonServerConfigSchema>;
 
@@ -195,3 +212,22 @@ export const remoteCrashSchema = z.object({
   at: z.iso.datetime({ offset: true }),
 });
 export type RemoteCrash = z.infer<typeof remoteCrashSchema>;
+
+/** POST /api/remote/servers/{uuid}/git – Ergebnis des GitHub-Abgleichs vor einem Start. */
+export const remoteGitSyncSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(64),
+        /** Stand im Ordner; leer, wenn noch nie erfolgreich geholt */
+        commit: z.union([z.literal(""), z.string().regex(/^[0-9a-f]{40}$/)]),
+        /** In diesem Abgleich aktualisiert */
+        changed: z.boolean(),
+        /** Leer = erfolgreich */
+        error: z.string().max(2000),
+        at: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .max(10),
+});
+export type RemoteGitSync = z.infer<typeof remoteGitSyncSchema>;

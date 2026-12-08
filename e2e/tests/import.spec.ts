@@ -364,6 +364,65 @@ test.describe("Import aus Pelican", () => {
     }
   });
 
+  test("GitHub: Repository verbinden, bearbeiten und trennen", async ({ browser }) => {
+    const shortId = pelican.uuids.gmod.slice(0, 8);
+    const { page, close } = await adminPage(browser);
+    try {
+      await page.goto(`/servers/${shortId}`);
+      await page.getByRole("main").getByRole("link", { name: "GitHub" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/github$`));
+      await expect(page.getByText("0 von 10 Repositories.", { exact: false })).toBeVisible();
+      await expect(page.getByText("Kein Repository verbunden")).toBeVisible();
+
+      // Ungültige Eingaben werden am Feld gemeldet
+      await page.getByRole("button", { name: "Repository verbinden" }).click();
+      let dialog = page.getByRole("dialog");
+      await dialog.locator("#repository").fill("https://gitlab.com/lostevo/addon");
+      await dialog.locator("#path").fill("/");
+      await dialog.getByRole("button", { name: "Verbinden" }).click();
+      await expect(dialog.getByText("GitHub-Repository als owner/name", { exact: false })).toBeVisible();
+
+      // Adresse mit Branch, privates Repository mit Token
+      await dialog.locator("#repository").fill("https://github.com/lostevo/e2e-addon/tree/release");
+      await dialog.locator("#path").fill("/garrysmod/addons/e2e-addon/");
+      await dialog.locator("#token").fill("github_pat_e2e_0123456789");
+      await dialog.getByRole("button", { name: "Verbinden" }).click();
+      await expect(page.getByText("Repository verbunden.", { exact: false }).first()).toBeVisible();
+      const row = page.getByRole("row", { name: /lostevo\/e2e-addon/ });
+      await expect(row).toContainText("release");
+      await expect(row).toContainText("/garrysmod/addons/e2e-addon");
+      await expect(row).toContainText("Privat");
+      await expect(row).toContainText("Beim nächsten Start");
+
+      // Bearbeiten: Token bleibt, Spiegeln an
+      await row.getByRole("button", { name: "Bearbeiten" }).click();
+      dialog = page.getByRole("dialog");
+      await expect(dialog.getByText("Ein Token ist gespeichert.", { exact: false })).toBeVisible();
+      await dialog.locator("#branch").fill("");
+      await dialog.getByRole("switch", { name: "Ordner spiegelt das Repository" }).click();
+      await dialog.getByRole("button", { name: "Speichern" }).click();
+      await expect(page.getByText("Repository gespeichert.", { exact: false }).first()).toBeVisible();
+      await expect(row).toContainText("Standard-Branch");
+      await expect(row).toContainText("Spiegeln");
+      await expect(row).toContainText("Privat");
+
+      await row.getByRole("button", { name: "Trennen" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Trennen" }).click();
+      await expect(page.getByText("Repository getrennt.").first()).toBeVisible();
+      await expect(page.getByText("Kein Repository verbunden")).toBeVisible();
+
+      await page.goto(`/servers/${shortId}/activity?group=manage`);
+      await expect(
+        page.getByText("GitHub-Repository lostevo/e2e-addon mit /garrysmod/addons/e2e-addon verbunden"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("GitHub-Repository lostevo/e2e-addon (/garrysmod/addons/e2e-addon) getrennt"),
+      ).toBeVisible();
+    } finally {
+      await close();
+    }
+  });
+
   test("Sub-User hinzufügen, Rechte ändern und Server verlassen", async ({ browser }) => {
     const shortId = pelican.uuids.gmod.slice(0, 8);
     const { page, close } = await adminPage(browser);

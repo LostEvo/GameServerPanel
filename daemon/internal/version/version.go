@@ -18,7 +18,8 @@ func String() string {
 //
 //	1: Schritte 0–9
 //	2: Backups, Wiederherstellung, Transfers, Absturzmeldungen (Phase 2)
-const APIVersion = 2
+//	3: GitHub-Repositories in der Server-Konfiguration ("git") und POST /api/remote/servers/{uuid}/git
+const APIVersion = 3
 
 // APIVersionHeader trägt APIVersion in jeder Antwort, damit das Panel auch bei unerwarteten Antworten
 // erkennt, ob der Daemon zu alt ist.

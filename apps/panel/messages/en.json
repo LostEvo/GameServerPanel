@@ -141,7 +141,11 @@
     "databaseRemote": "Only %, an IP address, a hostname or a pattern with % and _.",
     "databaseUser": "No spaces, quotes or backslashes.",
     "discordWebhook": "Not a Discord webhook URL. Expected: https://discord.com/api/webhooks/…",
-    "eventsRequired": "Choose at least one event."
+    "eventsRequired": "Choose at least one event.",
+    "githubRepository": "Enter the GitHub repository as owner/name or a github.com address.",
+    "githubBranch": "Invalid branch or tag name.",
+    "githubPath": "Enter a subfolder, e.g. /addons/my-addon (no “..”, not the root).",
+    "githubToken": "The token must not contain spaces."
   },
   "auth": {
     "login": {
@@ -1924,7 +1928,8 @@
       "schedules": "Schedules",
       "users": "Users",
       "activity": "Activity",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "github": "GitHub"
     },
     "overview": {
       "details": "Details",
@@ -2437,6 +2442,10 @@
         "notification": {
           "label": "Notifications",
           "description": "Discord webhooks of the server"
+        },
+        "github": {
+          "label": "GitHub",
+          "description": "Connected repositories"
         }
       },
       "items": {
@@ -2486,7 +2495,11 @@
         "notification_create": "Add webhooks",
         "notification_read": "View webhooks",
         "notification_update": "Edit and test webhooks",
-        "notification_delete": "Delete webhooks"
+        "notification_delete": "Delete webhooks",
+        "github_create": "Connect repositories",
+        "github_read": "View repositories",
+        "github_update": "Edit repositories",
+        "github_delete": "Disconnect repositories"
       }
     },
     "backups": {
@@ -2720,6 +2733,59 @@
       "new": "Add webhook",
       "emptyTitle": "No notifications yet",
       "emptyDescription": "Get notified in Discord when the server crashes or a backup fails."
+    },
+    "github": {
+      "title": "GitHub",
+      "description": "{used} of {limit} repositories. Before every start the node fetches the latest state into the chosen folder.",
+      "new": "Connect repository",
+      "editTitle": "Edit repository",
+      "formDescription": "The server receives the latest state on every start or restart. If it is running, the change applies from the next restart.",
+      "repository": "Repository",
+      "repositoryHint": "owner/name or the GitHub address, e.g. https://github.com/owner/name",
+      "branch": "Branch or tag",
+      "branchHint": "Leave empty for the repository's default branch.",
+      "path": "Target folder",
+      "pathHint": "Folder inside the server directory, e.g. /garrysmod/addons/my-addon. The root is not allowed.",
+      "token": "Access token",
+      "tokenHint": "Only for private repositories: fine-grained token with read access to “Contents”. Stored encrypted.",
+      "tokenKeepHint": "A token is stored. Leave empty to keep it.",
+      "clean": "Folder mirrors the repository",
+      "cleanHint": "Files in the target folder that are not in the repository are deleted on sync. Off: your own files (e.g. configs) are kept.",
+      "removeToken": "Remove token",
+      "removeTokenHint": "The repository is public and no longer needs a token.",
+      "connect": "Connect",
+      "edit": "Edit",
+      "disconnect": "Disconnect",
+      "deleteTitle": "Disconnect repository?",
+      "deleteDescription": "{repository} will no longer be fetched into {path}. The files in the folder are kept.",
+      "created": "Repository connected. It will be fetched on the next start.",
+      "updated": "Repository saved. The change applies from the next start.",
+      "deleted": "Repository disconnected.",
+      "emptyTitle": "No repository connected",
+      "emptyDescription": "Connect a GitHub repository to keep addons, plugins or resources up to date on every restart.",
+      "columns": {
+        "repository": "Repository",
+        "path": "Folder",
+        "state": "State",
+        "actions": "Actions"
+      },
+      "defaultBranch": "Default branch",
+      "private": "Private",
+      "mirror": "Mirror",
+      "state": {
+        "synced": "Up to date",
+        "failed": "Error",
+        "pending": "On next start"
+      },
+      "commit": "Commit {commit}",
+      "daemonOutdated": "The daemon on this node does not support GitHub sync yet. Update it before connecting repositories.",
+      "howItWorks": "On every start or restart the node checks for a new commit and downloads it only then. If that fails, the server starts with the previous state; the reason is shown in the console and here.",
+      "errors": {
+        "forbidden": "You lack the permission for this.",
+        "not_found": "The repository is no longer connected.",
+        "limit": "All allowed repositories are already connected.",
+        "daemon_outdated": "The daemon on the node is too old for GitHub sync. Update it first."
+      }
     }
   },
   "activity": {
@@ -2890,6 +2956,11 @@
       "server_notification_updated": "Notification {name} updated",
       "server_notification_deleted": "Notification {name} deleted",
       "server_notification_tested": "Test message sent to {name}",
+      "server_github_created": "GitHub repository {repository} connected to {path}",
+      "server_github_updated": "GitHub repository {repository} ({path}) changed",
+      "server_github_deleted": "GitHub repository {repository} ({path}) disconnected",
+      "server_github_synced": "{repository} updated to commit {commit}",
+      "server_github_failed": "{repository} could not be fetched: {error}",
       "admin_notification_created": "Global notification {name} created",
       "admin_notification_updated": "Global notification {name} updated",
       "admin_notification_deleted": "Global notification {name} deleted",

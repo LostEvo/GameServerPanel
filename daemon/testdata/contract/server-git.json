@@ -1,0 +1,18 @@
+{
+  "results": [
+    {
+      "id": "cmgit0000000000000000001",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "changed": true,
+      "error": "",
+      "at": "2026-12-08T12:00:00Z"
+    },
+    {
+      "id": "cmgit0000000000000000002",
+      "commit": "",
+      "changed": false,
+      "error": "Repository nicht gefunden oder kein Zugriff (Token prüfen)",
+      "at": "2026-12-08T12:00:00Z"
+    }
+  ]
+}
