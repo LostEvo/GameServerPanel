@@ -109,6 +109,8 @@ export const daemonServerStateSchema = z.object({
   uuid: z.uuid(),
   state: z.enum(SERVER_POWER_STATES),
   installing: z.boolean(),
+  /** Ein Backup wird zurückgespielt: Start, Dateien und SFTP sind bis dahin gesperrt */
+  restoring: z.boolean(),
   /** Gesperrt: der Daemon nimmt weder Start noch Befehle an */
   suspended: z.boolean(),
   /** Belegter Speicher des Volumes in Byte (Messung höchstens 60 s alt) */
@@ -151,6 +153,7 @@ export const commandRequestSchema = z.object({ command: z.string().min(1).max(40
 export const DAEMON_SERVER_ERRORS = [
   "server_not_found",
   "server_installing",
+  "server_restoring",
   "server_suspended",
   "server_not_running",
   "server_running",

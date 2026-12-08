@@ -7,6 +7,7 @@ import type { DaemonFailure, ServerError } from "./services/servers";
 const DAEMON_CODES = new Set([
   "server_not_found",
   "server_installing",
+  "server_restoring",
   "server_suspended",
   "server_not_running",
   "server_running",

@@ -17,6 +17,7 @@ import (
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/activity"
 	"github.com/lostevo/gameserverpanel/daemon/internal/api"
+	"github.com/lostevo/gameserverpanel/daemon/internal/backup"
 	"github.com/lostevo/gameserverpanel/daemon/internal/config"
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
 	"github.com/lostevo/gameserverpanel/daemon/internal/files"
@@ -258,6 +259,28 @@ func run(configPath string, logger *slog.Logger) error {
 	}
 	defer mover.Wait()
 
+	// rclone legt Uploads ohne bekannte Größe vorher als Datei ab; dafür das Datenverzeichnis statt /tmp
+	// Reste eines abgebrochenen Laufs verwerfen (gehört allein dem Daemon)
+	if err := os.RemoveAll(cfg.TempDirectory()); err != nil {
+		logger.Warn("Temp-Verzeichnis nicht geleert", "error", err)
+	}
+	if err := os.MkdirAll(cfg.TempDirectory(), 0o700); err != nil {
+		return fmt.Errorf("Temp-Verzeichnis nicht anlegbar: %w", err)
+	}
+	if err := os.Setenv("TMPDIR", cfg.TempDirectory()); err != nil {
+		return err
+	}
+	backups := backup.New(backup.Options{
+		Panel:    panelClient,
+		Servers:  manager,
+		LocalDir: cfg.BackupsDirectory(),
+		Logger:   logger,
+	})
+	defer backups.Shutdown()
+	if removed := backup.RemovePartial(cfg.BackupsDirectory()); removed > 0 {
+		logger.Info("Unfertige lokale Backups entfernt", "files", removed)
+	}
+
 	server := api.New(api.Options{
 		Config:   cfg,
 		Host:     h,
@@ -268,6 +291,7 @@ func run(configPath string, logger *slog.Logger) error {
 		Activity: activityQueue,
 		SFTP:     sftpServer,
 		Imports:  mover,
+		Backups:  backups,
 		Logger:   logger,
 		Version:  version.Version,
 	})

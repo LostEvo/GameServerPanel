@@ -44,6 +44,8 @@ type Options struct {
 	SFTP SessionCloser
 	// Imports übernimmt Server-Dateien aus Pelican (optional).
 	Imports ImportService
+	// Backups erstellt und spielt Backups zurück (optional).
+	Backups BackupService
 	Logger  *slog.Logger
 	Version string
 }
@@ -105,6 +107,12 @@ func (s *Server) Handler() http.Handler {
 		http.MethodPost:   auth(s.handleImportStart),
 		http.MethodDelete: auth(s.handleImportForget),
 	})
+	routes(mux, "/api/servers/{uuid}/backups", methods{
+		http.MethodGet:  auth(s.handleListBackupJobs),
+		http.MethodPost: auth(s.handleCreateBackup),
+	})
+	routes(mux, "/api/servers/{uuid}/backups/{backup}", methods{http.MethodDelete: auth(s.handleDeleteBackup)})
+	routes(mux, "/api/servers/{uuid}/backups/{backup}/restore", methods{http.MethodPost: auth(s.handleRestoreBackup)})
 	routes(mux, "/api/servers/{uuid}/install-log", methods{http.MethodGet: auth(s.handleInstallLog)})
 	routes(mux, "/api/servers/{uuid}/power", methods{http.MethodPost: auth(s.handlePower)})
 	routes(mux, "/api/servers/{uuid}/commands", methods{http.MethodPost: auth(s.handleCommand)})
@@ -138,6 +146,7 @@ func (s *Server) Handler() http.Handler {
 		http.MethodOptions: s.handleUploadPreflight("GET, PUT, DELETE, OPTIONS"),
 	})
 	routes(mux, "/api/servers/{uuid}/download", methods{http.MethodGet: http.HandlerFunc(s.handleDownload)})
+	routes(mux, "/api/servers/{uuid}/backups/{backup}/download", methods{http.MethodGet: http.HandlerFunc(s.handleDownloadBackup)})
 	// Browser melden sich mit einem Token des Panels in der ersten Nachricht an, nicht mit dem Node-Token.
 	routes(mux, "/api/servers/{uuid}/ws", methods{http.MethodGet: http.HandlerFunc(s.handleWebsocket)})
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {

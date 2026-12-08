@@ -191,6 +191,11 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 		m.mu.Unlock()
 		return ErrImporting
 	}
+	if server.restoring {
+		server.mu.Unlock()
+		m.mu.Unlock()
+		return ErrRestoring
+	}
 	server.deleted = true
 	server.mu.Unlock()
 	delete(m.servers, uuid)

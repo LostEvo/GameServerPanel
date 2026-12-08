@@ -15,6 +15,7 @@ const status = (state: DaemonServerState["state"], installing = false): DaemonSe
   uuid: "9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d",
   state,
   installing,
+  restoring: false,
   suspended: false,
   diskBytes: 0,
   crashes: 0,

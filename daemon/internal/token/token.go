@@ -42,6 +42,8 @@ const (
 	PurposeConsole  = "console"
 	PurposeUpload   = "upload"
 	PurposeDownload = "download"
+	// PurposeBackup: Herunterladen eines Backups; Path ist die UUID des Backups.
+	PurposeBackup = "backup"
 )
 
 // Claims ist der Inhalt eines Tokens (signDaemonToken in apps/panel).

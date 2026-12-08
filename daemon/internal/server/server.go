@@ -77,6 +77,7 @@ type Snapshot struct {
 	UUID       string  `json:"uuid"`
 	State      State   `json:"state"`
 	Installing bool    `json:"installing"`
+	Restoring  bool    `json:"restoring"`
 	Suspended  bool    `json:"suspended"`
 	DiskBytes  int64   `json:"diskBytes"`
 	Crashes    int     `json:"crashes"`
@@ -95,7 +96,9 @@ type Server struct {
 	state      State
 	installing bool
 	// importing: Die Dateien werden gerade verschoben (Pelican-Import); Start, Installation und Dateizugriff ruhen.
-	importing        bool
+	importing bool
+	// restoring: Ein Backup wird zurückgespielt; Start, Installation, Umzug und Dateizugriff ruhen.
+	restoring        bool
 	deleted          bool
 	diskBytes        int64
 	crashes          []time.Time
@@ -180,6 +183,7 @@ func (s *Server) snapshotLocked() Snapshot {
 		UUID:       s.cfg.UUID,
 		State:      s.state,
 		Installing: s.installing,
+		Restoring:  s.restoring,
 		Suspended:  s.cfg.Suspended,
 		DiskBytes:  s.diskBytes,
 		Crashes:    len(s.crashes),
@@ -297,6 +301,8 @@ func (s *Server) Start() error {
 		return ErrInstalling
 	case s.importing:
 		return ErrImporting
+	case s.restoring:
+		return ErrRestoring
 	case s.cfg.Suspended:
 		return ErrSuspended
 	case s.state != StateOffline:
@@ -332,6 +338,8 @@ func (s *Server) BeginImport() error {
 		return ErrInstalling
 	case s.importing:
 		return ErrImporting
+	case s.restoring:
+		return ErrRestoring
 	case s.state != StateOffline:
 		return ErrRunning
 	}
@@ -346,6 +354,52 @@ func (s *Server) BeginImport() error {
 	}
 	s.importing = true
 	return nil
+}
+
+// BeginRestore reserviert den Server zum Zurückspielen eines Backups, mit denselben Vorbedingungen wie
+// BeginImport. EndRestore gibt ihn wieder frei.
+func (s *Server) BeginRestore() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case s.deleted:
+		return ErrNotFound
+	case s.installing:
+		return ErrInstalling
+	case s.importing:
+		return ErrImporting
+	case s.restoring:
+		return ErrRestoring
+	case s.state != StateOffline:
+		return ErrRunning
+	}
+	for _, job := range s.files.Jobs() {
+		if job.FinishedAt == nil {
+			return ErrFileJobs
+		}
+	}
+	if s.crashTimer != nil {
+		s.crashTimer.Stop()
+		s.crashTimer = nil
+	}
+	s.restoring = true
+	s.notifyLocked()
+	return nil
+}
+
+// EndRestore beendet die Reservierung aus BeginRestore.
+func (s *Server) EndRestore() {
+	s.mu.Lock()
+	s.restoring = false
+	s.notifyLocked()
+	s.mu.Unlock()
+}
+
+// Restoring meldet, ob gerade ein Backup zurückgespielt wird.
+func (s *Server) Restoring() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.restoring
 }
 
 // EndImport beendet die Reservierung aus BeginImport; diskBytes misst der nächste Lauf neu.

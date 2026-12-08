@@ -1715,6 +1715,7 @@
     "daemonErrors": {
       "server_not_found": "The node doesn't know this server. Sync it with a reinstall.",
       "server_installing": "The server is being installed right now.",
+      "server_restoring": "A backup is being restored to the server right now.",
       "server_suspended": "The server is suspended.",
       "server_not_running": "The server is not running.",
       "server_running": "The server is already running.",
@@ -2020,6 +2021,7 @@
         "rate_limited": "Too many requests. Please wait a moment.",
         "server_suspended": "The server is suspended.",
         "server_installing": "The server is being installed. Files can be changed afterwards.",
+        "server_restoring": "A backup is being restored to the server. Files can be changed afterwards.",
         "daemon_unreachable": "The node is not reachable.",
         "daemon_error": "The node reported an error.",
         "body_too_large": "The request is too large.",

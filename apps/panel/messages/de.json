@@ -1715,6 +1715,7 @@
     "daemonErrors": {
       "server_not_found": "Der Server ist auf der Node nicht bekannt. Synchronisiere ihn über eine Neuinstallation.",
       "server_installing": "Der Server wird gerade installiert.",
+      "server_restoring": "Auf den Server wird gerade ein Backup zurückgespielt.",
       "server_suspended": "Der Server ist gesperrt.",
       "server_not_running": "Der Server läuft nicht.",
       "server_running": "Der Server läuft bereits.",
@@ -2020,6 +2021,7 @@
         "rate_limited": "Zu viele Anfragen. Bitte kurz warten.",
         "server_suspended": "Der Server ist gesperrt.",
         "server_installing": "Der Server wird gerade installiert. Dateien können erst danach geändert werden.",
+        "server_restoring": "Auf den Server wird gerade ein Backup zurückgespielt. Dateien können erst danach geändert werden.",
         "daemon_unreachable": "Die Node ist nicht erreichbar.",
         "daemon_error": "Die Node hat einen Fehler gemeldet.",
         "body_too_large": "Die Anfrage ist zu groß.",

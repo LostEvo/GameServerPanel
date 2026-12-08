@@ -331,6 +331,16 @@ func (c *Config) UploadsDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "uploads")
 }
 
+// BackupsDirectory enthält lokale Backups (<uuid>.tar.gz).
+func (c *Config) BackupsDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "backups")
+}
+
+// TempDirectory nimmt Zwischendateien auf, z. B. wenn ein Backup-Ziel die Größe vorab kennen muss.
+func (c *Config) TempDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "tmp")
+}
+
 // ImportsDirectory hält den Fortschritt übernommener Server (<uuid>.json), solange der Rückweg zu
 // Pelican offen ist.
 func (c *Config) ImportsDirectory() string {
