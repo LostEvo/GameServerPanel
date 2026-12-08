@@ -14,6 +14,7 @@ export const SERVER_PERMISSION_GROUPS = {
   startup: ["read", "update", "docker-image"],
   database: ["create", "read", "update", "delete", "view-password"],
   schedule: ["create", "read", "update", "delete"],
+  notification: ["create", "read", "update", "delete"],
   settings: ["rename", "reinstall"],
   activity: ["read"],
   logs: ["read", "download"],
@@ -73,6 +74,9 @@ export const SERVER_PERMISSION_IMPLIES: Partial<Record<ServerPermission, readonl
   "schedule.create": ["schedule.read"],
   "schedule.update": ["schedule.read"],
   "schedule.delete": ["schedule.read"],
+  "notification.create": ["notification.read"],
+  "notification.update": ["notification.read"],
+  "notification.delete": ["notification.read"],
   "user.create": ["user.read"],
   "user.update": ["user.read"],
   "user.delete": ["user.read"],
@@ -95,4 +99,29 @@ export function withImpliedServerPermissions(list: readonly ServerPermission[]):
     }
   }
   return SERVER_PERMISSIONS.filter((permission) => result.has(permission));
+}
+
+/**
+ * Rechte, die ein Sub-User nach einer Änderung hat. Wer ändert, kann nur Rechte vergeben oder entziehen, die er
+ * selbst hat; alle anderen bisherigen Rechte bleiben unverändert. Implizit benötigte Rechte werden ergänzt.
+ */
+export function mergeSubuserPermissions(input: {
+  requested: readonly ServerPermission[];
+  existing: readonly ServerPermission[];
+  grantable: readonly ServerPermission[];
+}): ServerPermission[] {
+  const grantable = new Set(input.grantable);
+  return withImpliedServerPermissions([
+    ...input.requested.filter((permission) => grantable.has(permission)),
+    ...input.existing.filter((permission) => !grantable.has(permission)),
+  ]);
+}
+
+/** Rechte, die in next fehlen, aber in previous vorhanden waren. */
+export function removedServerPermissions(
+  previous: readonly ServerPermission[],
+  next: readonly ServerPermission[],
+): ServerPermission[] {
+  const kept = new Set(next);
+  return previous.filter((permission) => !kept.has(permission));
 }

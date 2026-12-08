@@ -1,0 +1,35 @@
+# Apache als Reverse-Proxy für das Panel (statt Caddy), Anleitung: docs/BETRIEB.md, Abschnitt „Apache statt Caddy“.
+#   sudo cp deploy/apache/gsp-panel.conf.example /etc/apache2/sites-available/gsp-panel.conf
+#   Domain (2×) und Port anpassen: PANEL_PORT aus deploy/.env, Standard 3000.
+# Benötigte Module: sudo a2enmod proxy proxy_http headers ssl rewrite
+
+<VirtualHost *:80>
+    ServerName panel.example.com
+    RewriteEngine On
+    # Let's Encrypt (HTTP-01) darf unverschlüsselt bleiben, alles andere geht auf HTTPS
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName panel.example.com
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/panel.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/panel.example.com/privkey.pem
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+    # Das Panel vertraut X-Forwarded-For (TRUST_PROXY=true). Was der Client mitschickt, wird verworfen;
+    # mod_proxy hängt danach die echte Client-IP an.
+    RequestHeader unset X-Forwarded-For early
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader set X-Forwarded-Host "%{HTTP_HOST}s"
+
+    ProxyPass        / http://127.0.0.1:3000/
+    ProxyPassReverse / http://127.0.0.1:3000/
+
+    Header always unset X-Powered-By
+    ErrorLog ${APACHE_LOG_DIR}/gsp-panel-error.log
+    CustomLog ${APACHE_LOG_DIR}/gsp-panel-access.log combined
+</VirtualHost>

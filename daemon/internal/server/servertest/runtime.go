@@ -307,11 +307,12 @@ type Reporter struct {
 	mu      sync.Mutex
 	Reports []string
 	Done    chan string
+	Crashes chan server.Crash
 }
 
 // NewReporter erzeugt einen Reporter, dessen Done-Kanal jede Meldung liefert.
 func NewReporter() *Reporter {
-	return &Reporter{Done: make(chan string, 16)}
+	return &Reporter{Done: make(chan string, 16), Crashes: make(chan server.Crash, 16)}
 }
 
 func (r *Reporter) ReportInstall(_ context.Context, uuid string, successful, reinstall bool) error {
@@ -320,5 +321,13 @@ func (r *Reporter) ReportInstall(_ context.Context, uuid string, successful, rei
 	r.Reports = append(r.Reports, report)
 	r.mu.Unlock()
 	r.Done <- report
+	return nil
+}
+
+func (r *Reporter) ReportCrash(_ context.Context, _ string, crash server.Crash) error {
+	select {
+	case r.Crashes <- crash:
+	default:
+	}
 	return nil
 }

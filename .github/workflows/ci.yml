@@ -82,6 +82,9 @@ jobs:
 
       - name: Tests
         run: pnpm test
+        env:
+          # Zugang mit globalen Rechten für die Tests des Datenbank-Hosts
+          TEST_DATABASE_HOST_URL: mysql://root:root@127.0.0.1:3306
 
       - name: Build
         run: pnpm build
@@ -98,6 +101,9 @@ jobs:
 
       - name: Browser-Tests (Playwright)
         run: pnpm e2e
+        env:
+          # Root-Zugang des MariaDB-Dienstes oben, damit der Test Datenbanken und Benutzer anlegen kann
+          E2E_DATABASE_HOST_URL: mysql://root:root@127.0.0.1:3306
 
       - uses: actions/upload-artifact@v4
         if: failure()

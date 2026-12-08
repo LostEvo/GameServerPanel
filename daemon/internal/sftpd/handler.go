@@ -63,6 +63,12 @@ func (h *handler) allowed(permission string, write bool) error {
 	if snapshot.Suspended {
 		return errors.New(server.ErrSuspended.Message)
 	}
+	if snapshot.Restoring {
+		return errors.New(server.ErrRestoring.Message)
+	}
+	if snapshot.Transferring {
+		return errors.New(server.ErrTransferring.Message)
+	}
 	if write && snapshot.Installing {
 		return errors.New(server.ErrInstalling.Message)
 	}

@@ -42,8 +42,23 @@ export default async function ServerLayout({
           ...(canServer(access, "logs.read")
             ? [{ href: `${base}/logs` as Route, label: t("tabs.logs") }]
             : []),
+          ...(canServer(access, "backup.read")
+            ? [{ href: `${base}/backups` as Route, label: t("tabs.backups") }]
+            : []),
+          ...(canServer(access, "database.read")
+            ? [{ href: `${base}/databases` as Route, label: t("tabs.databases") }]
+            : []),
+          ...(canServer(access, "schedule.read")
+            ? [{ href: `${base}/schedules` as Route, label: t("tabs.schedules"), prefix: true }]
+            : []),
+          ...(canServer(access, "notification.read")
+            ? [{ href: `${base}/notifications` as Route, label: t("tabs.notifications"), prefix: true }]
+            : []),
           ...(canServer(access, "startup.read")
             ? [{ href: `${base}/startup` as Route, label: t("tabs.startup") }]
+            : []),
+          ...(canServer(access, "user.read") || access.role === "subuser"
+            ? [{ href: `${base}/users` as Route, label: t("tabs.users"), prefix: true }]
             : []),
           ...(canServer(access, "activity.read")
             ? [{ href: `${base}/activity` as Route, label: t("tabs.activity") }]

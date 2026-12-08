@@ -1,0 +1,37 @@
+# Apache als Reverse-Proxy für einen Daemon auf demselben Host, Anleitung: docs/BETRIEB.md, Abschnitt
+# „Apache statt Caddy“. Im Panel für die Node: Protokoll HTTPS, Daemon-Port 443, „Hinter einem
+# Reverse-Proxy“ an. Der Daemon lauscht dann nur auf 127.0.0.1:8443.
+#   sudo cp deploy/apache/gsp-node.conf.example /etc/apache2/sites-available/gsp-node.conf
+# Benötigte Module (WebSocket für die Konsole, ab Apache 2.4.47):
+#   sudo a2enmod proxy proxy_http proxy_wstunnel headers ssl rewrite
+
+<VirtualHost *:80>
+    ServerName node1.example.com
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName node1.example.com
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/node1.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/node1.example.com/privkey.pem
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+    RequestHeader unset X-Forwarded-For early
+    RequestHeader set X-Forwarded-Proto "https"
+
+    # Uploads und Server-Transfers gehen direkt an den Daemon; Apache begrenzt sie nicht
+    LimitRequestBody 0
+    # Konsolen-WebSockets bleiben lange offen; ein Transfer-Ziel antwortet erst nach dem Prüfen
+    ProxyTimeout 3600
+
+    ProxyPass        / http://127.0.0.1:8443/ upgrade=websocket
+    ProxyPassReverse / http://127.0.0.1:8443/
+
+    ErrorLog ${APACHE_LOG_DIR}/gsp-node-error.log
+    CustomLog ${APACHE_LOG_DIR}/gsp-node-access.log combined
+</VirtualHost>

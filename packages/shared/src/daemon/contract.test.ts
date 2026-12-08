@@ -15,6 +15,13 @@ import {
   daemonUploadStateSchema,
 } from "./files";
 import { daemonImportStatusSchema } from "./imports";
+import {
+  daemonTransferSendSchema,
+  daemonTransferStatusSchema,
+  remoteTransferResultSchema,
+} from "./transfers";
+import { daemonBackupJobListSchema, remoteBackupResultSchema, remoteRestoreResultSchema } from "./backups";
+import { applyRefreshedParams } from "../backups/targets";
 import { DAEMON_API_VERSION, daemonMetricsSchema, daemonSystemSchema } from "./protocol";
 import {
   daemonInstallLogSchema,
@@ -22,6 +29,7 @@ import {
   daemonServerDetailSchema,
   daemonServerListSchema,
   daemonServerStateSchema,
+  remoteCrashSchema,
 } from "./servers";
 
 /** Antworten des Go-Daemons, erzeugt von daemon/internal/api/api_test.go (make contract). */
@@ -31,6 +39,22 @@ function contract(name: string): unknown {
 }
 
 describe("Vertrag mit dem Go-Daemon", () => {
+  it("Backup-Aufträge und Meldungen passen zu den Schemas", () => {
+    const jobs = daemonBackupJobListSchema.parse(contract("backup-jobs")).jobs;
+    expect(jobs[0]?.kind).toBe("create");
+    const result = remoteBackupResultSchema.parse(contract("backup-result"));
+    expect(result.checksum).toMatch(/^sha256:/);
+    const refreshed = applyRefreshedParams(
+      { type: "dropbox", clientId: "id", clientSecret: "", token: "", account: "", folder: "" },
+      result.params,
+    );
+    expect(refreshed?.type === "dropbox" && JSON.parse(refreshed.token)).toMatchObject({
+      access_token: "neu",
+    });
+    expect(remoteBackupResultSchema.parse(contract("backup-result-failed")).successful).toBe(false);
+    expect(remoteRestoreResultSchema.parse(contract("backup-restore-result")).skipped).toBe(1);
+  });
+
   it("GET /api/system passt zum Schema", () => {
     const system = daemonSystemSchema.parse(contract("system"));
     expect(system.apiVersion).toBe(DAEMON_API_VERSION);
@@ -110,5 +134,25 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(none.source.exists).toBe(true);
     const imported = daemonImportStatusSchema.parse(contract("import-status-imported"));
     expect(imported).toMatchObject({ state: "imported", direction: "import", method: "rename" });
+  });
+
+  it("Transfer-Zustand, Auftrag und Meldung passen zu den Schemas", () => {
+    expect(daemonTransferStatusSchema.parse(contract("transfer-status"))).toMatchObject({
+      direction: "outgoing",
+      state: "sending",
+      done: 1024,
+      total: 4096,
+    });
+    expect(daemonTransferStatusSchema.parse(contract("transfer-status-none")).state).toBe("none");
+    expect(daemonTransferSendSchema.parse(contract("transfer-send")).backups).toHaveLength(1);
+    expect(remoteTransferResultSchema.parse(contract("transfer-result")).successful).toBe(false);
+    expect(daemonServerStateSchema.parse(contract("server-state")).transferring).toBe(false);
+  });
+
+  it("Absturzmeldung", () => {
+    expect(remoteCrashSchema.parse(contract("server-crash"))).toMatchObject({
+      oomKilled: true,
+      restartIn: 30,
+    });
   });
 });

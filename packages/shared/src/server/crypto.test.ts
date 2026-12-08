@@ -27,7 +27,10 @@ describe("Verschlüsselung", () => {
 
   it("erkennt Manipulation und falsche Schlüssel", () => {
     const encrypted = encryptSecret("geheim", key);
-    const tampered = `${encrypted.slice(0, -2)}${encrypted.endsWith("A") ? "B" : "A"}A`;
+    // Ein Byte des Ciphertexts kippen (immer eine echte Änderung, anders als das Ersetzen von Zeichen)
+    const raw = Buffer.from(encrypted.slice(3), "base64url");
+    raw[raw.length - 1] = (raw[raw.length - 1] ?? 0) ^ 0x01;
+    const tampered = `v1:${raw.toString("base64url")}`;
     expect(() => decryptSecret(tampered, key)).toThrow();
     expect(() => decryptSecret(encrypted, randomBytes(32))).toThrow();
     expect(() => decryptSecret("v0:abc", key)).toThrow();

@@ -80,7 +80,22 @@ type Runtime interface {
 	StreamStats(ctx context.Context, name string, fn func(ContainerStats)) error
 }
 
-// InstallReporter meldet das Ergebnis einer Installation an das Panel.
-type InstallReporter interface {
+// Reporter meldet Ereignisse eines Servers an das Panel.
+type Reporter interface {
+	// ReportInstall meldet das Ergebnis einer Installation.
 	ReportInstall(ctx context.Context, uuid string, successful, reinstall bool) error
+	// ReportCrash meldet einen Absturz (für Aktivitätsprotokoll und Benachrichtigungen).
+	ReportCrash(ctx context.Context, uuid string, crash Crash) error
+}
+
+// Crash beschreibt einen Absturz (remoteCrashSchema in packages/shared).
+type Crash struct {
+	ExitCode  int  `json:"exitCode"`
+	OOMKilled bool `json:"oomKilled"`
+	// Crashes zählt die Abstürze der letzten 10 Minuten, diesen eingeschlossen.
+	Crashes int `json:"crashes"`
+	// RestartIn ist die Wartezeit bis zum automatischen Neustart in Sekunden; 0 heißt kein Neustart.
+	RestartIn int `json:"restartIn"`
+	// At ist der Zeitpunkt des Absturzes.
+	At time.Time `json:"at"`
 }

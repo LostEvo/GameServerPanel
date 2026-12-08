@@ -7,15 +7,18 @@ import {
   type DaemonServerConfig,
   type DaemonServerState,
   type PowerAction,
+  type RemoteCrash,
   type RuleViolation,
 } from "@gsp/shared";
 import {
   DaemonError,
+  deleteDaemonBackup,
   deleteDaemonServer,
   fetchDaemonInstallLog,
   fetchDaemonServer,
   installDaemonServer,
   powerDaemonServer,
+  sendDaemonCommand,
   putDaemonServer,
   type DaemonErrorKind,
 } from "@gsp/shared/server";
@@ -25,7 +28,9 @@ import type { CurrentSession } from "../auth/session";
 import { db } from "../db";
 import { getRequestMeta } from "../request";
 import { revokeConsoleAccess } from "./console";
+import { dropServerDatabases } from "./databases";
 import { daemonTarget } from "./nodes";
+import { notify } from "./notifications";
 
 export const SERVERS_PAGE_SIZE = 25;
 
@@ -59,6 +64,8 @@ export type ServerError =
   | "capacity_disk"
   | "installing"
   | "importing"
+  | "transferring"
+  | "suspended"
   | "daemon";
 
 export type ServerResult<T = undefined> =
@@ -87,6 +94,10 @@ export function effectiveVariables(server: Pick<ServerWithConfig, "egg" | "varia
   }));
 }
 
+/**
+ * Konfiguration für den Daemon. Während eines Transfers gehören dem Server schon die Allocations der
+ * Ziel-Node; jede Node bekommt nur ihre eigenen (nodeId bestimmt, für welche Node gebaut wird).
+ */
 export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig {
   return buildDaemonServerConfig({
     uuid: server.uuid,
@@ -103,7 +114,7 @@ export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig
     crashRestartEnabled: server.crashRestartEnabled,
     crashRestartMax: server.crashRestartMax,
     allocation: server.allocation,
-    allocations: server.allocations,
+    allocations: server.allocations.filter((entry) => entry.nodeId === server.nodeId),
     egg: server.egg,
     variables: effectiveVariables(server).map((variable) => ({
       envName: variable.envName,
@@ -112,7 +123,9 @@ export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig
   });
 }
 
-async function loadServer(id: string): Promise<ServerWithConfig | null> {
+export type { ServerWithConfig };
+
+export async function loadServer(id: string): Promise<ServerWithConfig | null> {
   return db().server.findUnique({ where: { id }, include: configInclude });
 }
 
@@ -309,7 +322,7 @@ class CreateAbort extends Error {
   }
 }
 
-async function capacityError(
+export async function capacityError(
   node: Pick<Node, "id" | "memory" | "memoryOverallocate" | "disk" | "diskOverallocate">,
   limits: { memory: number; disk: number },
   excludeServerId: string | null,
@@ -510,6 +523,9 @@ export async function updateServerBuild(
   if (!server) {
     return { status: "error", error: "not_found" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   if (input.memory > server.memory || input.disk > server.disk) {
     const capacity = await capacityError(server.node, input, server.id);
     if (capacity) {
@@ -582,6 +598,10 @@ export async function updateServerStartup(
   if (!server) {
     return { status: "error", error: "not_found" };
   }
+  // Die Ziel-Node hat die Konfiguration schon; eine Änderung käme dort nicht an
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   const current = new Map(effectiveVariables(server).map((variable) => [variable.envName, variable.value]));
   const values: Record<string, string> = {};
   for (const variable of server.egg.variables) {
@@ -642,6 +662,9 @@ export async function reinstallServer(
   if (server.status === "importing") {
     return { status: "error", error: "importing" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   // Status vorher setzen: der Daemon kann das Ergebnis melden, bevor diese Anfrage zurückkommt
   const previous = server.status;
   if (previous !== "suspended") {
@@ -683,20 +706,50 @@ export async function setServerSuspended(
   if (suspended && server.status === "importing") {
     return { status: "error", error: "importing" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   await db().server.update({ where: { id }, data: { status: suspended ? "suspended" : null } });
   await logServerEvent(actor, suspended ? "admin:server.suspended" : "admin:server.unsuspended", id);
   return { status: "ok", pending: await syncConfig(id) };
 }
 
 /**
+ * Löscht beim Entfernen eines Servers seine Backups bei den Zielen (auch lokale auf der Node). Fehler werden
+ * nur protokolliert, damit das Löschen des Servers nicht daran hängt.
+ */
+async function purgeServerBackups(server: { id: string; uuid: string; node: Node }): Promise<void> {
+  const backups = await db().backup.findMany({ where: { serverId: server.id }, select: { uuid: true } });
+  for (const backup of backups) {
+    try {
+      await deleteDaemonBackup(daemonTarget(server.node), server.uuid, backup.uuid);
+    } catch (error) {
+      if (!(error instanceof DaemonError && error.code === "backup_missing")) {
+        console.warn(
+          "Backup beim Löschen des Servers nicht entfernt",
+          backup.uuid,
+          toDaemonFailure(error).message,
+        );
+      }
+    }
+  }
+}
+
+/**
  * Löscht den Server auf der Node und im Panel. Mit force wird er im Panel auch gelöscht, wenn der Daemon
  * nicht erreichbar ist; Dateien bleiben dann auf der Node liegen.
+ * Datenbanken auf den Hosts werden mitgelöscht; Fehler dabei werden nur protokolliert.
  */
 export async function deleteServer(actor: CurrentSession, id: string, force: boolean): Promise<ServerResult> {
   const server = await db().server.findUnique({ where: { id }, include: { node: true } });
   if (!server) {
     return { status: "error", error: "not_found" };
   }
+  // Erst den Transfer abbrechen; sonst blieben Dateien und Allocations auf der Ziel-Node zurück
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
+  await purgeServerBackups(server);
   try {
     await deleteDaemonServer(daemonTarget(server.node), server.uuid);
   } catch (error) {
@@ -705,6 +758,9 @@ export async function deleteServer(actor: CurrentSession, id: string, force: boo
     if (!gone && !force) {
       return { status: "error", error: "daemon", daemon: failure };
     }
+  }
+  for (const failure of await dropServerDatabases(id)) {
+    console.warn("Datenbank beim Löschen des Servers nicht entfernt", failure.database, failure.error);
   }
   await db().$transaction([
     db().allocation.updateMany({ where: { serverId: id }, data: { serverId: null } }),
@@ -739,12 +795,43 @@ export async function sendPowerAction(
   if (server.status === "importing") {
     return { status: "error", error: "importing" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   try {
     await powerDaemonServer(daemonTarget(server.node), server.uuid, action);
   } catch (error) {
     return { status: "error", error: "daemon", daemon: toDaemonFailure(error) };
   }
   await logServerEvent(actor, POWER_EVENTS[action], id);
+  return { status: "ok" };
+}
+
+/** Höchstlänge eines Konsolenbefehls über die API (wie im Daemon) */
+export const COMMAND_MAX_LENGTH = 4000;
+
+/** Sendet einen Befehl an die Konsole (für die API; die Oberfläche nutzt den WebSocket). */
+export async function sendServerCommand(
+  actor: CurrentSession,
+  id: string,
+  command: string,
+): Promise<ServerResult> {
+  const server = await db().server.findUnique({ where: { id }, include: { node: true } });
+  if (!server) {
+    return { status: "error", error: "not_found" };
+  }
+  if (server.status === "importing") {
+    return { status: "error", error: "importing" };
+  }
+  if (server.status === "suspended") {
+    return { status: "error", error: "suspended" };
+  }
+  try {
+    await sendDaemonCommand(daemonTarget(server.node), server.uuid, command);
+  } catch (error) {
+    return { status: "error", error: "daemon", daemon: toDaemonFailure(error) };
+  }
+  await logServerEvent(actor, "server:console.command", id, { command: command.slice(0, 200) });
   return { status: "ok" };
 }
 
@@ -815,7 +902,7 @@ export async function recordInstallResult(
 ): Promise<boolean> {
   const server = await db().server.findUnique({
     where: { uuid },
-    select: { id: true, nodeId: true, status: true },
+    select: { id: true, nodeId: true, status: true, name: true, shortId: true },
   });
   if (!server || server.nodeId !== nodeId) {
     return false;
@@ -835,6 +922,45 @@ export async function recordInstallResult(
     event: result.successful ? "server:install.completed" : "server:install.failed",
     serverId: server.id,
     properties: { reinstall: result.reinstall },
+  });
+  if (!result.successful) {
+    await notify("server.install_failed", {
+      serverId: server.id,
+      data: { server: { name: server.name, shortId: server.shortId }, reinstall: result.reinstall },
+    });
+  }
+  return true;
+}
+
+/** Der Daemon meldet einen Absturz: Eintrag im Aktivitätsprotokoll und Benachrichtigung. */
+export async function recordCrash(nodeId: string, uuid: string, crash: RemoteCrash): Promise<boolean> {
+  const server = await db().server.findUnique({
+    where: { uuid },
+    select: { id: true, nodeId: true, name: true, shortId: true },
+  });
+  if (!server || server.nodeId !== nodeId) {
+    return false;
+  }
+  await logActivity({
+    event: "server:crashed",
+    serverId: server.id,
+    properties: {
+      code: crash.exitCode,
+      oomKilled: crash.oomKilled,
+      crashes: crash.crashes,
+      restartIn: crash.restartIn,
+    },
+  });
+  await notify("server.crashed", {
+    serverId: server.id,
+    data: {
+      server: { name: server.name, shortId: server.shortId },
+      exitCode: crash.exitCode,
+      oomKilled: crash.oomKilled,
+      crashes: crash.crashes,
+      restartIn: crash.restartIn,
+      at: crash.at,
+    },
   });
   return true;
 }

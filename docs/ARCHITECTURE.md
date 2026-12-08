@@ -1,6 +1,6 @@
 # GameServerPanel – Architektur (Entwurf zur Freigabe)
 
-Stand: 2026-12-07 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9)
+Stand: 2026-12-08 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9 inkl. Nachträge zu Schritt 5 und 8), Phase 2 Schritt 10 (Backups) umgesetzt
 
 Dieses Dokument hält alle Entscheidungen aus der Fragerunde fest und ist die verbindliche Grundlage
 für den Aufbau.
@@ -148,8 +148,8 @@ einen 8-stelligen `shortId` für URLs.
   mit Verzögerung und Reihenfolge.
 - `DatabaseHost` und `ServerDatabase`: MySQL/MariaDB-Hosts, Datenbank und Benutzer pro Server.
 - `ServerTransfer`: oldNode, newNode, alte und neue Allocations, Status.
-- `NotificationTarget`: Discord-Webhook pro Server oder global, Ereignisse (Crash, Offline, Backup
-  fehlgeschlagen).
+- `NotificationTarget`: Discord-Webhook pro Server oder global (verschlüsselt), abonnierte Ereignisse,
+  Sprache; `NotificationDelivery` ist der Ausgang mit Wiederholungen (Abschnitt 31).
 - `Plan`, `Subscription`, `Payment`: Billing (Stripe, PayPal), standardmäßig abgeschaltet.
 
 **Zeitreihen:** Rohwerte alle 10 s für 1 h, Minutenmittel für 24 h, 15-Minuten-Mittel für 7 Tage.
@@ -341,20 +341,22 @@ Das Verdichten macht der Worker.
 2. Locations, Nodes, Allocation-Pools (Bereiche wie `25565-25600` hinzufügen), Node-Telemetrie.
 3. Daemon-Grundgerüst: Konfiguration, TLS, Auth, Docker-Anbindung, Boot-Sync, Installer.
 4. Eggs: Editor, Import und Export, Standard-Eggs.
-5. Server-Lifecycle, Limits, Härtung, Absturz-Neustart, Sub-User, API-Keys.
+5. Server-Lifecycle, Limits, Härtung, Absturz-Neustart, Sub-User, API-Keys. Sub-User-Verwaltung und
+   API-Keys mit REST-API wurden nach Schritt 9 nachgereicht (Abschnitt 26).
 6. Konsole, Konsolen-Logs, Live- und historische Graphen.
 7. Dateimanager und SFTP.
-8. Activity-Log, Härtung, Playwright-E2E, Deployment-Paket, Betriebsdoku.
+8. Activity-Log, Härtung, Playwright-E2E, Deployment-Paket, Betriebsdoku (nachgereicht: Apache als
+   Reverse-Proxy statt Caddy).
 9. **Pelican-Import** (siehe Abschnitt 15). Damit endet Phase 1: Die vier Server laufen im neuen
    Panel.
 
 **Phase 2 – Erweiterungen**
 
-10. Backups mit einstellbaren Zielen (siehe Abschnitt 14), Wiederherstellen, Sperren.
-11. Zeitpläne und Tasks.
-12. Datenbank-Hosts und Datenbanken pro Server.
-13. Server-Transfer zwischen Nodes.
-14. Benachrichtigungen (Discord-Webhooks).
+10. Backups mit einstellbaren Zielen (siehe Abschnitt 14 und 27), Wiederherstellen, Sperren. ✔
+11. Zeitpläne und Tasks (siehe Abschnitt 28). ✔
+12. Datenbank-Hosts und Datenbanken pro Server (siehe Abschnitt 29). ✔
+13. Server-Transfer zwischen Nodes (siehe Abschnitt 30). ✔
+14. Benachrichtigungen per Discord-Webhook (siehe Abschnitt 31). ✔
 
 **Phase 3 – optional, erst bei Bedarf**
 
@@ -391,8 +393,8 @@ gewähltes Ziel.
 
 - **Verbindung zu OneDrive:** Im Panel auf „Mit Microsoft verbinden“ klicken; das Panel führt den
   OAuth-Login durch und speichert das Token verschlüsselt. Dafür braucht es einmalig eine kostenlose
-  App-Registrierung in Microsoft Entra (Client-ID und Secret). Eine Schritt-für-Schritt-Anleitung
-  kommt in `docs/`.
+  App-Registrierung in Microsoft Entra (Client-ID und Secret). Schritt-für-Schritt-Anleitung (auch für
+  Google Drive, Dropbox, S3 und SFTP): [`docs/BACKUPS.md`](BACKUPS.md).
 - **Ablauf eines Backups:** Der Daemon packt den Server-Ordner als tar.gz und streamt ihn direkt zum
   Ziel, ohne Zwischenkopie bei Cloud-Zielen. Danach meldet er Prüfsumme und Größe ans Panel.
 - **Wiederherstellen** läuft in umgekehrter Richtung. Es gibt eine Aufbewahrungsregel pro Ziel und
@@ -795,3 +797,210 @@ Betriebsanleitung: `docs/IMPORT.md`.
 - **Tests:** Go-Tests für Umzug, Rückweg, Kopie über Dateisystemgrenzen, Vorbedingungen und Wiederaufnahme
   nach Abbruch; Vertragstests für den Status; Vitest für Schemas, Zuordnung und Client
   (`pelican/fixture.ts` simuliert die API); Playwright-Test mit simuliertem Pelican (`e2e/tests/import.spec.ts`).
+
+## 26. Nachträge zu Phase 1 (Sub-User, API-Keys, Apache)
+
+- **Sub-User** (Tab „Nutzer“ am Server, `server/services/subusers.ts`):
+  - Hinzufügen per E-Mail eines vorhandenen Kontos, höchstens 50 pro Server. Der Besitzer und man selbst
+    lassen sich nicht hinzufügen.
+  - `mergeSubuserPermissions`: Wer ändert, vergibt und entzieht nur Rechte, die er selbst hat; alle anderen
+    bleiben. Implizite Leserechte werden ergänzt (auch in der Oberfläche beim Anhaken).
+  - Wird etwas entzogen oder der Sub-User entfernt, sperrt das Panel seine Tokens auf der Node
+    (`/ws/revoke`); der Daemon trennt Konsole und SFTP. Ist die Node nicht erreichbar, laufen Tokens
+    nach höchstens 10 Minuten ab, SFTP prüft beim nächsten Login neu.
+  - Sub-User ohne `user.read` sehen im Tab nur sich selbst und können den Server verlassen.
+  - Aktivitäten `server:subuser.created|updated|deleted` (Filter „Nutzer“).
+- **API-Keys** (Konto → API-Schlüssel, `server/services/api-keys.ts`, Doku: [`docs/API.md`](API.md)):
+  - Format `gsp_<8>.<43>`, gespeichert: Präfix (eindeutig) und SHA-256 des geheimen Teils; Vergleich in
+    konstanter Zeit. Ablauf optional, IP-Liste (CIDR) optional, höchstens 25 pro Konto.
+  - Wirksame Rechte = Scopes ∩ aktuelle Rechte. Server-Zugriff über `apiServerAccess` (Rechte des Nutzers,
+    gefiltert nach Scopes); Admin-Scopes nur mit Admin-Recht und, falls Pflicht, eingerichteter 2FA.
+  - `/api/v1/*` über `apiHandler`: Bearer-Auth (keine Cookies, kein CSRF), 240 Anfragen pro Key und Minute,
+    30 Fehlversuche pro IP und Minute. Die Anfrage läuft in einem `AsyncLocalStorage`-Kontext, damit
+    `logActivity` den Key in `ActivityLog.apiKeyId` einträgt; die Oberfläche zeigt „API“.
+  - Konsolenbefehle über die API gehen per `POST /commands` an den Daemon (eine Zeile, höchstens 4000
+    Zeichen) und werden als `server:console.command` protokolliert.
+- **Apache statt Caddy:** Wer auf dem Host schon Apache (oder einen anderen Webserver auf 80/443) betreibt,
+  startet den Compose-Stack mit `--scale caddy=0` und nutzt die Beispiele in `deploy/apache/`
+  (Anleitung in [`docs/BETRIEB.md`](BETRIEB.md)).
+
+## 27. Backups (Phase 2, Schritt 10)
+
+Anleitung für Admins: [`docs/BACKUPS.md`](BACKUPS.md). Umsetzung:
+
+- **Daemon** (`daemon/internal/backup`):
+  - `files.WriteBackup` packt das ganze Volume als tar.gz; Symlinks bleiben Links, Dateien, die während
+    des Packens schrumpfen, werden aufgefüllt. Die Egg-Denylist gilt nicht, die Ausnahmen des Backups schon.
+  - `Store` mit `localStore` (`<data>/backups/<uuid>.tar.gz`, über `.part` und Umbenennen) und `rcloneStore`
+    (`operations.Rcat`, Backends s3, sftp, onedrive, drive, dropbox; `local` nur zum Zwischenspeichern in
+    `<data>/tmp`, das beim Start geleert wird).
+  - Optionen, die rclone Befehle ausführen oder lokale Dateien lesen ließen, sind verboten; Namen nur
+    `[a-z][a-z0-9_]*`.
+  - Höchstens ein Auftrag pro Server. Beim Zurückspielen setzt der Server `restoring`: Start, Installation,
+    Import, Löschen, Datei-API und SFTP lehnen mit `server_restoring` ab. Prüfsumme (SHA-256) wird vor dem
+    Entpacken geprüft; `truncate` leert das Volume vorher.
+  - Download per Einmal-JWT mit `purpose: "backup"`, `path` = Backup-UUID und Recht `backup.download`;
+    der Daemon meldet `server:backup.download` über `/api/remote/activity`.
+- **Panel:**
+  - `BackupTarget.config`: JSON nach `backupTargetConfigSchema` (packages/shared/src/backups), mit `APP_KEY`
+    verschlüsselt; das lokale Ziel (aus der Migration, `id = "local"`) hat eine leere Konfiguration.
+    `toDaemonBackupTarget` übersetzt in rclone-Optionen. Geheimnisse gehen nie in die Oberfläche zurück;
+    leere Felder behalten den alten Wert.
+  - OAuth (OneDrive, Google Drive, Dropbox): Authorization Code mit PKCE, state und Verifier in einem
+    verschlüsselten Cookie (10 Minuten, nur für den Callback-Pfad, an den Admin gebunden). Rücksprung:
+    `/api/backup-targets/oauth/callback`. Erneuerte Tokens meldet der Daemon; übernommen wird nur ein
+    gültiges Token, keine anderen Optionen.
+  - `Backup`: `completedAt = null` heißt „läuft“, `isSuccessful`/`error` das Ergebnis, `restoringAt` eine
+    laufende Wiederherstellung (dazu `Server.status = restoring`).
+  - Abgleich beim Anzeigen und vor neuen Aufträgen: Offene Aufträge, die der Daemon nach 2 Minuten nicht
+    mehr kennt, gelten als abgebrochen; eine hängende Wiederherstellung gibt den Server wieder frei.
+  - Limit `Server.backupLimit` (0 = keine Backups); fehlgeschlagene zählen nicht. Im Panel lehnt ein neues
+    Backup am Limit ab; Zeitpläne (Abschnitt 28) löschen stattdessen das älteste freie Backup.
+  - Aufbewahrung pro Ziel und Server (`backupsToPrune`): nach jedem erfolgreichen Backup per `after()`;
+    gesperrte bleiben, das neueste erfolgreiche immer.
+  - Beim Löschen eines Servers werden seine Backups bei den Zielen mitgelöscht (Fehler nur protokolliert).
+  - Aktivitäten `server:backup.*` (Filter „Backups“) und `admin:backup-target.*`; API v1 unter
+    `/api/v1/servers/{id}/backups` (siehe `docs/API.md`).
+
+## 28. Zeitpläne und Tasks (Phase 2, Schritt 11)
+
+- **Cron** (`packages/shared/src/schedules.ts`): fünf Felder, ausgewertet mit `cron-parser` in der Zeitzone
+  `Europe/Berlin` (wie die Anzeige im Panel; Sommerzeit inklusive). Erlaubt sind Zahlen, `*`, Listen,
+  Bereiche, Schritte, Monats- und Tagesnamen, `L` und `#`; `H` (Zufall) nicht. Ein Ausdruck ohne künftigen
+  Termin (31. Februar) wird abgelehnt. Panel und Worker berechnen `nextRunAt` mit derselben Funktion.
+- **Aufgaben:** `COMMAND` (eine Zeile, höchstens 4000 Zeichen), `POWER` (start/stop/restart/kill) und
+  `BACKUP` (`payload` = JSON `{ignore, targetId}`, `targetId = null` heißt Standardziel). Höchstens 25
+  Zeitpläne pro Server und 10 Aufgaben pro Zeitplan; vor jeder Aufgabe bis zu 900 s Wartezeit.
+  `continueOnFailure` lässt den Lauf nach einem Fehler weiterlaufen, sonst endet er.
+- **Rechte:** Lesen, Anlegen, Ändern, Löschen über `schedule.*`; Aufgaben und „Jetzt ausführen“ brauchen
+  `schedule.update`. Eine Aufgabe anlegen, ändern oder auslösen darf nur, wer ihre Aktion auch selbst
+  ausführen darf (`control.console.write`, das passende `control.*`-Recht, `backup.create`). So kann ein
+  Sub-User über Zeitpläne nicht mehr tun als direkt.
+- **Worker** (`apps/worker/src/jobs/schedules.ts`):
+  - Queue `schedule-tick` alle 15 s: gibt hängende Läufe frei, ergänzt fehlende Termine und beansprucht
+    fällige Zeitpläne (`enabled` und `nextRunAt <= jetzt`, oder `runRequestedAt` gesetzt) per bedingtem
+    Update auf `isProcessing`. Damit läuft ein Zeitplan auch mit mehreren Workern nie doppelt.
+  - Queue `schedule-runs` (Parallelität `WORKER_CONCURRENCY × 4`, Läufe warten meist): arbeitet die
+    Aufgaben der Reihe nach ab und setzt vor jeder `processingAt`. Bleibt das länger als 25 Minuten aus,
+    gilt der Lauf als hängend. Abgebrochene Jobs werden nicht wiederholt (`maxStalledCount: 0`), damit
+    kein Befehl doppelt ankommt. Beim Beenden brechen Wartezeiten ab und der Zeitplan wird freigegeben.
+  - Ergebnis in `lastRunAt`, `lastRunStatus` (`ok`, `failed`, `skipped`) und `lastRunError`; danach der
+    nächste Termin ab Ende des Laufs. Übersprungen wird, wenn der Server gesperrt, in Installation,
+    Import, Transfer oder Wiederherstellung ist, oder bei „nur wenn online“ nicht läuft.
+  - Backups wie im Panel, aber am Limit wird das älteste nicht gesperrte, erfolgreiche Backup gelöscht
+    (`server:backup.deleted` mit `rotated: true`). Name: Zeitplan und Uhrzeit. Die Konfiguration der Ziele
+    liest der Worker mit `decodeBackupTargetConfig` aus `packages/shared/src/server`.
+- **Panel:** Tab „Zeitpläne“ mit Liste, Formular (Vorlagen, Vorschau der nächsten fünf Termine) und
+  Aufgaben (Dialog, Reihenfolge per Pfeil). „Jetzt ausführen“ setzt `runRequestedAt`; der Worker startet
+  innerhalb weniger Sekunden, auch bei inaktiven Zeitplänen.
+- Aktivitäten `server:schedule.*` (Filter „Zeitpläne“); Fehlschläge meldet der Worker ohne Akteur.
+  API v1 unter `/api/v1/servers/{id}/schedules` (siehe `docs/API.md`).
+
+## 29. Datenbank-Hosts und Datenbanken (Phase 2, Schritt 12)
+
+Anleitung für Admins: [`docs/DATABASES.md`](DATABASES.md). Umsetzung:
+
+- **Hosts** (`DatabaseHost`, Admin-Recht `database-hosts.manage`): Adresse, Port, Benutzer, Passwort
+  (mit `APP_KEY` verschlüsselt), optionale Höchstzahl und Node. Gespeichert wird nur nach erfolgreichem
+  Verbindungstest; dabei prüft `SHOW GRANTS`, dass der Zugang globale Rechte mit `GRANT OPTION` und
+  `CREATE USER` hat. Löschen nur ohne Datenbanken (`ServerDatabase.host` ist `onDelete: Restrict`).
+- **Verbindung** (`apps/panel/src/server/database-host-client.ts`): `mariadb`-Treiber, eine Verbindung pro
+  Aktion, 5 s Verbindungs- und 15 s Abfrage-Timeout, keine Mehrfachbefehle. Werte (Benutzer, Host-Teil,
+  Passwort) gehen als Platzhalter in die Befehle; Datenbanknamen nur über `quoteIdentifier`
+  (`[A-Za-z0-9_]{1,64}`). Funktioniert mit MariaDB und MySQL 8.
+- **Namen:** Datenbank `s<kurz-id>_<name>` (Name: `[A-Za-z0-9_]`, bis 48 Zeichen), Benutzer
+  `u<kurz-id>_<12 Hex-Zeichen>`; beide pro Host eindeutig (Unique-Index). Passwort: 32 Zeichen aus
+  Buchstaben und Ziffern ohne verwechselbare Zeichen, per Ablehnungsverfahren gleichverteilt.
+- **Rechte des Benutzers:** nur auf seiner Datenbank (`DATABASE_GRANTS`: Daten, Schema, Views,
+  Routinen, Events, Trigger), ohne `GRANT OPTION`. Zeichensatz `utf8mb4_unicode_ci`.
+- **Anlegen:** Host-Wahl wie in der Anleitung; erst der Eintrag im Panel (die Unique-Indizes verhindern
+  doppelte Namen bei gleichzeitigen Anfragen), dann Datenbank, Benutzer und Rechte auf dem Host. Scheitert
+  ein Schritt, wird auf dem Host Angelegtes entfernt und der Eintrag gelöscht.
+- **Löschen** auf dem Host zuerst; ist er nicht erreichbar, bleibt der Eintrag. Beim Löschen eines Servers
+  versucht das Panel alle seine Datenbanken zu entfernen, Fehler werden nur protokolliert.
+- Server-Rechte `database.*`; das Passwort gibt es nur mit `database.view-password` (Dialog im Panel,
+  `?include=password` in der API). Aktivitäten `server:database.*` (Filter „Datenbanken“) und
+  `admin:database-host.*`; API v1 unter `/api/v1/servers/{id}/databases` (siehe `docs/API.md`).
+- Tests gegen einen echten Host: `TEST_DATABASE_HOST_URL` (Vitest, `database-host-client.test.ts`) und
+  `E2E_DATABASE_HOST_URL` (Playwright), in der CI der Root-Zugang des MariaDB-Dienstes.
+
+## 30. Server-Transfer (Phase 2, Schritt 13)
+
+Anleitung für Admins: [`docs/TRANSFERS.md`](TRANSFERS.md). Umsetzung:
+
+- **Datenmodell:** `ServerTransfer` mit alter und neuer Node, alten und neuen Allocations, `backupIds`
+  (lokale Backups, die mitziehen), `suspended` (Sperre vor dem Transfer), `actorId`, Status
+  `PENDING → RUNNING → SUCCESS | FAILED`, `error` und `cleanedAt` (beide Nodes aufgeräumt). Während des
+  Transfers hat der Server den Status `transferring`; die neuen Allocations sind schon für ihn reserviert
+  (`serverId` gesetzt), die Daemon-Konfiguration enthält aber nur die Allocations der aktuellen Node.
+- **Start** (`startTransfer` in `apps/panel/src/server/services/transfers.ts`): Statuswechsel per
+  bedingtem Update (nur aus `null`/`suspended`, sonst `busy`), Kapazitätsprüfung, kein laufendes Backup.
+  Dann `POST /api/transfers` an die Ziel-Node (Node-Token, vollständige Server-Konfiguration): Der Daemon
+  legt den Server leer und gesperrt an und merkt sich den Zustand in `<data>/transfers/<uuid>.json`. Ein
+  liegengebliebener Ziel-Server aus einem früheren Versuch wird einmal gelöscht und erneut angelegt.
+  Danach signiert das Panel ein Ed25519-JWT (Zweck `transfer`, Zielgruppe die UUID der Ziel-Node,
+  15 Minuten) und schickt `POST /api/servers/{uuid}/transfer {url, token, backups}` an die Quelle.
+  Scheitert ein Schritt, wird alles zurückgenommen.
+- **Daten** (Daemon, `internal/transfer`): Die Quelle stoppt den Server (`StopForTransfer`) und streamt
+  per `multipart/form-data` an `POST /api/transfers/{uuid}/archive` der Ziel-Node: `archive` (`tar.gz`
+  wie bei Backups), `archive-checksum`, je lokalem Backup `backup:<uuid>` und `backup-checksum:<uuid>`.
+  `X-Transfer-Total` trägt die erwartete Größe für den Fortschritt. Das Ziel entpackt beim Lesen,
+  prüft SHA-256 und meldet `POST {panel_url}/api/remote/servers/{uuid}/transfer {successful, error}`
+  (bis zu 8 Versuche). Die Quelle meldet nur Fehler; nach Erfolg bleibt der Server dort im Zustand
+  `sent` gesperrt, auch über einen Neustart hinweg.
+- **Abschluss:** Erfolg setzt in einer Transaktion Node und primäre Allocation um, gibt die alten
+  Allocations frei und stellt den Status wieder her (`suspended` oder `null`); danach
+  `DELETE /api/servers/{uuid}` auf der Quelle (entfernt auch die übertragenen Backups und den
+  Transfer-Zustand). Fehler oder Abbruch geben die neuen Allocations frei, löschen den Server auf dem Ziel
+  und rufen `DELETE /api/servers/{uuid}/transfer` auf der Quelle (gibt den Server frei). Was nicht
+  aufgeräumt werden konnte, holt das Panel beim nächsten Aufruf der Transfer-Seite nach (`cleanedAt`).
+- **Abgleich:** Bleibt ein Transfer länger als zwei Minuten ohne Meldung, fragt das Panel beim Aufruf
+  `GET /api/servers/{uuid}/transfer` auf Ziel und Quelle ab und schließt passend ab (Ziel `failed` oder
+  ohne Server → Fehler; Quelle ohne laufenden Transfer → Fehler). Der Fortschritt kommt von der Quelle.
+- **Sperre im Daemon:** `server.transferring` blockiert Start, Installation, Import, Wiederherstellung,
+  Löschen, Datei-API, SFTP und Backups mit `server_transferring` (409); der Zustand steht im Snapshot.
+  Das Panel lehnt Bearbeiten, Startparameter, Neuinstallation, Sperren, Löschen und Power ab.
+- **Nodes:** Eine Node mit aktivem Transfer lässt sich nicht löschen; abgeschlossene Transfers werden mit
+  ihr entfernt.
+- Aktivitäten `admin:server.transfer.started|cancelled` und `server:transfer.completed|failed` (Filter
+  „Verwaltung“). Tests: `daemon/internal/api/transfers_test.go` (zwei echte Daemons über HTTP,
+  Fehlerfall, Wiederaufnahme nach Neustart, Vertragsdateien) und `TestTransferStopsAndBlocksServer`.
+
+## 31. Benachrichtigungen (Phase 2, Schritt 14)
+
+Anleitung: [`docs/NOTIFICATIONS.md`](NOTIFICATIONS.md). Umsetzung:
+
+- **Ereignisse und Texte** (`packages/shared/src/notifications.ts`): `server.crashed`,
+  `server.install_failed`, `backup.completed|failed|restore_failed`, `transfer.completed|failed` sowie
+  `node.offline|online` (nur globale Ziele). `buildDiscordMessage` baut das Embed auf Deutsch oder Englisch
+  mit `allowed_mentions: { parse: [] }`; Namen und Fehlertexte werden für Markdown und `@` maskiert und
+  gekürzt. Webhook-Adressen prüft `parseDiscordWebhookUrl` (nur Discord-Hosts, optional `thread_id`);
+  gesendet wird immer an die kanonische Adresse `https://discord.com/api/webhooks/{id}/{token}?wait=true`
+  ohne Weiterleitungen (`sendDiscordWebhook` in `@gsp/shared/server`, 10 s Zeitlimit).
+- **Datenmodell:** `NotificationTarget` (`serverId` null = global, `webhookUrl` mit `APP_KEY`
+  verschlüsselt, `events` als JSON, `locale`, `enabled`, `lastError`, `lastSentAt`) und
+  `NotificationDelivery` (Status `PENDING → SENT | FAILED`, `attempts`, `nextAttemptAt`, `lockedUntil`).
+  `Node.offlineSince` merkt sich einen Ausfall.
+- **Ausgang:** `queueNotification` (`@gsp/db`) legt pro abonnierendem Ziel eine Zustellung an, höchstens
+  50 offene pro Ziel. Das Panel ruft es über `notify()` auf (Fehler werden nur geloggt, die auslösende
+  Aktion scheitert nie daran), der Worker für Node-Ereignisse.
+- **Zustellung** (Worker, Queue `notifications`, alle 5 s): Zustellungen werden per bedingtem Update auf
+  `lockedUntil` beansprucht (mehrere Worker stören sich nicht), pro Ziel nacheinander, verschiedene Ziele
+  parallel. Rate-Limit und vorübergehende Fehler verschieben den Rest des Ziels (`Retry-After` von Discord
+  oder 30 s, 2 min, 10 min, 30 min, 60 min; höchstens 6 Versuche). 401/403/404 schaltet das Ziel ab und
+  verwirft seine offenen Zustellungen. Die Bereinigung löscht erledigte Einträge nach 14 Tagen.
+- **Abstürze:** Der Daemon meldet jeden Absturz an `POST /api/remote/servers/{uuid}/crash`
+  (`{exitCode, oomKilled, crashes, restartIn, at}`, bis zu 5 Versuche im Hintergrund); das Panel schreibt
+  `server:crashed` ins Aktivitätsprotokoll und benachrichtigt. Vertrag:
+  `daemon/testdata/contract/server-crash.json`.
+- **Node-Ausfall:** Nach jeder Telemetrie-Runde setzt der Worker `offlineSince` für Nodes, die seit drei
+  Minuten nicht erreichbar sind (nur wenn sie sich schon einmal gemeldet haben), und löscht es wieder,
+  sobald sie antworten. Beide Übergänge per bedingtem Update, damit jede Meldung genau einmal kommt; Nodes
+  im Wartungsmodus lösen keine Nachricht aus.
+- **Rechte:** `notifications.manage` (Admin) für globale Ziele; pro Server `notification.read|create|
+update|delete` (Ändern, Anlegen und Löschen schließen Lesen ein). Höchstens 25 globale Ziele und 5 pro
+  Server. Testnachrichten gehen direkt am Ausgang vorbei raus und zeigen die Antwort von Discord sofort.
+- Aktivitäten `admin:notification.*` und `server:notification.created|updated|deleted|tested`. Tests:
+  `packages/shared/src/notifications.test.ts`, `discord-webhook.test.ts`,
+  `apps/worker/src/jobs/notifications.test.ts` (echte Datenbank: Wiederholung, Abschalten, Node-Ausfall),
+  `TestCrashRestartsWithLimit`, `TestCrashContract` und die E2E-Tests in `e2e/tests/notifications.spec.ts`.

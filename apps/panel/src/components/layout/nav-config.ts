@@ -2,7 +2,10 @@ import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
 import {
   ActivityIcon,
+  ArchiveIcon,
+  BellIcon,
   BoxesIcon,
+  DatabaseIcon,
   EggIcon,
   HistoryIcon,
   ImportIcon,
@@ -22,6 +25,9 @@ export type NavLabelKey =
   | "status"
   | "adminServers"
   | "nodes"
+  | "backupTargets"
+  | "databaseHosts"
+  | "notifications"
   | "locations"
   | "eggs"
   | "users"
@@ -86,6 +92,30 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ServerIcon,
         match: "prefix",
         permission: "nodes.read",
+      },
+      {
+        id: "admin.backupTargets",
+        href: "/admin/backup-targets",
+        labelKey: "backupTargets",
+        icon: ArchiveIcon,
+        match: "prefix",
+        permission: "backup-targets.manage",
+      },
+      {
+        id: "admin.databaseHosts",
+        href: "/admin/database-hosts",
+        labelKey: "databaseHosts",
+        icon: DatabaseIcon,
+        match: "prefix",
+        permission: "database-hosts.manage",
+      },
+      {
+        id: "admin.notifications",
+        href: "/admin/notifications",
+        labelKey: "notifications",
+        icon: BellIcon,
+        match: "prefix",
+        permission: "notifications.manage",
       },
       {
         id: "admin.locations",

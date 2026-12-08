@@ -27,6 +27,10 @@ lokalen Port.
 
 Andere Zugangsdaten für den Admin lassen sich mit `E2E_ADMIN_USERNAME` und `E2E_ADMIN_PASSWORD` setzen.
 
+Der Test der Datenbanken braucht einen MariaDB-Zugang mit globalen Rechten (`GRANT OPTION`), z. B.
+`E2E_DATABASE_HOST_URL=mysql://root:root@127.0.0.1:3306`; ohne die Variable wird er übersprungen. Die
+Vitest-Tests des Panels nutzen dafür `TEST_DATABASE_HOST_URL`.
+
 ## Ausführen
 
 ```bash

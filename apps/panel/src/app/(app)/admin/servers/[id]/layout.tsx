@@ -59,6 +59,7 @@ export default async function AdminServerLayout({
                 { href: `${base}/details` as Route, label: t("tabs.details") },
                 { href: `${base}/build` as Route, label: t("tabs.build") },
                 { href: `${base}/startup` as Route, label: t("tabs.startup") },
+                { href: `${base}/transfer` as Route, label: t("tabs.transfer") },
                 { href: `${base}/manage` as Route, label: t("tabs.manage") },
               ]
             : []),

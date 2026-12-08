@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { emailSchema, localeSchema, passwordSchema, usernameSchema } from "@gsp/shared";
-import { formString, type ActionState } from "@/lib/action-state";
+import { emailSchema, isValidApiScope, localeSchema, passwordSchema, usernameSchema } from "@gsp/shared";
+import { isValidIpEntry } from "@gsp/shared/server";
+import { formString, formStrings, type ActionState } from "@/lib/action-state";
 import { requireUser } from "@/server/auth/guards";
 import {
   beginTotpSetup,
@@ -19,6 +20,7 @@ import {
   updateProfile,
   type TotpSetup,
 } from "@/server/services/account";
+import { API_KEYS_PER_USER, createApiKey, deleteApiKey } from "@/server/services/api-keys";
 import { addSshKey, deleteSshKey, SSH_KEYS_PER_USER } from "@/server/services/ssh-keys";
 import { parseInput } from "@/server/validation";
 
@@ -228,6 +230,72 @@ export async function deleteSshKeyAction(_state: ActionState, formData: FormData
   const t = await getTranslations("account.sshKeys");
   const deleted = await deleteSshKey(current, formString(formData, "keyId"));
   revalidatePath("/account/ssh-keys");
+  return deleted
+    ? { status: "success", message: t("deleted") }
+    : { status: "error", message: t("errors.notFound") };
+}
+
+const API_KEY_EXPIRY_DAYS = { never: null, days30: 30, days90: 90, days365: 365 } as const;
+
+const apiKeySchema = z.object({
+  name: z.string().trim().min(1).max(64),
+  scopes: z.array(z.string()).min(1, { error: "validation.scopesRequired" }),
+  allowedIps: z
+    .string()
+    .max(2000)
+    .transform((value) =>
+      Array.from(
+        new Set(
+          value
+            .split(/[\s,]+/)
+            .map((entry) => entry.trim())
+            .filter((entry) => entry !== ""),
+        ),
+      ),
+    )
+    .refine((list) => list.length <= 20 && list.every(isValidIpEntry), { error: "validation.ipList" }),
+  expiry: z.enum(Object.keys(API_KEY_EXPIRY_DAYS) as [keyof typeof API_KEY_EXPIRY_DAYS]),
+});
+
+/** Legt einen API-Key an; der Klartext kommt einmalig in data zurück. */
+export async function createApiKeyAction(
+  _state: ActionState<{ token: string }>,
+  formData: FormData,
+): Promise<ActionState<{ token: string }>> {
+  const current = await requireUser();
+  const t = await getTranslations("account.apiKeys");
+  const parsed = await parseInput(apiKeySchema, {
+    name: formString(formData, "name"),
+    scopes: formStrings(formData, "scopes").filter(isValidApiScope),
+    allowedIps: formString(formData, "allowedIps"),
+    expiry: formString(formData, "expiry") || "never",
+  });
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+  const days = API_KEY_EXPIRY_DAYS[parsed.data.expiry];
+  const result = await createApiKey(current, {
+    name: parsed.data.name,
+    scopes: parsed.data.scopes,
+    allowedIps: parsed.data.allowedIps,
+    expiresAt: days === null ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+  });
+  if (result.status === "error") {
+    return {
+      status: "error",
+      message:
+        result.error === "limit" ? t("errors.limit", { max: API_KEYS_PER_USER }) : t("errors.invalidScopes"),
+    };
+  }
+  revalidatePath("/account/api-keys");
+  return { status: "success", message: t("created"), data: { token: result.token } };
+}
+
+export async function deleteApiKeyAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const current = await requireUser();
+  const t = await getTranslations("account.apiKeys");
+  const deleted = await deleteApiKey(current, formString(formData, "keyId"));
+  revalidatePath("/account/api-keys");
   return deleted
     ? { status: "success", message: t("deleted") }
     : { status: "error", message: t("errors.notFound") };

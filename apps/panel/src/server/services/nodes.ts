@@ -229,7 +229,17 @@ export async function deleteNode(
   if (node._count.servers > 0) {
     return { status: "error", error: "has_servers" };
   }
-  await db().node.delete({ where: { id } });
+  const activeTransfers = await db().serverTransfer.count({
+    where: { OR: [{ oldNodeId: id }, { newNodeId: id }], status: { in: ["PENDING", "RUNNING"] } },
+  });
+  if (activeTransfers > 0) {
+    return { status: "error", error: "has_servers" };
+  }
+  // Abgeschlossene Transfers sind nur Verlauf; sie würden das Löschen der Node sonst blockieren
+  await db().$transaction([
+    db().serverTransfer.deleteMany({ where: { OR: [{ oldNodeId: id }, { newNodeId: id }] } }),
+    db().node.delete({ where: { id } }),
+  ]);
   const meta = await getRequestMeta();
   await logActivity({
     event: "admin:node.deleted",

@@ -15,7 +15,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lostevo/gameserverpanel/daemon/internal/backup"
+	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
+	"github.com/lostevo/gameserverpanel/daemon/internal/transfer"
 )
 
 const (
@@ -148,6 +151,11 @@ type keyList struct {
 	} `json:"keys"`
 }
 
+// ReportCrash meldet einen Absturz eines Servers.
+func (c *Client) ReportCrash(ctx context.Context, uuid string, crash server.Crash) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/crash", nil, crash, nil)
+}
+
 // Keys lädt die öffentlichen Schlüssel, mit denen das Panel Tokens für Browser signiert.
 func (c *Client) Keys(ctx context.Context) (map[string]ed25519.PublicKey, error) {
 	var list keyList
@@ -204,4 +212,33 @@ func (c *Client) SFTPAuth(ctx context.Context, request SFTPAuthRequest) (SFTPAut
 	var result SFTPAuthResult
 	err := c.do(ctx, http.MethodPost, "/api/remote/sftp/auth", nil, request, &result)
 	return result, err
+}
+
+// BackupDetails lädt Server, Ziel und Ausschlüsse eines Backups. Das Ziel enthält Zugangsdaten und wird
+// nirgends gespeichert.
+func (c *Client) BackupDetails(ctx context.Context, uuid string) (backup.Details, error) {
+	var details backup.Details
+	err := c.do(ctx, http.MethodGet, "/api/remote/backups/"+url.PathEscape(uuid), nil, nil, &details)
+	return details, err
+}
+
+// ReportBackup meldet das Ergebnis eines Backups.
+func (c *Client) ReportBackup(ctx context.Context, uuid string, result backup.Result) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/backups/"+url.PathEscape(uuid), nil, result, nil)
+}
+
+// ReportRestore meldet das Ergebnis einer Wiederherstellung.
+func (c *Client) ReportRestore(ctx context.Context, uuid string, result backup.RestoreResult) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/backups/"+url.PathEscape(uuid)+"/restore", nil, result, nil)
+}
+
+// ReportBackupTarget meldet erneuerte Zugangsdaten (OAuth-Tokens) des Ziels eines Backups.
+func (c *Client) ReportBackupTarget(ctx context.Context, uuid string, params map[string]string) error {
+	body := map[string]map[string]string{"params": params}
+	return c.do(ctx, http.MethodPost, "/api/remote/backups/"+url.PathEscape(uuid)+"/target", nil, body, nil)
+}
+
+// ReportTransfer meldet das Ergebnis eines Transfers (Ziel: Erfolg oder Fehler, Quelle: nur Fehler).
+func (c *Client) ReportTransfer(ctx context.Context, uuid string, result transfer.Result) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/transfer", nil, result, nil)
 }

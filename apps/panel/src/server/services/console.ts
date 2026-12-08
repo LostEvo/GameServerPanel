@@ -134,6 +134,20 @@ export async function recordRemoteActivity(
   ]);
   const serverIds = new Map(servers.map((server) => [server.uuid, server.id]));
   const knownUsers = new Set(users.map((user) => user.id));
+  // Backup-Downloads meldet der Daemon mit der UUID; angezeigt wird der Name des Backups.
+  const backupUuids = events.flatMap((entry) =>
+    entry.event === "server:backup.download" && entry.properties.backup ? [entry.properties.backup] : [],
+  );
+  const backupNames = new Map(
+    backupUuids.length === 0
+      ? []
+      : (
+          await db().backup.findMany({
+            where: { uuid: { in: backupUuids }, server: { nodeId } },
+            select: { uuid: true, name: true },
+          })
+        ).map((backup) => [backup.uuid, backup.name]),
+  );
   const latest = now.getTime() + ACTIVITY_CLOCK_SKEW_MS;
   const rows = events.flatMap((entry) => {
     const serverId = serverIds.get(entry.server);
@@ -148,7 +162,10 @@ export async function recordRemoteActivity(
         serverId,
         nodeId,
         ip: entry.ip === "" ? null : entry.ip,
-        properties: entry.properties,
+        properties:
+          entry.event === "server:backup.download"
+            ? { ...entry.properties, name: backupNames.get(entry.properties.backup ?? "") ?? "" }
+            : entry.properties,
         createdAt: at.getTime() > latest ? now : at,
       },
     ];

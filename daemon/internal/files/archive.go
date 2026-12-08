@@ -354,6 +354,8 @@ func ArchiveFormat(name string) (string, bool) {
 
 // extractor schreibt Einträge eines Archivs sicher in den Zielordner.
 type extractor struct {
+	// system: Wiederherstellung eines Backups; die Denylist des Eggs gilt dann nicht.
+	system   bool
 	fs       *Filesystem
 	root     *os.Root
 	dest     string
@@ -530,7 +532,7 @@ func (x *extractor) target(name string) (string, error) {
 		}
 	}
 	relative, err := Clean(path.Join(Display(x.dest), name))
-	if err != nil || relative == x.dest || !within(relative, x.dest) || x.fs.Denied(relative) {
+	if err != nil || relative == x.dest || !within(relative, x.dest) || (!x.system && x.fs.Denied(relative)) {
 		x.skipped++
 		return "", nil
 	}

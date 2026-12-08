@@ -39,6 +39,7 @@ const KNOWN_ERRORS = [
   "server_installing",
   "server_suspended",
   "server_importing",
+  "server_transferring",
 ] as const;
 type KnownError = (typeof KNOWN_ERRORS)[number];
 

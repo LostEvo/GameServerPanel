@@ -46,6 +46,8 @@ export interface ActivityEntry {
   server: { shortId: string; name: string } | null;
   /** Vom Daemon gemeldet (SFTP, Konsole, Up- und Downloads) */
   viaDaemon: boolean;
+  /** Über einen API-Key ausgelöst: sein Präfix (gelöschte Keys erscheinen nicht mehr) */
+  apiKey: string | null;
   values: Record<string, string | number>;
   details: { key: string; value: string }[];
 }
@@ -168,6 +170,7 @@ export async function listActivity(scope: ActivityScope, query: ActivityQuery): 
       include: {
         actor: { select: { id: true, username: true, displayName: true } },
         server: { select: { shortId: true, name: true } },
+        apiKey: { select: { prefix: true } },
       },
     }),
   ]);
@@ -199,6 +202,7 @@ export async function listActivity(scope: ActivityScope, query: ActivityQuery): 
         actor: row.actor,
         server: row.server,
         viaDaemon: row.nodeId !== null,
+        apiKey: row.apiKey?.prefix ?? null,
         values: activityValues(event, properties, extra),
         details: activityDetails(properties),
       },

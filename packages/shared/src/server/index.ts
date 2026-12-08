@@ -5,3 +5,8 @@ export * from "./totp";
 export * from "./daemon-token";
 export * from "./ssh-key";
 export * from "./pelican-client";
+export * from "./api-key";
+export * from "./backup-oauth";
+export * from "./backup-target-config";
+export * from "./databases";
+export * from "./discord-webhook";

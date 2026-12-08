@@ -69,9 +69,7 @@ export default async function ServerFileEditPage({
     const code =
       result.error === "daemon"
         ? (result.failure.code ?? "daemon_unreachable")
-        : result.error === "suspended"
-          ? "server_suspended"
-          : "server_importing";
+        : (`server_${result.error}` as const);
     const binary = code === "file_binary" || code === "file_too_large";
     return (
       <div className="grid max-w-2xl gap-4">

@@ -19,6 +19,7 @@ export const ADMIN_PERMISSIONS = [
   "servers.manage",
   "database-hosts.manage",
   "backup-targets.manage",
+  "notifications.manage",
   "activity.read",
   "import.run",
   "billing.manage",

@@ -41,12 +41,15 @@
       "invites": "Einladungen",
       "settings": "Einstellungen",
       "nodes": "Nodes",
+      "backupTargets": "Backup-Ziele",
+      "databaseHosts": "Datenbank-Hosts",
       "locations": "Standorte",
       "eggs": "Eggs",
       "servers": "Meine Server",
       "adminServers": "Server",
       "activity": "Aktivität",
-      "import": "Pelican-Import"
+      "import": "Pelican-Import",
+      "notifications": "Benachrichtigungen"
     }
   },
   "status": {
@@ -123,7 +126,22 @@
     "envNameReserved": "Dieser Name ist reserviert und wird vom Daemon gesetzt.",
     "envNameDuplicate": "Ein Umgebungsname kommt mehrfach vor.",
     "dockerImagesRequired": "Mindestens ein Image angeben.",
-    "dockerImagesTooMany": "Höchstens 20 Images."
+    "dockerImagesTooMany": "Höchstens 20 Images.",
+    "scopesRequired": "Wähle mindestens einen Scope.",
+    "ipList": "Nur IP-Adressen oder Netze in CIDR-Schreibweise, höchstens 20.",
+    "backupFolder": "Ungültiger Ordner: keine Steuerzeichen, kein „.“ oder „..“ als Teil.",
+    "s3Bucket": "Ungültiger Bucket-Name: 3–63 Zeichen, Kleinbuchstaben, Ziffern, Punkt und Bindestrich.",
+    "s3Endpoint": "Für diesen Anbieter ist ein Endpunkt nötig (https://…).",
+    "sftpCredentials": "Passwort oder privaten Schlüssel angeben.",
+    "privateKey": "Kein privater Schlüssel im PEM- oder OpenSSH-Format.",
+    "cronField": "Ungültiges Cron-Feld.",
+    "cron": "Der Ausdruck hat keinen künftigen Termin.",
+    "singleLine": "Nur eine Zeile erlaubt.",
+    "databaseName": "Nur Buchstaben, Ziffern und Unterstrich.",
+    "databaseRemote": "Nur %, eine IP-Adresse, ein Hostname oder ein Muster mit % und _.",
+    "databaseUser": "Keine Leerzeichen, Anführungszeichen oder Backslashes.",
+    "discordWebhook": "Keine Discord-Webhook-Adresse. Erwartet: https://discord.com/api/webhooks/…",
+    "eventsRequired": "Wähle mindestens ein Ereignis."
   },
   "auth": {
     "login": {
@@ -253,6 +271,7 @@
       "security": "Sicherheit",
       "sessions": "Sitzungen",
       "sshKeys": "SSH-Schlüssel",
+      "apiKeys": "API-Schlüssel",
       "activity": "Aktivität"
     },
     "profile": {
@@ -401,6 +420,55 @@
         "limit": "Du kannst höchstens {max} Schlüssel speichern.",
         "notFound": "Der Schlüssel existiert nicht mehr."
       }
+    },
+    "apiKeys": {
+      "title": "API-Schlüssel",
+      "description": "{count} von {max} Schlüsseln. Ein Schlüssel handelt in deinem Namen, aber nur mit den gewählten Scopes und nie mit mehr Rechten, als du selbst hast.",
+      "emptyTitle": "Noch keine API-Schlüssel",
+      "emptyDescription": "Mit einem Schlüssel steuern Skripte, Bots oder Monitoring deine Server über die REST-API unter /api/v1.",
+      "name": "Name",
+      "namePlaceholder": "z. B. Discord-Bot",
+      "scopes": "Scopes",
+      "lastUsed": "Zuletzt benutzt",
+      "never": "Nie",
+      "expiry": "Gültig bis",
+      "expired": "Abgelaufen",
+      "ipCount": "{count, plural, one {# IP-Freigabe} other {# IP-Freigaben}}",
+      "expiryOptions": {
+        "never": "Unbegrenzt",
+        "days30": "30 Tage",
+        "days90": "90 Tage",
+        "days365": "1 Jahr"
+      },
+      "createTitle": "Neuen Schlüssel anlegen",
+      "createDescription": "Gib dem Schlüssel nur die Scopes, die er braucht.",
+      "allowedIps": "Erlaubte IP-Adressen",
+      "allowedIpsHint": "Optional: einzelne Adressen oder Netze (CIDR), getrennt durch Komma oder Zeilenumbruch. Leer = alle.",
+      "scopesHint": "Server-Scopes gelten auf allen Servern, auf denen du das Recht hast. Admin-Scopes zeigen wir nur, wenn du Admin-Rechte hast.",
+      "selectGroup": "Alle Scopes für {group}",
+      "scopeGroups": {
+        "account": "Konto",
+        "admin": "Admin",
+        "adminDescription": "Admin-Bereich über die API"
+      },
+      "accountScopes": {
+        "account_read": "Konto lesen",
+        "servers_list": "Server auflisten"
+      },
+      "create": "Schlüssel anlegen",
+      "created": "Schlüssel angelegt.",
+      "tokenTitle": "Schlüssel angelegt",
+      "tokenHint": "Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.",
+      "tokenLabel": "API-Schlüssel",
+      "deleteTitle": "Schlüssel löschen?",
+      "deleteDescription": "Anfragen mit „{name}“ schlagen sofort fehl.",
+      "deleteLabel": "Schlüssel „{name}“ löschen",
+      "deleted": "Schlüssel gelöscht.",
+      "errors": {
+        "limit": "Du kannst höchstens {max} Schlüssel anlegen.",
+        "invalidScopes": "Mindestens ein Scope ist unbekannt.",
+        "notFound": "Diesen Schlüssel gibt es nicht mehr."
+      }
     }
   },
   "admin": {
@@ -418,7 +486,8 @@
         "backup-targets": "Backup-Ziele",
         "activity": "Aktivität",
         "import": "Import",
-        "billing": "Abrechnung"
+        "billing": "Abrechnung",
+        "notifications": "Benachrichtigungen"
       },
       "items": {
         "overview": {
@@ -517,6 +586,12 @@
           "manage": {
             "label": "Abrechnung verwalten",
             "description": "Tarife, Abos und Zahlungen."
+          }
+        },
+        "notifications": {
+          "manage": {
+            "label": "Benachrichtigungen verwalten",
+            "description": "Globale Discord-Webhooks für alle Server und Nodes."
           }
         }
       }
@@ -904,6 +979,173 @@
         "create": "Node anlegen"
       }
     },
+    "backupTargets": {
+      "title": "Backup-Ziele",
+      "description": "Wohin die Daemons Server-Backups schreiben: lokal auf der Node, S3, SFTP, OneDrive, Google Drive oder Dropbox.",
+      "new": "Neues Ziel",
+      "newDescription": "Zugangsdaten werden verschlüsselt gespeichert und nur an die Node des jeweiligen Servers geschickt.",
+      "empty": "Noch keine Backup-Ziele",
+      "emptyDescription": "Lege ein Ziel an, damit Nutzer Backups erstellen können.",
+      "columns": {
+        "target": "Ziel",
+        "state": "Zustand",
+        "retention": "Aufbewahrung",
+        "backups": "Backups"
+      },
+      "default": "Standard",
+      "ready": "Bereit",
+      "notReady": "Nicht verbunden",
+      "retentionNone": "Unbegrenzt",
+      "retentionCountShort": "{count, plural, one {neuestes Backup} other {# neueste}}",
+      "retentionDaysShort": "{days, plural, one {1 Tag} other {# Tage}}",
+      "types": {
+        "local": "Lokal auf der Node",
+        "s3": "S3-kompatibel",
+        "sftp": "SFTP",
+        "onedrive": "OneDrive",
+        "gdrive": "Google Drive",
+        "dropbox": "Dropbox"
+      },
+      "saved": "Backup-Ziel gespeichert.",
+      "created": "Backup-Ziel angelegt.",
+      "connected": "Verbunden mit {account}.",
+      "oauthFailed": "Verbinden fehlgeschlagen",
+      "oauthErrors": {
+        "state": "Die Anmeldung ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte erneut verbinden.",
+        "denied": "Die Anmeldung wurde beim Anbieter abgebrochen oder abgelehnt.",
+        "token_exchange": "Der Anbieter hat den Code abgelehnt. Stimmen Client-ID, Secret und Redirect-URI?",
+        "no_refresh_token": "Der Anbieter hat kein dauerhaftes Token ausgestellt. Entferne den Zugriff der App im Konto und verbinde erneut.",
+        "account": "Das Konto konnte nicht gelesen werden (bei OneDrive: Hat das Konto ein OneDrive-Laufwerk?).",
+        "not_found": "Das Backup-Ziel existiert nicht mehr."
+      },
+      "unreadable": "Die gespeicherten Zugangsdaten lassen sich nicht entschlüsseln (wurde APP_KEY geändert?). Trage sie neu ein.",
+      "connection": "Verbindung",
+      "notConnected": "Noch nicht verbunden. Speichere Client-ID und Secret und melde dich dann beim Anbieter an.",
+      "connectedAs": "Verbunden mit {account}.",
+      "unknownAccount": "unbekanntem Konto",
+      "connect": {
+        "onedrive": "Mit Microsoft verbinden",
+        "gdrive": "Mit Google verbinden",
+        "dropbox": "Mit Dropbox verbinden"
+      },
+      "reconnect": "Neu verbinden",
+      "deleteTitle": "Backup-Ziel löschen?",
+      "deleteDescription": "„{name}“ wird entfernt. Das geht nur, solange keine Backups dort liegen.",
+      "errors": {
+        "name_taken": "Dieser Name ist bereits vergeben.",
+        "not_found": "Das Backup-Ziel existiert nicht mehr.",
+        "type_locked": "Der Typ eines Ziels lässt sich nicht ändern.",
+        "not_ready": "Das Standardziel muss nutzbar sein. Verbinde das Konto zuerst.",
+        "in_use": "Auf diesem Ziel liegen noch Backups. Lösche sie zuerst.",
+        "is_default": "Das Standardziel lässt sich nicht löschen. Wähle zuerst ein anderes als Standard."
+      },
+      "form": {
+        "general": "Allgemein",
+        "generalDescription": "Name und Rolle des Ziels.",
+        "name": "Name",
+        "type": "Typ",
+        "typeLocked": "Der Typ bleibt fest, damit vorhandene Backups lesbar bleiben.",
+        "isDefault": "Standardziel",
+        "isDefaultHint": "Neue Backups gehen hierhin, wenn der Nutzer kein anderes Ziel wählt.",
+        "isDefaultCurrent": "Dies ist das Standardziel. Um es zu ändern, mache ein anderes Ziel zum Standard.",
+        "localHint": "Backups liegen als tar.gz unter /var/lib/gsp/backups auf der Node des Servers. Plane genug Speicherplatz ein; bei einem Ausfall der Platte sind sie mit verloren.",
+        "access": "Zugang",
+        "accessDescription": {
+          "s3": "Bucket und Zugangsschlüssel. Der Bucket muss existieren; der Schlüssel braucht Lese-, Schreib- und Löschrechte darin.",
+          "sftp": "Ein SFTP-Server, z. B. eine Storage Box. Anmeldung mit Passwort oder privatem Schlüssel.",
+          "onedrive": "Eine App-Registrierung in Microsoft Entra (Anleitung in docs/BACKUPS.md). Danach mit Microsoft verbinden.",
+          "gdrive": "Ein OAuth-Client in der Google Cloud Console (Anleitung in docs/BACKUPS.md). Das Panel sieht nur Dateien, die es selbst angelegt hat.",
+          "dropbox": "Eine App in der Dropbox App Console (Anleitung in docs/BACKUPS.md)."
+        },
+        "provider": "Anbieter",
+        "providerHint": "Hetzner, Backblaze B2, IONOS u. a.: „Anderer“ mit Endpunkt.",
+        "providerOther": "Anderer (S3-kompatibel)",
+        "endpoint": "Endpunkt",
+        "endpointHint": "Bei AWS leer lassen.",
+        "region": "Region",
+        "regionHint": "Optional, z. B. eu-central-1 oder fsn1.",
+        "bucket": "Bucket",
+        "folder": "Ordner",
+        "folderHint": "Ordner beim Ziel; leer für die oberste Ebene.",
+        "accessKeyId": "Access Key ID",
+        "secretAccessKey": "Secret Access Key",
+        "secretStored": "Gespeichert. Leer lassen, um es zu behalten.",
+        "host": "Host",
+        "port": "Port",
+        "user": "Benutzer",
+        "password": "Passwort",
+        "privateKey": "Privater Schlüssel",
+        "privateKeyHint": "Optional statt Passwort, ohne Passphrase (PEM oder OpenSSH).",
+        "sftpHostKey": "Der Host-Schlüssel des SFTP-Servers wird nicht geprüft. Nutze SFTP-Ziele nur in vertrauenswürdigen Netzen oder sichere die Verbindung zusätzlich ab.",
+        "redirectUri": "Redirect-URI",
+        "redirectUriHint": "Diese Adresse in der App-Registrierung beim Anbieter eintragen.",
+        "clientId": {
+          "onedrive": "Anwendungs-ID (Client)",
+          "gdrive": "Client-ID",
+          "dropbox": "App Key"
+        },
+        "clientSecret": {
+          "onedrive": "Geheimer Clientschlüssel",
+          "gdrive": "Clientschlüssel",
+          "dropbox": "App Secret (optional)"
+        },
+        "oauthNewHint": "Nach dem Anlegen meldest du dich einmal beim Anbieter an; das Panel speichert das Token verschlüsselt.",
+        "oauthEditHint": "Eine andere Client-ID trennt die bestehende Verbindung.",
+        "retention": "Aufbewahrung",
+        "retentionDescription": "Gilt pro Server: Nach jedem erfolgreichen Backup löscht das Panel ältere Backups auf diesem Ziel. Gesperrte Backups bleiben, das neueste immer.",
+        "retentionCount": "Höchstens so viele Backups",
+        "retentionCountHint": "Leer: keine Grenze.",
+        "retentionDays": "Höchstens so viele Tage",
+        "retentionDaysHint": "Leer: keine Grenze.",
+        "create": "Ziel anlegen"
+      }
+    },
+    "databaseHosts": {
+      "title": "Datenbank-Hosts",
+      "description": "MariaDB- oder MySQL-Server, auf denen das Panel Datenbanken für Gameserver anlegt.",
+      "new": "Neuer Host",
+      "newDescription": "Das Panel prüft Verbindung und Rechte, bevor es den Host speichert.",
+      "empty": "Noch keine Datenbank-Hosts",
+      "emptyDescription": "Ohne Host können Server keine Datenbanken anlegen.",
+      "columns": {
+        "host": "Host",
+        "node": "Für Node",
+        "databases": "Datenbanken"
+      },
+      "allNodes": "Alle Nodes",
+      "connection": "Verbindung",
+      "connectionDescription": "Der Zugang braucht globale Rechte mit GRANT OPTION, um Datenbanken und Benutzer anzulegen. Das Passwort wird verschlüsselt gespeichert.",
+      "name": "Name",
+      "nameHint": "Nur für die Anzeige, z. B. „MariaDB Node 1“.",
+      "host": "Adresse",
+      "hostHint": "Hostname oder IP, unter der auch die Gameserver den Host erreichen.",
+      "port": "Port",
+      "username": "Benutzer",
+      "password": "Passwort",
+      "passwordKeep": "Gespeichert. Leer lassen, um es zu behalten.",
+      "maxDatabases": "Höchstzahl an Datenbanken",
+      "maxDatabasesHint": "Leer: keine Grenze.",
+      "node": "Node",
+      "nodeHint": "Server auf dieser Node nutzen den Host bevorzugt; ohne Node steht er allen offen.",
+      "save": "Speichern",
+      "create": "Host anlegen",
+      "saved": "Host gespeichert (Version {version}).",
+      "created": "Datenbank-Host angelegt.",
+      "inUse": "{count, plural, one {Auf diesem Host liegt # Datenbank} other {Auf diesem Host liegen # Datenbanken}}; löschen lässt er sich erst, wenn sie entfernt sind.",
+      "deleteTitle": "Datenbank-Host löschen?",
+      "deleteDescription": "„{name}“ wird aus dem Panel entfernt. Auf dem Host selbst ändert sich nichts.",
+      "errors": {
+        "name_taken": "Dieser Name ist schon vergeben.",
+        "password_required": "Pflichtfeld.",
+        "node_not_found": "Die Node existiert nicht mehr.",
+        "unreachable": "Der Host ist nicht erreichbar.",
+        "auth": "Benutzer oder Passwort falsch.",
+        "permission": "Dem Zugang fehlen Rechte: nötig sind globale Rechte mit GRANT OPTION und CREATE USER.",
+        "other": "Der Host hat einen Fehler gemeldet.",
+        "not_found": "Host nicht gefunden.",
+        "in_use": "Auf dem Host liegen noch Datenbanken."
+      }
+    },
     "allocations": {
       "title": "Allocations",
       "addTitle": "Allocations hinzufügen",
@@ -1172,7 +1414,8 @@
         "details": "Details",
         "build": "Ressourcen",
         "startup": "Startparameter",
-        "manage": "Verwaltung"
+        "manage": "Verwaltung",
+        "transfer": "Transfer"
       },
       "form": {
         "general": "Allgemein",
@@ -1266,6 +1509,51 @@
         "deleteNameMismatch": "Der Name stimmt nicht überein.",
         "force": "Auch löschen, wenn die Node nicht erreichbar ist",
         "forceHint": "Dateien bleiben dann auf der Node liegen und müssen von Hand entfernt werden."
+      },
+      "transfer": {
+        "title": "Transfer",
+        "formTitle": "Auf andere Node übertragen",
+        "formDescription": "Ziel-Node und die Ports, unter denen der Server dort erreichbar sein soll.",
+        "targetNode": "Ziel-Node",
+        "start": "Transfer starten",
+        "started": "Transfer gestartet.",
+        "cancelled": "Transfer abgebrochen.",
+        "notice": "Der Server liegt auf {node}. Beim Transfer wird er gestoppt, seine Dateien und lokalen Backups werden zur Ziel-Node kopiert und dort geprüft. Erst danach wechselt er die Node und wird auf der alten gelöscht. Adresse und Port ändern sich auf die hier gewählten.",
+        "blocked": "Der Server lässt sich gerade nicht übertragen (Installation, Import, Wiederherstellung oder fehlgeschlagene Installation).",
+        "noNodes": "Es gibt keine andere Node, auf die der Server ziehen könnte.",
+        "activeTitle": "Transfer läuft",
+        "activeDescription": "Gestartet {started}. {backups, plural, =0 {Keine lokalen Backups.} one {# lokales Backup zieht mit um.} other {# lokale Backups ziehen mit um.}}",
+        "progress": "Fortschritt des Transfers",
+        "cancel": "Transfer abbrechen",
+        "cancelConfirm": "Transfer abbrechen?",
+        "cancelDescription": "Der Server bleibt auf der bisherigen Node und wird dort wieder freigegeben. Bereits kopierte Dateien werden auf der Ziel-Node gelöscht.",
+        "historyTitle": "Bisherige Transfers",
+        "cleanupPending": "Eine Node ist noch nicht aufgeräumt; das Panel versucht es beim nächsten Aufruf erneut.",
+        "columns": {
+          "route": "Von → nach",
+          "status": "Status",
+          "started": "Gestartet",
+          "finished": "Beendet"
+        },
+        "status": {
+          "PENDING": "Wird vorbereitet",
+          "RUNNING": "Läuft",
+          "SUCCESS": "Erfolgreich",
+          "FAILED": "Fehlgeschlagen"
+        },
+        "errors": {
+          "not_found": "Der Server existiert nicht mehr.",
+          "node_not_found": "Die Ziel-Node existiert nicht.",
+          "same_node": "Der Server liegt bereits auf dieser Node.",
+          "busy": "Der Server lässt sich gerade nicht übertragen.",
+          "backup_running": "Für den Server läuft gerade ein Backup. Warte, bis es fertig ist.",
+          "allocation_unavailable": "Mindestens ein gewählter Port ist auf der Ziel-Node nicht mehr frei.",
+          "capacity_memory": "Auf der Ziel-Node ist nicht genug Arbeitsspeicher frei.",
+          "capacity_disk": "Auf der Ziel-Node ist nicht genug Speicherplatz frei.",
+          "not_running": "Es läuft kein Transfer.",
+          "daemon_source": "Die bisherige Node hat den Transfer abgelehnt: {message}",
+          "daemon_target": "Die Ziel-Node hat den Transfer abgelehnt: {message}"
+        }
       }
     },
     "import": {
@@ -1465,6 +1753,14 @@
         "completeConfirm": "Der Rückweg zu Pelican wird geschlossen. Das lässt sich nicht rückgängig machen.",
         "completed": "Der Import ist abgeschlossen."
       }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "description": "Discord-Webhooks für Ereignisse aller Server und für Ausfälle von Nodes.",
+      "new": "Neuer Webhook",
+      "newDescription": "Nachrichten gehen als Embed in den Kanal des Webhooks.",
+      "empty": "Noch keine Benachrichtigungen",
+      "emptyDescription": "Lass dich in Discord informieren, wenn ein Server abstürzt, ein Backup scheitert oder eine Node ausfällt."
     }
   },
   "mail": {
@@ -1606,7 +1902,12 @@
       "startup": "Startparameter",
       "manage": "Verwaltung",
       "logs": "Logs",
-      "activity": "Aktivität"
+      "databases": "Datenbanken",
+      "backups": "Backups",
+      "schedules": "Zeitpläne",
+      "users": "Nutzer",
+      "activity": "Aktivität",
+      "notifications": "Benachrichtigungen"
     },
     "overview": {
       "details": "Details",
@@ -1621,7 +1922,8 @@
       "installFailed": "Die Installation ist fehlgeschlagen. Prüfe die Variablen und starte eine Neuinstallation.",
       "installing": "Der Server wird installiert. Das kann einige Minuten dauern.",
       "suspended": "Der Server ist gesperrt und kann nicht gestartet werden.",
-      "importing": "Dieser Server wird gerade aus Pelican übernommen. Konsole, Dateien und Power-Aktionen sind verfügbar, sobald seine Dateien hier angekommen sind."
+      "importing": "Dieser Server wird gerade aus Pelican übernommen. Konsole, Dateien und Power-Aktionen sind verfügbar, sobald seine Dateien hier angekommen sind.",
+      "transferring": "Dieser Server zieht gerade auf eine andere Node um. Konsole, Dateien und Power-Aktionen sind danach wieder verfügbar; Adresse und Port können sich dabei ändern."
     },
     "startup": {
       "command": "Startbefehl",
@@ -1656,11 +1958,14 @@
       "installing": "Der Server wird gerade installiert.",
       "daemon": "Der Daemon hat die Aktion abgelehnt.",
       "forbidden": "Dafür fehlt dir die Berechtigung.",
-      "importing": "Der Server wird gerade aus Pelican übernommen."
+      "importing": "Der Server wird gerade aus Pelican übernommen.",
+      "transferring": "Der Server zieht gerade auf eine andere Node um.",
+      "suspended": "Der Server ist gesperrt."
     },
     "daemonErrors": {
       "server_not_found": "Der Server ist auf der Node nicht bekannt. Synchronisiere ihn über eine Neuinstallation.",
       "server_installing": "Der Server wird gerade installiert.",
+      "server_restoring": "Auf den Server wird gerade ein Backup zurückgespielt.",
       "server_suspended": "Der Server ist gesperrt.",
       "server_not_running": "Der Server läuft nicht.",
       "server_running": "Der Server läuft bereits.",
@@ -1672,6 +1977,13 @@
       "http": "Die Node antwortete mit HTTP {status}: {message}",
       "invalid_response": "Die Antwort der Node war ungültig. Passt die Daemon-Version zum Panel?",
       "server_importing": "Die Dateien des Servers werden gerade verschoben.",
+      "server_transferring": "Der Server wird gerade auf eine andere Node übertragen.",
+      "transfer_running": "Für diesen Server läuft auf der Node bereits ein Transfer.",
+      "transfer_server_exists": "Der Server existiert auf der Ziel-Node bereits.",
+      "transfer_target_not_empty": "Auf der Ziel-Node liegen bereits Dateien für diesen Server.",
+      "transfer_invalid_state": "Der Transfer ist auf der Node in einem anderen Zustand.",
+      "transfer_failed": "Der Transfer ist auf der Node fehlgeschlagen.",
+      "transfers_disabled": "Die Node unterstützt keine Transfers (Daemon zu alt?).",
       "file_jobs_running": "Auf dem Server laufen noch Dateiaufträge (z. B. Entpacken). Warte, bis sie fertig sind.",
       "import_unavailable": "Der Daemon auf dieser Node unterstützt den Pelican-Import nicht. Aktualisiere ihn.",
       "import_source_missing": "Auf der Node gibt es keine Pelican-Dateien für diesen Server (/var/lib/pelican/volumes/<uuid>). Liegt der Server in Pelican auf einer anderen Node?",
@@ -1679,7 +1991,13 @@
       "import_pelican_running": "Der Server läuft noch unter Pelican. Stoppe ihn zuerst im Pelican-Panel.",
       "import_target_not_empty": "Auf der Node liegen bereits Dateien für diesen Server. Der Umzug würde sie überschreiben.",
       "import_invalid_state": "Das geht im aktuellen Zustand des Umzugs nicht.",
-      "import_busy": "Die Dateien dieses Servers werden gerade verschoben."
+      "import_busy": "Die Dateien dieses Servers werden gerade verschoben.",
+      "backup_running": "Für diesen Server läuft bereits ein Backup oder eine Wiederherstellung.",
+      "backup_restoring": "Das Backup wird gerade zurückgespielt.",
+      "backup_not_found": "Die Node kennt dieses Backup nicht.",
+      "backup_missing": "Das Backup liegt nicht mehr beim Ziel.",
+      "backups_disabled": "Backups sind auf dieser Node nicht eingerichtet.",
+      "panel_unavailable": "Die Node konnte die Backup-Daten nicht beim Panel abrufen. Stimmt die Panel-Adresse in der Daemon-Konfiguration?"
     },
     "stats": {
       "cpu": "CPU",
@@ -1734,7 +2052,8 @@
         "server_not_running": "Der Server läuft nicht.",
         "server_installing": "Der Server wird gerade installiert.",
         "server_suspended": "Der Server ist gesperrt.",
-        "server_importing": "Der Server wird gerade aus Pelican übernommen."
+        "server_importing": "Der Server wird gerade aus Pelican übernommen.",
+        "server_transferring": "Der Server zieht gerade auf eine andere Node um."
       }
     },
     "history": {
@@ -1966,6 +2285,7 @@
         "rate_limited": "Zu viele Anfragen. Bitte kurz warten.",
         "server_suspended": "Der Server ist gesperrt.",
         "server_installing": "Der Server wird gerade installiert. Dateien können erst danach geändert werden.",
+        "server_restoring": "Auf den Server wird gerade ein Backup zurückgespielt. Dateien können erst danach geändert werden.",
         "daemon_unreachable": "Die Node ist nicht erreichbar.",
         "daemon_error": "Die Node hat einen Fehler gemeldet.",
         "body_too_large": "Die Anfrage ist zu groß.",
@@ -2001,8 +2321,377 @@
         "downloads_disabled": "Downloads sind auf dieser Node nicht eingerichtet.",
         "pull_failed": "Die Datei konnte nicht geladen werden.",
         "canceled": "Abgebrochen.",
-        "server_importing": "Der Server wird gerade aus Pelican übernommen. Dateien sind verfügbar, sobald sie hier angekommen sind."
+        "server_importing": "Der Server wird gerade aus Pelican übernommen. Dateien sind verfügbar, sobald sie hier angekommen sind.",
+        "server_transferring": "Der Server zieht gerade auf eine andere Node um. Dateien sind danach wieder verfügbar."
       }
+    },
+    "users": {
+      "title": "Nutzer",
+      "description": "{count} von {max} Sub-Usern. Sub-User sehen den Server in ihrer Liste und haben nur die Rechte, die du ihnen gibst.",
+      "descriptionSelf": "Du hast über einen Sub-User-Zugang Zugriff auf diesen Server.",
+      "add": "Nutzer hinzufügen",
+      "addTitle": "Nutzer hinzufügen",
+      "addDescription": "Die Person braucht ein Konto in diesem Panel. Gib die E-Mail-Adresse des Kontos ein.",
+      "editTitle": "Sub-User",
+      "email": "E-Mail-Adresse",
+      "user": "Nutzer",
+      "permissionCount": "Rechte",
+      "added": "Hinzugefügt",
+      "you": "du",
+      "emptyTitle": "Noch keine Sub-User",
+      "emptyDescription": "Füge Mitspieler oder Admins deiner Community hinzu, damit sie den Server mitverwalten können.",
+      "permissions": "Rechte",
+      "permissionsHint": "Du kannst nur Rechte vergeben, die du selbst hast. Nötige Leserechte werden automatisch ergänzt.",
+      "selectGroup": "Alle Rechte für {group}",
+      "noPermissions": "Keine Rechte.",
+      "saved": "Rechte gespeichert. Offene Konsolen- und SFTP-Verbindungen mit entzogenen Rechten wurden getrennt.",
+      "remove": "Entfernen",
+      "removeTitle": "Sub-User entfernen?",
+      "removeDescription": "{name} verliert sofort den Zugriff; offene Konsolen- und SFTP-Verbindungen werden getrennt.",
+      "leave": "Server verlassen",
+      "leaveTitle": "Server verlassen?",
+      "leaveDescription": "Du verlierst den Zugriff auf diesen Server. Nur der Besitzer kann dich erneut hinzufügen.",
+      "errors": {
+        "user_not_found": "Es gibt kein Konto mit dieser E-Mail-Adresse.",
+        "owner": "Das ist der Besitzer des Servers.",
+        "self": "Deinen eigenen Zugang kannst du nicht ändern.",
+        "exists": "Dieser Nutzer ist bereits Sub-User.",
+        "limit": "Die Höchstzahl an Sub-Usern ist erreicht.",
+        "no_permissions": "Wähle mindestens ein Recht.",
+        "not_found": "Diesen Sub-User gibt es nicht mehr.",
+        "forbidden": "Dafür fehlt dir die Berechtigung."
+      },
+      "groups": {
+        "control": {
+          "label": "Steuerung",
+          "description": "Konsole und Power-Aktionen"
+        },
+        "user": {
+          "label": "Nutzer",
+          "description": "Sub-User dieses Servers verwalten"
+        },
+        "file": {
+          "label": "Dateien",
+          "description": "Dateimanager und SFTP"
+        },
+        "backup": {
+          "label": "Backups",
+          "description": "Sicherungen anlegen und zurückspielen"
+        },
+        "allocation": {
+          "label": "Netzwerk",
+          "description": "Ports und IP-Adressen"
+        },
+        "startup": {
+          "label": "Startparameter",
+          "description": "Variablen und Docker-Image"
+        },
+        "database": {
+          "label": "Datenbanken",
+          "description": "Datenbanken des Servers"
+        },
+        "schedule": {
+          "label": "Zeitpläne",
+          "description": "Geplante Aufgaben"
+        },
+        "settings": {
+          "label": "Einstellungen",
+          "description": "Umbenennen und Neuinstallation"
+        },
+        "activity": {
+          "label": "Aktivität",
+          "description": "Protokoll des Servers"
+        },
+        "logs": {
+          "label": "Logs",
+          "description": "Konsolen-Logs vergangener Tage"
+        },
+        "notification": {
+          "label": "Benachrichtigungen",
+          "description": "Discord-Webhooks des Servers"
+        }
+      },
+      "items": {
+        "control_console_read": "Konsole ansehen",
+        "control_console_write": "Befehle senden",
+        "control_start": "Starten",
+        "control_stop": "Stoppen",
+        "control_restart": "Neu starten",
+        "control_kill": "Hart beenden (Kill)",
+        "user_create": "Sub-User hinzufügen",
+        "user_read": "Sub-User ansehen",
+        "user_update": "Rechte ändern",
+        "user_delete": "Sub-User entfernen",
+        "file_read": "Verzeichnisse auflisten",
+        "file_read-content": "Dateien lesen und herunterladen",
+        "file_create": "Dateien anlegen und hochladen",
+        "file_update": "Dateien bearbeiten und umbenennen",
+        "file_delete": "Dateien löschen",
+        "file_archive": "Archive packen und entpacken",
+        "file_sftp": "SFTP-Zugang",
+        "backup_create": "Backups anlegen",
+        "backup_read": "Backups ansehen",
+        "backup_delete": "Backups löschen",
+        "backup_download": "Backups herunterladen",
+        "backup_restore": "Backups zurückspielen",
+        "allocation_read": "Ports ansehen",
+        "allocation_create": "Ports hinzufügen",
+        "allocation_update": "Ports ändern",
+        "allocation_delete": "Ports entfernen",
+        "startup_read": "Startparameter ansehen",
+        "startup_update": "Variablen ändern",
+        "startup_docker-image": "Docker-Image wählen",
+        "database_create": "Datenbanken anlegen",
+        "database_read": "Datenbanken ansehen",
+        "database_update": "Passwort ändern",
+        "database_delete": "Datenbanken löschen",
+        "database_view-password": "Passwort anzeigen",
+        "schedule_create": "Zeitpläne anlegen",
+        "schedule_read": "Zeitpläne ansehen",
+        "schedule_update": "Zeitpläne ändern",
+        "schedule_delete": "Zeitpläne löschen",
+        "settings_rename": "Server umbenennen",
+        "settings_reinstall": "Neu installieren",
+        "activity_read": "Aktivität ansehen",
+        "logs_read": "Logs ansehen",
+        "logs_download": "Logs herunterladen",
+        "notification_create": "Webhooks hinzufügen",
+        "notification_read": "Webhooks ansehen",
+        "notification_update": "Webhooks ändern und testen",
+        "notification_delete": "Webhooks löschen"
+      }
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "{used} von {limit} Backups belegt. Fehlgeschlagene zählen nicht.",
+      "disabled": "Für diesen Server sind keine Backups freigegeben.",
+      "new": "Backup erstellen",
+      "newDescription": "Sichert alle Dateien des Servers. Das geht auch, während er läuft; für einen konsistenten Stand ist ein gestoppter Server sicherer.",
+      "name": "Name",
+      "nameHint": "Optional; sonst Datum und Uhrzeit.",
+      "target": "Ziel",
+      "targetDefault": "{name} (Standard)",
+      "ignore": "Ausnahmen",
+      "ignoreHint": "Eine pro Zeile, wie in .gitignore (z. B. *.log oder cache/).",
+      "lock": "Sperren",
+      "lockHint": "Gesperrte Backups lassen sich nicht löschen und fallen nicht unter die Aufbewahrung.",
+      "create": "Backup starten",
+      "started": "Backup gestartet.",
+      "deleted": "Backup gelöscht.",
+      "lockedDone": "Backup gesperrt.",
+      "unlockedDone": "Sperre aufgehoben.",
+      "restoreStarted": "Wiederherstellung gestartet. Der Server ist bis dahin gesperrt.",
+      "defaultName": "Backup {date, date, medium} {date, time, short}",
+      "daemonUnavailable": "Die Node ist gerade nicht erreichbar. Laufende Backups werden abgeglichen, sobald sie wieder antwortet.",
+      "noTargets": "Es gibt kein nutzbares Backup-Ziel. Ein Admin muss eins einrichten.",
+      "emptyTitle": "Noch keine Backups",
+      "emptyDescription": "Backups sichern alle Dateien des Servers und lassen sich jederzeit zurückspielen.",
+      "columns": {
+        "backup": "Backup",
+        "status": "Status",
+        "size": "Größe",
+        "created": "Erstellt",
+        "actions": "Aktionen"
+      },
+      "status": {
+        "running": "Läuft",
+        "successful": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "restoring": "Wird zurückgespielt"
+      },
+      "locked": "Gesperrt",
+      "targetMissing": "Ziel gelöscht",
+      "progress": "Fortschritt",
+      "download": "Herunterladen",
+      "restore": "Zurückspielen",
+      "restoreTitle": "Backup zurückspielen?",
+      "restoreDescription": "Die Dateien aus „{name}“ überschreiben die aktuellen. Der Server muss gestoppt sein und bleibt gesperrt, bis die Wiederherstellung fertig ist.",
+      "truncate": "Vorher alle Dateien löschen",
+      "truncateHint": "Entfernt auch Dateien, die es beim Backup noch nicht gab.",
+      "unlock": "Sperre aufheben",
+      "cancelTitle": "Backup abbrechen?",
+      "cancelBackup": "Abbrechen",
+      "deleteTitle": "Backup löschen?",
+      "deleteDescription": "„{name}“ wird beim Ziel gelöscht. Das lässt sich nicht rückgängig machen.",
+      "errors": {
+        "forbidden": "Dafür fehlt dir das Recht.",
+        "ignore": "Höchstens 100 Ausnahmen mit je 255 Zeichen.",
+        "not_found": "Das Backup existiert nicht mehr.",
+        "disabled": "Für diesen Server sind keine Backups freigegeben.",
+        "limit": "Das Backup-Limit ist erreicht. Lösche zuerst ein altes Backup.",
+        "busy": "Für diesen Server läuft bereits ein Backup oder eine Wiederherstellung.",
+        "locked": "Das Backup ist gesperrt. Hebe die Sperre zuerst auf.",
+        "not_successful": "Nur fertige Backups lassen sich herunterladen oder zurückspielen.",
+        "suspended": "Der Server ist gesperrt.",
+        "installing": "Der Server wird gerade installiert.",
+        "importing": "Der Server wird gerade aus Pelican übernommen.",
+        "transferring": "Der Server zieht gerade auf eine andere Node um.",
+        "restoring": "Auf den Server wird gerade ein Backup zurückgespielt.",
+        "target_unavailable": "Das Backup-Ziel ist nicht nutzbar. Ein Admin muss es prüfen."
+      }
+    },
+    "schedules": {
+      "title": "Zeitpläne",
+      "description": "{count} von {max} Zeitplänen. Fällige Zeitpläne startet der Worker innerhalb weniger Sekunden.",
+      "new": "Neuer Zeitplan",
+      "emptyTitle": "Noch keine Zeitpläne",
+      "emptyDescription": "Zeitpläne führen Befehle, Power-Aktionen und Backups automatisch aus, etwa einen nächtlichen Neustart.",
+      "columns": {
+        "name": "Name",
+        "cron": "Cron",
+        "lastRun": "Letzter Lauf",
+        "nextRun": "Nächster Lauf",
+        "status": "Status",
+        "actions": "Aktionen"
+      },
+      "taskCount": "{count, plural, =0 {keine Aufgaben} one {# Aufgabe} other {# Aufgaben}}",
+      "inactive": "Inaktiv",
+      "onlyWhenOnlineShort": "Nur online",
+      "status": {
+        "running": "Läuft",
+        "requested": "Startet gleich",
+        "ok": "Erfolgreich",
+        "failed": "Fehlgeschlagen",
+        "skipped": "Übersprungen",
+        "never": "Noch nie gelaufen"
+      },
+      "settings": "Einstellungen",
+      "formDescription": "Cron-Ausdruck mit fünf Feldern; Uhrzeiten gelten in der Zeitzone {timeZone}.",
+      "name": "Name",
+      "presets": {
+        "label": "Vorlagen:",
+        "hourly": "Stündlich",
+        "daily": "Täglich 04:00",
+        "weekly": "Montags 04:00",
+        "every15": "Alle 15 Minuten"
+      },
+      "cron": {
+        "minute": "Minute",
+        "hour": "Stunde",
+        "dayOfMonth": "Tag (Monat)",
+        "month": "Monat",
+        "dayOfWeek": "Wochentag"
+      },
+      "cronHint": "Erlaubt sind Zahlen, *, Listen (1,15), Bereiche (1-5), Schritte (*/10) sowie Namen wie MON oder JAN. Wochentag 0 und 7 sind Sonntag.",
+      "preview": "Nächste Termine",
+      "previewInvalid": "Der Ausdruck ist ungültig oder hat keinen künftigen Termin.",
+      "enabled": "Aktiv",
+      "enabledHint": "Inaktive Zeitpläne laufen nur über „Jetzt ausführen“.",
+      "onlyWhenOnline": "Nur wenn der Server läuft",
+      "onlyWhenOnlineHint": "Ist der Server aus, wird der Lauf übersprungen.",
+      "save": "Speichern",
+      "create": "Zeitplan anlegen",
+      "saved": "Zeitplan gespeichert.",
+      "triggered": "Der Zeitplan startet in wenigen Sekunden.",
+      "runNow": "Jetzt ausführen",
+      "deleteTitle": "Zeitplan löschen?",
+      "deleteDescription": "Der Zeitplan „{name}“ und alle seine Aufgaben werden gelöscht. Ein laufender Durchgang endet nach der aktuellen Aufgabe.",
+      "tasks": "Aufgaben",
+      "tasksDescription": "{count} von {max} Aufgaben, der Reihe nach ausgeführt.",
+      "taskCreated": "Aufgabe hinzugefügt.",
+      "taskSaved": "Aufgabe gespeichert.",
+      "taskDeleted": "Aufgabe gelöscht.",
+      "task": {
+        "task": "Aufgabe",
+        "action": "Art",
+        "actions": {
+          "command": "Befehl",
+          "power": "Power-Aktion",
+          "backup": "Backup"
+        },
+        "command": "Befehl",
+        "commandHint": "Wird wie in der Konsole an den Server gesendet, ohne führenden Schrägstrich.",
+        "power": "Aktion",
+        "defaultTarget": "Standardziel",
+        "targetUnavailable": "Ziel nicht verfügbar",
+        "backupHint": "Ist das Backup-Limit erreicht, wird das älteste nicht gesperrte Backup gelöscht.",
+        "ignoreCount": "{count, plural, one {# Ausnahme} other {# Ausnahmen}}",
+        "offset": "Wartezeit (Sekunden)",
+        "offsetHint": "Pause vor dieser Aufgabe, höchstens 900 Sekunden.",
+        "offsetShort": "Wartezeit",
+        "seconds": "{count} s",
+        "continueOnFailure": "Bei Fehler weitermachen",
+        "continueOnFailureHint": "Schlägt diese Aufgabe fehl, laufen die folgenden trotzdem.",
+        "continuesOnFailure": "Weiter bei Fehler",
+        "add": "Aufgabe hinzufügen",
+        "editTitle": "Aufgabe bearbeiten",
+        "edit": "Bearbeiten",
+        "dialogDescription": "Du kannst nur Aufgaben anlegen, die du auch selbst ausführen darfst.",
+        "moveUp": "Nach oben",
+        "moveDown": "Nach unten",
+        "deleteTitle": "Aufgabe löschen?",
+        "deleteDescription": "Aufgabe {position} wird aus dem Zeitplan entfernt.",
+        "invalid": "Ungültige Aufgabe",
+        "emptyTitle": "Noch keine Aufgaben",
+        "emptyDescription": "Füge eine Aufgabe hinzu, damit der Zeitplan etwas tut."
+      },
+      "errors": {
+        "forbidden": "Dafür fehlt dir das Recht.",
+        "not_found": "Zeitplan oder Aufgabe nicht gefunden.",
+        "limit": "Höchstzahl an Zeitplänen erreicht.",
+        "task_limit": "Höchstzahl an Aufgaben für diesen Zeitplan erreicht.",
+        "processing": "Der Zeitplan läuft bereits.",
+        "no_tasks": "Der Zeitplan hat keine Aufgaben.",
+        "task_forbidden": "Diese Aufgabe darfst du nicht selbst ausführen.",
+        "target_not_found": "Das Backup-Ziel existiert nicht."
+      }
+    },
+    "databases": {
+      "title": "Datenbanken",
+      "description": "{used} von {limit} Datenbanken belegt.",
+      "disabled": "Für diesen Server sind keine Datenbanken freigeschaltet.",
+      "noHost": "Es gibt keinen Datenbank-Host mit freiem Platz für diesen Server. Wende dich an einen Admin.",
+      "new": "Neue Datenbank",
+      "newDescription": "Das Panel legt Datenbank und Benutzer mit einem zufälligen Passwort an.",
+      "name": "Name",
+      "nameHint": "Buchstaben, Ziffern und _; das Panel setzt „{prefix}“ davor.",
+      "remote": "Verbindungen von",
+      "remoteHint": "% erlaubt alle Adressen; sonst eine IP oder ein Muster wie 10.0.0.%.",
+      "create": "Datenbank anlegen",
+      "created": "Datenbank angelegt.",
+      "deleted": "Datenbank gelöscht.",
+      "rotated": "Neues Passwort gesetzt. Passe die Konfiguration des Servers an.",
+      "emptyTitle": "Noch keine Datenbanken",
+      "emptyDescription": "Datenbanken brauchen z. B. DarkRP, LuckPerms oder ESX.",
+      "columns": {
+        "database": "Datenbank",
+        "username": "Benutzer",
+        "host": "Host",
+        "remote": "Verbindungen von",
+        "actions": "Aktionen"
+      },
+      "showCredentials": "Zugangsdaten anzeigen",
+      "credentialsTitle": "Zugangsdaten",
+      "credentialsDescription": "Diese Daten trägst du in die Konfiguration des Servers oder Plugins ein.",
+      "details": {
+        "host": "Host",
+        "database": "Datenbank",
+        "username": "Benutzer",
+        "password": "Passwort",
+        "url": "Verbindungs-URL"
+      },
+      "rotate": "Passwort neu setzen",
+      "rotateTitle": "Neues Passwort setzen?",
+      "rotateDescription": "Das alte Passwort für {name} gilt sofort nicht mehr. Der Server verliert die Verbindung, bis seine Konfiguration angepasst ist.",
+      "deleteTitle": "Datenbank löschen?",
+      "deleteDescription": "{name} wird mit allen Tabellen und dem Benutzer gelöscht. Das lässt sich nicht rückgängig machen.",
+      "errors": {
+        "forbidden": "Dafür fehlt dir das Recht.",
+        "not_found": "Datenbank nicht gefunden.",
+        "disabled": "Für diesen Server sind keine Datenbanken freigeschaltet.",
+        "limit": "Höchstzahl an Datenbanken erreicht.",
+        "no_host": "Kein Datenbank-Host mit freiem Platz verfügbar.",
+        "exists": "Eine Datenbank mit diesem Namen gibt es schon.",
+        "host_unreachable": "Der Datenbank-Host ist nicht erreichbar.",
+        "host_error": "Der Datenbank-Host hat einen Fehler gemeldet."
+      }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "description": "{count} von {max} Discord-Webhooks. Abstürze, Backups und Transfers dieses Servers als Nachricht in deinen Kanal.",
+      "new": "Webhook hinzufügen",
+      "emptyTitle": "Noch keine Benachrichtigungen",
+      "emptyDescription": "Lass dich in Discord informieren, wenn der Server abstürzt oder ein Backup scheitert."
     }
   },
   "activity": {
@@ -2015,7 +2704,11 @@
         "control": "Steuerung",
         "files": "Dateien",
         "sftp": "SFTP",
-        "manage": "Verwaltung"
+        "manage": "Verwaltung",
+        "users": "Nutzer",
+        "backups": "Backups",
+        "schedules": "Zeitpläne",
+        "databases": "Datenbanken"
       },
       "account": {
         "auth": "Anmeldungen",
@@ -2123,10 +2816,56 @@
       "server_sftp_create-directory": "Ordner {path} per SFTP angelegt",
       "admin_server_import_started": "{direction, select, revert {Dateien an Pelican zurückgegeben} other {Dateien aus Pelican übernommen}}",
       "admin_server_import_ready": "Dateien aus Pelican angekommen, Server freigegeben",
+      "admin_server_transfer_started": "Transfer von {from} nach {to} gestartet",
+      "admin_server_transfer_cancelled": "Transfer nach {to} abgebrochen",
+      "server_transfer_completed": "Von {from} nach {to} umgezogen",
+      "server_transfer_failed": "Transfer nach {to} fehlgeschlagen: {error}",
       "admin_import_read": "Pelican ausgelesen ({servers, plural, one {# Server} other {# Server}})",
       "admin_import_applied": "Import aus Pelican übernommen ({servers, plural, one {# Server} other {# Server}})",
       "admin_import_completed": "Import aus Pelican abgeschlossen ({servers, plural, one {# Server} other {# Server}})",
-      "admin_import_discarded": "Import-Vorschau verworfen"
+      "admin_import_discarded": "Import-Vorschau verworfen",
+      "server_subuser_created": "Sub-User {email} hinzugefügt",
+      "server_subuser_updated": "Rechte von {email} geändert",
+      "server_subuser_deleted": "Sub-User {email} entfernt",
+      "account_api-key_created": "API-Schlüssel „{name}“ angelegt",
+      "account_api-key_deleted": "API-Schlüssel „{name}“ gelöscht",
+      "server_backup_created": "Backup {name} gestartet",
+      "server_backup_completed": "Backup {name} fertig",
+      "server_backup_failed": "Backup {name} fehlgeschlagen",
+      "server_backup_deleted": "Backup {name} gelöscht",
+      "server_backup_locked": "Backup {name} gesperrt",
+      "server_backup_unlocked": "Sperre von Backup {name} aufgehoben",
+      "server_backup_restore": "Backup {name} wird zurückgespielt",
+      "server_backup_restored": "Backup {name} zurückgespielt",
+      "server_backup_restore_failed": "Zurückspielen von Backup {name} fehlgeschlagen",
+      "server_backup_download": "Backup {name} heruntergeladen",
+      "admin_backup-target_created": "Backup-Ziel {name} angelegt",
+      "admin_backup-target_updated": "Backup-Ziel {name} geändert",
+      "admin_backup-target_deleted": "Backup-Ziel {name} gelöscht",
+      "admin_backup-target_connected": "Backup-Ziel {name} mit dem Konto verbunden",
+      "server_schedule_created": "Zeitplan {name} angelegt",
+      "server_schedule_updated": "Zeitplan {name} geändert",
+      "server_schedule_deleted": "Zeitplan {name} gelöscht",
+      "server_schedule_triggered": "Zeitplan {name} manuell gestartet",
+      "server_schedule_failed": "Zeitplan {name} fehlgeschlagen: {error}",
+      "server_schedule_task_created": "Aufgabe in Zeitplan {name} hinzugefügt",
+      "server_schedule_task_updated": "Aufgabe in Zeitplan {name} geändert",
+      "server_schedule_task_deleted": "Aufgabe aus Zeitplan {name} gelöscht",
+      "server_database_created": "Datenbank {name} angelegt",
+      "server_database_password_rotated": "Passwort der Datenbank {name} neu gesetzt",
+      "server_database_deleted": "Datenbank {name} gelöscht",
+      "admin_database-host_created": "Datenbank-Host {name} angelegt",
+      "admin_database-host_updated": "Datenbank-Host {name} geändert",
+      "admin_database-host_deleted": "Datenbank-Host {name} gelöscht",
+      "server_crashed": "Server abgestürzt (Exit-Code {code}, {crashes, plural, one {# Absturz} other {# Abstürze}} in 10 Minuten)",
+      "server_notification_created": "Benachrichtigung {name} angelegt",
+      "server_notification_updated": "Benachrichtigung {name} geändert",
+      "server_notification_deleted": "Benachrichtigung {name} gelöscht",
+      "server_notification_tested": "Testnachricht an {name} gesendet",
+      "admin_notification_created": "Globale Benachrichtigung {name} angelegt",
+      "admin_notification_updated": "Globale Benachrichtigung {name} geändert",
+      "admin_notification_deleted": "Globale Benachrichtigung {name} gelöscht",
+      "admin_notification_tested": "Testnachricht an {name} gesendet"
     },
     "properties": {
       "path": "Pfad",
@@ -2171,7 +2910,110 @@
       "via": "Über",
       "permissions": "Rechte",
       "variablesCreated": "Neue Variablen",
-      "variablesRemoved": "Entfernte Variablen"
+      "variablesRemoved": "Entfernte Variablen",
+      "target": "Ziel",
+      "truncate": "Vorher alles gelöscht",
+      "retention": "Aufbewahrungsregel",
+      "account": "Konto",
+      "type": "Typ",
+      "backup": "Backup"
+    },
+    "viaApi": "API"
+  },
+  "notifications": {
+    "webhookTitle": "Discord-Webhook",
+    "webhookDescription": "In Discord unter Servereinstellungen → Integrationen → Webhooks einen Webhook anlegen und seine Adresse kopieren.",
+    "name": "Name",
+    "nameHint": "Nur zur Unterscheidung im Panel, z. B. „#server-status“.",
+    "webhookUrl": "Webhook-Adresse",
+    "webhookHint": "Nur Adressen von discord.com. Sie wird verschlüsselt gespeichert und nicht wieder angezeigt.",
+    "webhookKeep": "Gespeichert: {webhook}. Leer lassen, um sie zu behalten.",
+    "locale": "Sprache der Nachrichten",
+    "localeHint": "Unabhängig von der Sprache im Panel.",
+    "locales": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "enabled": "Aktiv",
+    "enabledDescription": "Ausgeschaltet verschickt das Panel nichts an diesen Webhook.",
+    "eventsTitle": "Ereignisse",
+    "eventsDescriptionGlobal": "Server-Ereignisse kommen von allen Servern, Node-Ereignisse nur hier.",
+    "eventsDescriptionServer": "Nur Ereignisse dieses Servers.",
+    "groups": {
+      "server": "Server",
+      "backups": "Backups",
+      "transfers": "Transfers",
+      "nodes": "Nodes"
+    },
+    "events": {
+      "server_crashed": {
+        "label": "Server abgestürzt",
+        "description": "Der Server hat sich unerwartet beendet; mit Exit-Code und ob er neu startet."
+      },
+      "server_install_failed": {
+        "label": "Installation fehlgeschlagen",
+        "description": "Das Install-Skript ist bei Installation oder Neuinstallation gescheitert."
+      },
+      "backup_completed": {
+        "label": "Backup erstellt",
+        "description": "Jedes erfolgreich abgeschlossene Backup."
+      },
+      "backup_failed": {
+        "label": "Backup fehlgeschlagen",
+        "description": "Ein Backup ist gescheitert oder wurde abgebrochen."
+      },
+      "backup_restore_failed": {
+        "label": "Wiederherstellung fehlgeschlagen",
+        "description": "Ein Backup ließ sich nicht zurückspielen."
+      },
+      "transfer_completed": {
+        "label": "Transfer abgeschlossen",
+        "description": "Der Server ist auf eine andere Node umgezogen."
+      },
+      "transfer_failed": {
+        "label": "Transfer fehlgeschlagen",
+        "description": "Ein Umzug ist gescheitert; der Server bleibt auf der alten Node."
+      },
+      "node_offline": {
+        "label": "Node nicht erreichbar",
+        "description": "Eine Node antwortet seit drei Minuten nicht mehr."
+      },
+      "node_online": {
+        "label": "Node wieder erreichbar",
+        "description": "Eine ausgefallene Node antwortet wieder, mit Dauer des Ausfalls."
+      }
+    },
+    "create": "Anlegen",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "created": "Angelegt. Schick eine Testnachricht, um den Webhook zu prüfen.",
+    "test": "Testnachricht",
+    "testSent": "Testnachricht gesendet. Sieh im Discord-Kanal nach.",
+    "testFailed": "Testnachricht nicht zugestellt: {message}",
+    "deleteTitle": "Benachrichtigung löschen?",
+    "deleteDescription": "An {name} werden keine Nachrichten mehr geschickt; noch nicht zugestellte verfallen. Den Webhook in Discord löschst du dort.",
+    "lastError": "Letzter Fehler beim Zustellen: {error}",
+    "disabledAfterError": "Ausgeschaltet, weil Discord den Webhook nicht mehr kennt: {error} Trag eine neue Adresse ein und schalte das Ziel wieder ein.",
+    "columns": {
+      "name": "Name",
+      "events": "Ereignisse",
+      "status": "Status",
+      "lastSent": "Zuletzt gesendet"
+    },
+    "eventCount": "{count, plural, one {# Ereignis} other {# Ereignisse}}",
+    "status": {
+      "active": "Aktiv",
+      "disabled": "Aus",
+      "error": "Fehler"
+    },
+    "pending": "{count} ausstehend",
+    "never": "Noch nie",
+    "errors": {
+      "not_found": "Diese Benachrichtigung gibt es nicht mehr.",
+      "limit": "Die Höchstzahl an Benachrichtigungen ist erreicht.",
+      "webhook_required": "Pflichtfeld.",
+      "unreadable": "Die gespeicherte Adresse lässt sich nicht entschlüsseln (APP_KEY geändert?). Trag sie neu ein.",
+      "forbidden": "Dafür fehlt dir die Berechtigung."
     }
   }
 }

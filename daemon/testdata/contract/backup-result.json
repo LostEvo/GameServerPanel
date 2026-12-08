@@ -1,0 +1,8 @@
+{
+  "successful": true,
+  "checksum": "sha256:abababababababababababababababababababababababababababababababab",
+  "bytes": 2048,
+  "params": {
+    "token": "{\"access_token\":\"neu\",\"token_type\":\"Bearer\",\"refresh_token\":\"r\",\"expiry\":\"2026-12-08T11:00:00Z\"}"
+  }
+}

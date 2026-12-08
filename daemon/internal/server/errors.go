@@ -21,4 +21,6 @@ var (
 	ErrDockerFailure = &Error{"docker_unavailable", http.StatusServiceUnavailable, "Docker ist nicht erreichbar."}
 	ErrImporting     = &Error{"server_importing", http.StatusConflict, "Die Dateien des Servers werden gerade übernommen."}
 	ErrFileJobs      = &Error{"file_jobs_running", http.StatusConflict, "Für den Server laufen noch Datei-Aufträge."}
+	ErrRestoring     = &Error{"server_restoring", http.StatusConflict, "Ein Backup wird gerade wiederhergestellt."}
+	ErrTransferring  = &Error{"server_transferring", http.StatusConflict, "Der Server wird gerade auf eine andere Node übertragen."}
 )

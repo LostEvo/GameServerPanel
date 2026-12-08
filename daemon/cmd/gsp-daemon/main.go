@@ -17,6 +17,7 @@ import (
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/activity"
 	"github.com/lostevo/gameserverpanel/daemon/internal/api"
+	"github.com/lostevo/gameserverpanel/daemon/internal/backup"
 	"github.com/lostevo/gameserverpanel/daemon/internal/config"
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
 	"github.com/lostevo/gameserverpanel/daemon/internal/files"
@@ -27,6 +28,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/sftpd"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
+	"github.com/lostevo/gameserverpanel/daemon/internal/transfer"
 	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
 
@@ -258,18 +260,56 @@ func run(configPath string, logger *slog.Logger) error {
 	}
 	defer mover.Wait()
 
-	server := api.New(api.Options{
-		Config:   cfg,
-		Host:     h,
-		Metrics:  buffer,
-		Docker:   dockerClient,
+	// rclone legt Uploads ohne bekannte Größe vorher als Datei ab; dafür das Datenverzeichnis statt /tmp
+	// Reste eines abgebrochenen Laufs verwerfen (gehört allein dem Daemon)
+	if err := os.RemoveAll(cfg.TempDirectory()); err != nil {
+		logger.Warn("Temp-Verzeichnis nicht geleert", "error", err)
+	}
+	if err := os.MkdirAll(cfg.TempDirectory(), 0o700); err != nil {
+		return fmt.Errorf("Temp-Verzeichnis nicht anlegbar: %w", err)
+	}
+	if err := os.Setenv("TMPDIR", cfg.TempDirectory()); err != nil {
+		return err
+	}
+	backups := backup.New(backup.Options{
+		Panel:    panelClient,
 		Servers:  manager,
-		Tokens:   verifier,
-		Activity: activityQueue,
-		SFTP:     sftpServer,
-		Imports:  mover,
+		LocalDir: cfg.BackupsDirectory(),
 		Logger:   logger,
-		Version:  version.Version,
+	})
+	defer backups.Shutdown()
+	if removed := backup.RemovePartial(cfg.BackupsDirectory()); removed > 0 {
+		logger.Info("Unfertige lokale Backups entfernt", "files", removed)
+	}
+
+	transfers, err := transfer.New(transfer.Options{
+		Panel:      panelClient,
+		Servers:    manager,
+		StateDir:   cfg.TransfersDirectory(),
+		BackupsDir: cfg.BackupsDirectory(),
+		VolumesDir: cfg.VolumesDirectory(),
+		Logger:     logger,
+	})
+	if err != nil {
+		return fmt.Errorf("Transfers nicht nutzbar: %w", err)
+	}
+	transfers.Recover()
+	defer transfers.Shutdown()
+
+	server := api.New(api.Options{
+		Config:    cfg,
+		Host:      h,
+		Metrics:   buffer,
+		Docker:    dockerClient,
+		Servers:   manager,
+		Tokens:    verifier,
+		Activity:  activityQueue,
+		SFTP:      sftpServer,
+		Imports:   mover,
+		Backups:   backups,
+		Transfers: transfers,
+		Logger:    logger,
+		Version:   version.Version,
 	})
 	if err := server.ResetUploads(); err != nil {
 		logger.Warn("Reste alter Uploads nicht gelöscht", "error", err)

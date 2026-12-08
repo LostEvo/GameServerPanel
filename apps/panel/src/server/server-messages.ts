@@ -7,12 +7,14 @@ import type { DaemonFailure, ServerError } from "./services/servers";
 const DAEMON_CODES = new Set([
   "server_not_found",
   "server_installing",
+  "server_restoring",
   "server_suspended",
   "server_not_running",
   "server_running",
   "disk_exceeded",
   "docker_unavailable",
   "server_importing",
+  "server_transferring",
   "file_jobs_running",
   "import_unavailable",
   "import_source_missing",
@@ -21,6 +23,18 @@ const DAEMON_CODES = new Set([
   "import_target_not_empty",
   "import_invalid_state",
   "import_busy",
+  "backup_running",
+  "backup_restoring",
+  "backup_not_found",
+  "backup_missing",
+  "backups_disabled",
+  "panel_unavailable",
+  "transfer_running",
+  "transfer_server_exists",
+  "transfer_target_not_empty",
+  "transfer_invalid_state",
+  "transfer_failed",
+  "transfers_disabled",
 ]);
 
 /** Verständliche Meldung für einen Fehler des Daemons; bekannte Fehlercodes haben Vorrang. */

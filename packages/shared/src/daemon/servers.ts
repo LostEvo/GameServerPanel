@@ -109,6 +109,10 @@ export const daemonServerStateSchema = z.object({
   uuid: z.uuid(),
   state: z.enum(SERVER_POWER_STATES),
   installing: z.boolean(),
+  /** Ein Backup wird zurückgespielt: Start, Dateien und SFTP sind bis dahin gesperrt */
+  restoring: z.boolean(),
+  /** Transfer auf eine andere Node (Quelle) oder von dort (Ziel): Start, Dateien und SFTP ruhen */
+  transferring: z.boolean().default(false),
   /** Gesperrt: der Daemon nimmt weder Start noch Befehle an */
   suspended: z.boolean(),
   /** Belegter Speicher des Volumes in Byte (Messung höchstens 60 s alt) */
@@ -151,6 +155,8 @@ export const commandRequestSchema = z.object({ command: z.string().min(1).max(40
 export const DAEMON_SERVER_ERRORS = [
   "server_not_found",
   "server_installing",
+  "server_restoring",
+  "server_transferring",
   "server_suspended",
   "server_not_running",
   "server_running",
@@ -177,3 +183,15 @@ export const remoteInstallResultSchema = z.object({
   reinstall: z.boolean(),
 });
 export type RemoteInstallResult = z.infer<typeof remoteInstallResultSchema>;
+
+/** POST /api/remote/servers/{uuid}/crash – der Daemon meldet einen Absturz. */
+export const remoteCrashSchema = z.object({
+  exitCode: z.number().int(),
+  oomKilled: z.boolean(),
+  /** Abstürze der letzten 10 Minuten, dieser eingeschlossen */
+  crashes: z.number().int().min(1).max(1000),
+  /** Sekunden bis zum automatischen Neustart; 0 = kein Neustart */
+  restartIn: z.number().int().min(0).max(86_400),
+  at: z.iso.datetime({ offset: true }),
+});
+export type RemoteCrash = z.infer<typeof remoteCrashSchema>;

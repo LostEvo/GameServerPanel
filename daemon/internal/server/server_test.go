@@ -60,8 +60,11 @@ func newFixture(t *testing.T) *fixture {
 		TermTimeout:     300 * time.Millisecond,
 		CrashBackoff:    []time.Duration{20 * time.Millisecond, 40 * time.Millisecond},
 	}
+	manager := server.NewManager(env, filepath.Join(dir, "servers"))
+	// Läuft nach Testende noch ein Server, schreibt er sonst weiter in das schon gelöschte TempDir.
+	t.Cleanup(manager.Shutdown)
 	return &fixture{
-		manager:  server.NewManager(env, filepath.Join(dir, "servers")),
+		manager:  manager,
 		runtime:  runtime,
 		reporter: reporter,
 		env:      env,
@@ -291,6 +294,20 @@ func TestCrashRestartsWithLimit(t *testing.T) {
 	if snapshot.State != server.StateOffline || snapshot.LastError == nil || !strings.Contains(*snapshot.LastError, "kein automatischer Neustart") {
 		t.Errorf("nach drei Abstürzen: %+v", snapshot)
 	}
+	// Jeder Absturz wird gemeldet; die ersten beiden mit Neustart, der dritte ohne
+	for crash := 1; crash <= 3; crash++ {
+		select {
+		case report := <-f.reporter.Crashes:
+			if report.Crashes != crash || report.ExitCode == 0 || report.At.IsZero() {
+				t.Errorf("Meldung %d: %+v", crash, report)
+			}
+			if wantRestart := crash < 3; (report.RestartIn > 0) != wantRestart {
+				t.Errorf("Meldung %d: Neustart in %d s", crash, report.RestartIn)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("Absturz %d nicht gemeldet", crash)
+		}
+	}
 }
 
 func TestRestartAndSuspend(t *testing.T) {
@@ -320,12 +337,20 @@ func TestRestartAndSuspend(t *testing.T) {
 func TestInstallRunsScriptAndReports(t *testing.T) {
 	f := newFixture(t)
 	instance := f.put(t, testConfig())
+	// Der Installer wartet, bis der Start-Versuch geprüft ist; sonst startet der Server je nach Timing
+	// wirklich und schreibt nach Testende noch Konfigurationsdateien.
+	release := make(chan struct{})
+	f.runtime.Programs["installer"] = func(c *servertest.Container, in *bufio.Scanner, out io.Writer) int {
+		<-release
+		return servertest.InstallProgram(c, in, out)
+	}
 	if err := instance.Install(false); err != nil {
 		t.Fatal(err)
 	}
-	if err := instance.Start(); !errors.Is(err, server.ErrInstalling) && err != nil {
+	if err := instance.Start(); !errors.Is(err, server.ErrInstalling) {
 		t.Errorf("Start während der Installation: %v", err)
 	}
+	close(release)
 	select {
 	case report := <-f.reporter.Done:
 		if report != testUUID+" successful=true reinstall=false" {
@@ -538,4 +563,46 @@ func TestParseConfigRejectsReservedAndUnknown(t *testing.T) {
 	if _, err := server.ParseConfig([]byte(`{"uuid":"` + testUUID + `","fremd":1}`)); err == nil {
 		t.Error("unbekanntes Feld sollte abgelehnt werden")
 	}
+}
+
+func TestTransferStopsAndBlocksServer(t *testing.T) {
+	f := newFixture(t)
+	instance := f.put(t, testConfig())
+	if err := instance.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, instance, server.StateRunning)
+	if err := instance.BeginTransfer(); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.BeginTransfer(); !errors.Is(err, server.ErrTransferring) {
+		t.Fatalf("zweiter Transfer: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := instance.StopForTransfer(ctx); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := instance.Snapshot()
+	if snapshot.State != server.StateOffline || !snapshot.Transferring || snapshot.Crashes != 0 {
+		t.Fatalf("nach dem Stopp: %+v", snapshot)
+	}
+	for name, err := range map[string]error{
+		"Start":        instance.Start(),
+		"Installation": instance.Install(true),
+		"Restore":      instance.BeginRestore(),
+		"Import":       instance.BeginImport(),
+	} {
+		if !errors.Is(err, server.ErrTransferring) {
+			t.Errorf("%s während des Transfers: %v", name, err)
+		}
+	}
+	if err := f.manager.Delete(context.Background(), testUUID); !errors.Is(err, server.ErrTransferring) {
+		t.Errorf("Löschen während des Transfers: %v", err)
+	}
+	instance.EndTransfer()
+	if err := instance.Start(); err != nil {
+		t.Fatalf("Start nach dem Transfer: %v", err)
+	}
+	waitState(t, instance, server.StateRunning)
 }

@@ -37,6 +37,12 @@ import {
   type DaemonImportDirection,
   type DaemonImportStatus,
 } from "../daemon/imports";
+import { daemonBackupJobListSchema, type DaemonBackupJob } from "../daemon/backups";
+import {
+  daemonTransferStatusSchema,
+  type DaemonTransferSend,
+  type DaemonTransferStatus,
+} from "../daemon/transfers";
 import {
   daemonMetricsSchema,
   daemonSystemSchema,
@@ -318,6 +324,56 @@ export async function forgetDaemonImport(
   options?: DaemonRequestOptions,
 ): Promise<void> {
   await daemonSend(target, "DELETE", `${serverPath(uuid)}/import`, undefined, null, options);
+}
+
+// ───────────────────────────── Transfers ─────────────────────────────
+
+/** Bereitet die Ziel-Node vor: Der Server wird dort leer und gesperrt angelegt. */
+export async function prepareDaemonTransfer(
+  target: DaemonTarget,
+  config: DaemonServerConfig,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "POST", "/api/transfers", config, null, options);
+}
+
+/** Empfangs-Endpunkt der Ziel-Node, an den die Quelle die Dateien schickt. */
+export function daemonTransferArchiveUrl(
+  target: Pick<DaemonTarget, "scheme" | "fqdn" | "daemonPort">,
+  uuid: string,
+): string {
+  return `${daemonBaseUrl(target)}/api/transfers/${encodeURIComponent(uuid)}/archive`;
+}
+
+/** Startet auf der Quelle das Senden an die Ziel-Node (läuft im Hintergrund). */
+export async function sendDaemonTransfer(
+  target: DaemonTarget,
+  uuid: string,
+  request: DaemonTransferSend,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "POST", `${serverPath(uuid)}/transfer`, request, null, options);
+}
+
+/** Stand des Transfers auf einer Node (Quelle oder Ziel). */
+export function fetchDaemonTransfer(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonTransferStatus> {
+  return daemonGet(target, `${serverPath(uuid)}/transfer`, daemonTransferStatusSchema, options);
+}
+
+/** Bricht das Senden ab bzw. gibt den Server auf der Quelle wieder frei. */
+export async function abortDaemonTransfer(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "DELETE", `${serverPath(uuid)}/transfer`, undefined, null, {
+    timeoutMs: 60_000,
+    ...options,
+  });
 }
 
 export function fetchDaemonServers(
@@ -639,4 +695,64 @@ export async function cancelDaemonFileJob(
     throw new DaemonError("http", "Der Auftrag existiert nicht.", 404, "job_not_found");
   }
   await daemonSend(target, "DELETE", `${serverPath(uuid)}/files/jobs/${id}`, undefined, null, options);
+}
+
+const backupUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function backupPath(uuid: string, backup: string, suffix = ""): string {
+  if (!backupUuidPattern.test(backup)) {
+    throw new DaemonError("http", "Ungültige Backup-UUID.", 400, "invalid_backup");
+  }
+  return `${serverPath(uuid)}/backups/${backup}${suffix}`;
+}
+
+/** Laufender Backup-Auftrag des Servers (höchstens einer). */
+export async function listDaemonBackupJobs(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonBackupJob[]> {
+  return (await daemonGet(target, `${serverPath(uuid)}/backups`, daemonBackupJobListSchema, options)).jobs;
+}
+
+/** Startet ein Backup; Ziel und Ausnahmen holt der Daemon beim Panel, das Ergebnis meldet er dorthin. */
+export async function createDaemonBackup(
+  target: DaemonTarget,
+  uuid: string,
+  backup: string,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  if (!backupUuidPattern.test(backup)) {
+    throw new DaemonError("http", "Ungültige Backup-UUID.", 400, "invalid_backup");
+  }
+  await daemonSend(target, "POST", `${serverPath(uuid)}/backups`, { backup }, null, options);
+}
+
+/** Spielt ein Backup zurück; truncate löscht vorher alle Dateien des Servers. */
+export async function restoreDaemonBackup(
+  target: DaemonTarget,
+  uuid: string,
+  backup: string,
+  truncate: boolean,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "POST", backupPath(uuid, backup, "/restore"), { truncate }, null, options);
+}
+
+/** Löscht ein Backup beim Ziel; ein laufendes Anlegen wird abgebrochen. */
+export async function deleteDaemonBackup(
+  target: DaemonTarget,
+  uuid: string,
+  backup: string,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "DELETE", backupPath(uuid, backup), undefined, null, {
+    timeoutMs: 60_000,
+    ...options,
+  });
+}
+
+/** Pfad des Downloads im Daemon; der Browser hängt ?token= an. */
+export function daemonBackupDownloadPath(uuid: string, backup: string): string {
+  return backupPath(uuid, backup, "/download");
 }
