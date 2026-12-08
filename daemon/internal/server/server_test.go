@@ -323,12 +323,20 @@ func TestRestartAndSuspend(t *testing.T) {
 func TestInstallRunsScriptAndReports(t *testing.T) {
 	f := newFixture(t)
 	instance := f.put(t, testConfig())
+	// Der Installer wartet, bis der Start-Versuch geprüft ist; sonst startet der Server je nach Timing
+	// wirklich und schreibt nach Testende noch Konfigurationsdateien.
+	release := make(chan struct{})
+	f.runtime.Programs["installer"] = func(c *servertest.Container, in *bufio.Scanner, out io.Writer) int {
+		<-release
+		return servertest.InstallProgram(c, in, out)
+	}
 	if err := instance.Install(false); err != nil {
 		t.Fatal(err)
 	}
-	if err := instance.Start(); !errors.Is(err, server.ErrInstalling) && err != nil {
+	if err := instance.Start(); !errors.Is(err, server.ErrInstalling) {
 		t.Errorf("Start während der Installation: %v", err)
 	}
+	close(release)
 	select {
 	case report := <-f.reporter.Done:
 		if report != testUUID+" successful=true reinstall=false" {
