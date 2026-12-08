@@ -39,6 +39,9 @@ func (s *Server) Install(reinstall bool) error {
 	case s.restoring:
 		s.mu.Unlock()
 		return ErrRestoring
+	case s.transferring:
+		s.mu.Unlock()
+		return ErrTransferring
 	}
 	if s.crashTimer != nil {
 		s.crashTimer.Stop()

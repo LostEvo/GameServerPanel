@@ -23,6 +23,7 @@ const BACKUP_ERROR_CODES: Record<Exclude<BackupError, "not_found">, string> = {
   installing: "server_installing",
   importing: "server_importing",
   restoring: "server_restoring",
+  transferring: "server_transferring",
   target_unavailable: "backup_target_unavailable",
 };
 
@@ -49,6 +50,8 @@ export function serverResultResponse(result: ServerResult): Response {
       return jsonError(404, "not_found");
     case "importing":
       return jsonError(409, "server_importing");
+    case "transferring":
+      return jsonError(409, "server_transferring");
     case "suspended":
       return jsonError(409, "server_suspended");
     case "installing":

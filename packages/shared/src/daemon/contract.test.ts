@@ -15,6 +15,11 @@ import {
   daemonUploadStateSchema,
 } from "./files";
 import { daemonImportStatusSchema } from "./imports";
+import {
+  daemonTransferSendSchema,
+  daemonTransferStatusSchema,
+  remoteTransferResultSchema,
+} from "./transfers";
 import { daemonBackupJobListSchema, remoteBackupResultSchema, remoteRestoreResultSchema } from "./backups";
 import { applyRefreshedParams } from "../backups/targets";
 import { DAEMON_API_VERSION, daemonMetricsSchema, daemonSystemSchema } from "./protocol";
@@ -128,5 +133,18 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(none.source.exists).toBe(true);
     const imported = daemonImportStatusSchema.parse(contract("import-status-imported"));
     expect(imported).toMatchObject({ state: "imported", direction: "import", method: "rename" });
+  });
+
+  it("Transfer-Zustand, Auftrag und Meldung passen zu den Schemas", () => {
+    expect(daemonTransferStatusSchema.parse(contract("transfer-status"))).toMatchObject({
+      direction: "outgoing",
+      state: "sending",
+      done: 1024,
+      total: 4096,
+    });
+    expect(daemonTransferStatusSchema.parse(contract("transfer-status-none")).state).toBe("none");
+    expect(daemonTransferSendSchema.parse(contract("transfer-send")).backups).toHaveLength(1);
+    expect(remoteTransferResultSchema.parse(contract("transfer-result")).successful).toBe(false);
+    expect(daemonServerStateSchema.parse(contract("server-state")).transferring).toBe(false);
   });
 });

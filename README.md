@@ -61,6 +61,7 @@ REST-API mit API-Schlüsseln für Skripte und Bots: [`docs/API.md`](docs/API.md)
 
 Backups lokal, nach S3, SFTP, OneDrive, Google Drive oder Dropbox: [`docs/BACKUPS.md`](docs/BACKUPS.md).
 Datenbanken für Gameserver auf eigenen MariaDB/MySQL-Hosts: [`docs/DATABASES.md`](docs/DATABASES.md).
+Server zwischen Nodes umziehen: [`docs/TRANSFERS.md`](docs/TRANSFERS.md).
 Zeitpläne führen Befehle, Power-Aktionen und Backups per Cron aus; dafür muss der Worker laufen.
 
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.

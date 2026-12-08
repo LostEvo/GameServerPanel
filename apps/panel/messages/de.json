@@ -1404,7 +1404,8 @@
         "details": "Details",
         "build": "Ressourcen",
         "startup": "Startparameter",
-        "manage": "Verwaltung"
+        "manage": "Verwaltung",
+        "transfer": "Transfer"
       },
       "form": {
         "general": "Allgemein",
@@ -1498,6 +1499,51 @@
         "deleteNameMismatch": "Der Name stimmt nicht überein.",
         "force": "Auch löschen, wenn die Node nicht erreichbar ist",
         "forceHint": "Dateien bleiben dann auf der Node liegen und müssen von Hand entfernt werden."
+      },
+      "transfer": {
+        "title": "Transfer",
+        "formTitle": "Auf andere Node übertragen",
+        "formDescription": "Ziel-Node und die Ports, unter denen der Server dort erreichbar sein soll.",
+        "targetNode": "Ziel-Node",
+        "start": "Transfer starten",
+        "started": "Transfer gestartet.",
+        "cancelled": "Transfer abgebrochen.",
+        "notice": "Der Server liegt auf {node}. Beim Transfer wird er gestoppt, seine Dateien und lokalen Backups werden zur Ziel-Node kopiert und dort geprüft. Erst danach wechselt er die Node und wird auf der alten gelöscht. Adresse und Port ändern sich auf die hier gewählten.",
+        "blocked": "Der Server lässt sich gerade nicht übertragen (Installation, Import, Wiederherstellung oder fehlgeschlagene Installation).",
+        "noNodes": "Es gibt keine andere Node, auf die der Server ziehen könnte.",
+        "activeTitle": "Transfer läuft",
+        "activeDescription": "Gestartet {started}. {backups, plural, =0 {Keine lokalen Backups.} one {# lokales Backup zieht mit um.} other {# lokale Backups ziehen mit um.}}",
+        "progress": "Fortschritt des Transfers",
+        "cancel": "Transfer abbrechen",
+        "cancelConfirm": "Transfer abbrechen?",
+        "cancelDescription": "Der Server bleibt auf der bisherigen Node und wird dort wieder freigegeben. Bereits kopierte Dateien werden auf der Ziel-Node gelöscht.",
+        "historyTitle": "Bisherige Transfers",
+        "cleanupPending": "Eine Node ist noch nicht aufgeräumt; das Panel versucht es beim nächsten Aufruf erneut.",
+        "columns": {
+          "route": "Von → nach",
+          "status": "Status",
+          "started": "Gestartet",
+          "finished": "Beendet"
+        },
+        "status": {
+          "PENDING": "Wird vorbereitet",
+          "RUNNING": "Läuft",
+          "SUCCESS": "Erfolgreich",
+          "FAILED": "Fehlgeschlagen"
+        },
+        "errors": {
+          "not_found": "Der Server existiert nicht mehr.",
+          "node_not_found": "Die Ziel-Node existiert nicht.",
+          "same_node": "Der Server liegt bereits auf dieser Node.",
+          "busy": "Der Server lässt sich gerade nicht übertragen.",
+          "backup_running": "Für den Server läuft gerade ein Backup. Warte, bis es fertig ist.",
+          "allocation_unavailable": "Mindestens ein gewählter Port ist auf der Ziel-Node nicht mehr frei.",
+          "capacity_memory": "Auf der Ziel-Node ist nicht genug Arbeitsspeicher frei.",
+          "capacity_disk": "Auf der Ziel-Node ist nicht genug Speicherplatz frei.",
+          "not_running": "Es läuft kein Transfer.",
+          "daemon_source": "Die bisherige Node hat den Transfer abgelehnt: {message}",
+          "daemon_target": "Die Ziel-Node hat den Transfer abgelehnt: {message}"
+        }
       }
     },
     "import": {
@@ -1857,7 +1903,8 @@
       "installFailed": "Die Installation ist fehlgeschlagen. Prüfe die Variablen und starte eine Neuinstallation.",
       "installing": "Der Server wird installiert. Das kann einige Minuten dauern.",
       "suspended": "Der Server ist gesperrt und kann nicht gestartet werden.",
-      "importing": "Dieser Server wird gerade aus Pelican übernommen. Konsole, Dateien und Power-Aktionen sind verfügbar, sobald seine Dateien hier angekommen sind."
+      "importing": "Dieser Server wird gerade aus Pelican übernommen. Konsole, Dateien und Power-Aktionen sind verfügbar, sobald seine Dateien hier angekommen sind.",
+      "transferring": "Dieser Server zieht gerade auf eine andere Node um. Konsole, Dateien und Power-Aktionen sind danach wieder verfügbar; Adresse und Port können sich dabei ändern."
     },
     "startup": {
       "command": "Startbefehl",
@@ -1893,6 +1940,7 @@
       "daemon": "Der Daemon hat die Aktion abgelehnt.",
       "forbidden": "Dafür fehlt dir die Berechtigung.",
       "importing": "Der Server wird gerade aus Pelican übernommen.",
+      "transferring": "Der Server zieht gerade auf eine andere Node um.",
       "suspended": "Der Server ist gesperrt."
     },
     "daemonErrors": {
@@ -1910,6 +1958,13 @@
       "http": "Die Node antwortete mit HTTP {status}: {message}",
       "invalid_response": "Die Antwort der Node war ungültig. Passt die Daemon-Version zum Panel?",
       "server_importing": "Die Dateien des Servers werden gerade verschoben.",
+      "server_transferring": "Der Server wird gerade auf eine andere Node übertragen.",
+      "transfer_running": "Für diesen Server läuft auf der Node bereits ein Transfer.",
+      "transfer_server_exists": "Der Server existiert auf der Ziel-Node bereits.",
+      "transfer_target_not_empty": "Auf der Ziel-Node liegen bereits Dateien für diesen Server.",
+      "transfer_invalid_state": "Der Transfer ist auf der Node in einem anderen Zustand.",
+      "transfer_failed": "Der Transfer ist auf der Node fehlgeschlagen.",
+      "transfers_disabled": "Die Node unterstützt keine Transfers (Daemon zu alt?).",
       "file_jobs_running": "Auf dem Server laufen noch Dateiaufträge (z. B. Entpacken). Warte, bis sie fertig sind.",
       "import_unavailable": "Der Daemon auf dieser Node unterstützt den Pelican-Import nicht. Aktualisiere ihn.",
       "import_source_missing": "Auf der Node gibt es keine Pelican-Dateien für diesen Server (/var/lib/pelican/volumes/<uuid>). Liegt der Server in Pelican auf einer anderen Node?",
@@ -1978,7 +2033,8 @@
         "server_not_running": "Der Server läuft nicht.",
         "server_installing": "Der Server wird gerade installiert.",
         "server_suspended": "Der Server ist gesperrt.",
-        "server_importing": "Der Server wird gerade aus Pelican übernommen."
+        "server_importing": "Der Server wird gerade aus Pelican übernommen.",
+        "server_transferring": "Der Server zieht gerade auf eine andere Node um."
       }
     },
     "history": {
@@ -2246,7 +2302,8 @@
         "downloads_disabled": "Downloads sind auf dieser Node nicht eingerichtet.",
         "pull_failed": "Die Datei konnte nicht geladen werden.",
         "canceled": "Abgebrochen.",
-        "server_importing": "Der Server wird gerade aus Pelican übernommen. Dateien sind verfügbar, sobald sie hier angekommen sind."
+        "server_importing": "Der Server wird gerade aus Pelican übernommen. Dateien sind verfügbar, sobald sie hier angekommen sind.",
+        "server_transferring": "Der Server zieht gerade auf eine andere Node um. Dateien sind danach wieder verfügbar."
       }
     },
     "users": {
@@ -2441,6 +2498,7 @@
         "suspended": "Der Server ist gesperrt.",
         "installing": "Der Server wird gerade installiert.",
         "importing": "Der Server wird gerade aus Pelican übernommen.",
+        "transferring": "Der Server zieht gerade auf eine andere Node um.",
         "restoring": "Auf den Server wird gerade ein Backup zurückgespielt.",
         "target_unavailable": "Das Backup-Ziel ist nicht nutzbar. Ein Admin muss es prüfen."
       }
@@ -2724,6 +2782,10 @@
       "server_sftp_create-directory": "Ordner {path} per SFTP angelegt",
       "admin_server_import_started": "{direction, select, revert {Dateien an Pelican zurückgegeben} other {Dateien aus Pelican übernommen}}",
       "admin_server_import_ready": "Dateien aus Pelican angekommen, Server freigegeben",
+      "admin_server_transfer_started": "Transfer von {from} nach {to} gestartet",
+      "admin_server_transfer_cancelled": "Transfer nach {to} abgebrochen",
+      "server_transfer_completed": "Von {from} nach {to} umgezogen",
+      "server_transfer_failed": "Transfer nach {to} fehlgeschlagen: {error}",
       "admin_import_read": "Pelican ausgelesen ({servers, plural, one {# Server} other {# Server}})",
       "admin_import_applied": "Import aus Pelican übernommen ({servers, plural, one {# Server} other {# Server}})",
       "admin_import_completed": "Import aus Pelican abgeschlossen ({servers, plural, one {# Server} other {# Server}})",

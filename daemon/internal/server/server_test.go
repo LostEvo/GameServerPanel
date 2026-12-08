@@ -539,3 +539,45 @@ func TestParseConfigRejectsReservedAndUnknown(t *testing.T) {
 		t.Error("unbekanntes Feld sollte abgelehnt werden")
 	}
 }
+
+func TestTransferStopsAndBlocksServer(t *testing.T) {
+	f := newFixture(t)
+	instance := f.put(t, testConfig())
+	if err := instance.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, instance, server.StateRunning)
+	if err := instance.BeginTransfer(); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.BeginTransfer(); !errors.Is(err, server.ErrTransferring) {
+		t.Fatalf("zweiter Transfer: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := instance.StopForTransfer(ctx); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := instance.Snapshot()
+	if snapshot.State != server.StateOffline || !snapshot.Transferring || snapshot.Crashes != 0 {
+		t.Fatalf("nach dem Stopp: %+v", snapshot)
+	}
+	for name, err := range map[string]error{
+		"Start":        instance.Start(),
+		"Installation": instance.Install(true),
+		"Restore":      instance.BeginRestore(),
+		"Import":       instance.BeginImport(),
+	} {
+		if !errors.Is(err, server.ErrTransferring) {
+			t.Errorf("%s während des Transfers: %v", name, err)
+		}
+	}
+	if err := f.manager.Delete(context.Background(), testUUID); !errors.Is(err, server.ErrTransferring) {
+		t.Errorf("Löschen während des Transfers: %v", err)
+	}
+	instance.EndTransfer()
+	if err := instance.Start(); err != nil {
+		t.Fatalf("Start nach dem Transfer: %v", err)
+	}
+	waitState(t, instance, server.StateRunning)
+}

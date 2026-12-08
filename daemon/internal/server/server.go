@@ -74,15 +74,17 @@ type Env struct {
 
 // Snapshot ist der Zustand für die API (daemonServerStateSchema in packages/shared).
 type Snapshot struct {
-	UUID       string  `json:"uuid"`
-	State      State   `json:"state"`
-	Installing bool    `json:"installing"`
-	Restoring  bool    `json:"restoring"`
-	Suspended  bool    `json:"suspended"`
-	DiskBytes  int64   `json:"diskBytes"`
-	Crashes    int     `json:"crashes"`
-	ExitCode   *int    `json:"exitCode"`
-	LastError  *string `json:"lastError"`
+	UUID       string `json:"uuid"`
+	State      State  `json:"state"`
+	Installing bool   `json:"installing"`
+	Restoring  bool   `json:"restoring"`
+	// Transferring: Der Server wird auf eine andere Node übertragen (Quelle) oder von dort empfangen (Ziel).
+	Transferring bool    `json:"transferring"`
+	Suspended    bool    `json:"suspended"`
+	DiskBytes    int64   `json:"diskBytes"`
+	Crashes      int     `json:"crashes"`
+	ExitCode     *int    `json:"exitCode"`
+	LastError    *string `json:"lastError"`
 }
 
 // Server ist ein Game-Server dieser Node.
@@ -98,7 +100,9 @@ type Server struct {
 	// importing: Die Dateien werden gerade verschoben (Pelican-Import); Start, Installation und Dateizugriff ruhen.
 	importing bool
 	// restoring: Ein Backup wird zurückgespielt; Start, Installation, Umzug und Dateizugriff ruhen.
-	restoring        bool
+	restoring bool
+	// transferring: Der Server zieht auf eine andere Node um oder kommt gerade an; er bleibt aus.
+	transferring     bool
 	deleted          bool
 	diskBytes        int64
 	crashes          []time.Time
@@ -180,14 +184,15 @@ func (s *Server) Snapshot() Snapshot {
 func (s *Server) snapshotLocked() Snapshot {
 	s.pruneCrashes()
 	snapshot := Snapshot{
-		UUID:       s.cfg.UUID,
-		State:      s.state,
-		Installing: s.installing,
-		Restoring:  s.restoring,
-		Suspended:  s.cfg.Suspended,
-		DiskBytes:  s.diskBytes,
-		Crashes:    len(s.crashes),
-		ExitCode:   s.exitCode,
+		UUID:         s.cfg.UUID,
+		State:        s.state,
+		Installing:   s.installing,
+		Restoring:    s.restoring,
+		Transferring: s.transferring,
+		Suspended:    s.cfg.Suspended,
+		DiskBytes:    s.diskBytes,
+		Crashes:      len(s.crashes),
+		ExitCode:     s.exitCode,
 	}
 	if s.lastError != "" {
 		message := s.lastError
@@ -303,6 +308,8 @@ func (s *Server) Start() error {
 		return ErrImporting
 	case s.restoring:
 		return ErrRestoring
+	case s.transferring:
+		return ErrTransferring
 	case s.cfg.Suspended:
 		return ErrSuspended
 	case s.state != StateOffline:
@@ -340,6 +347,8 @@ func (s *Server) BeginImport() error {
 		return ErrImporting
 	case s.restoring:
 		return ErrRestoring
+	case s.transferring:
+		return ErrTransferring
 	case s.state != StateOffline:
 		return ErrRunning
 	}
@@ -370,6 +379,8 @@ func (s *Server) BeginRestore() error {
 		return ErrImporting
 	case s.restoring:
 		return ErrRestoring
+	case s.transferring:
+		return ErrTransferring
 	case s.state != StateOffline:
 		return ErrRunning
 	}
@@ -400,6 +411,90 @@ func (s *Server) Restoring() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.restoring
+}
+
+// BeginTransfer reserviert den Server für einen Transfer: Er startet nicht mehr, Installation, Umzug,
+// Wiederherstellung und Dateizugriff ruhen. Ein laufender Server darf laufen; StopForTransfer hält ihn an.
+// EndTransfer gibt ihn wieder frei.
+func (s *Server) BeginTransfer() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case s.deleted:
+		return ErrNotFound
+	case s.installing:
+		return ErrInstalling
+	case s.importing:
+		return ErrImporting
+	case s.restoring:
+		return ErrRestoring
+	case s.transferring:
+		return ErrTransferring
+	}
+	for _, job := range s.files.Jobs() {
+		if job.FinishedAt == nil {
+			return ErrFileJobs
+		}
+	}
+	if s.crashTimer != nil {
+		s.crashTimer.Stop()
+		s.crashTimer = nil
+	}
+	s.transferring = true
+	s.restartAfterStop = false
+	s.notifyLocked()
+	return nil
+}
+
+// EndTransfer beendet die Reservierung aus BeginTransfer.
+func (s *Server) EndTransfer() {
+	s.mu.Lock()
+	s.transferring = false
+	s.notifyLocked()
+	s.mu.Unlock()
+}
+
+// Transferring meldet, ob der Server gerade übertragen wird.
+func (s *Server) Transferring() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.transferring
+}
+
+// StopForTransfer hält den Server mit dem Stoppbefehl an und wartet, bis er aus ist. Reagiert er nicht,
+// wird er nach StopTimeout und TermTimeout (die Eskalation von Stop) zusätzlich hart beendet.
+func (s *Server) StopForTransfer(ctx context.Context) error {
+	s.mu.Lock()
+	offline := s.state == StateOffline
+	exited := s.exited
+	s.mu.Unlock()
+	if offline {
+		return nil
+	}
+	s.systemLine("Server wird für den Transfer auf eine andere Node gestoppt.")
+	if err := s.Stop(); err != nil && !errors.Is(err, ErrNotRunning) {
+		return err
+	}
+	grace := time.NewTimer(s.env.StopTimeout + s.env.TermTimeout + 10*time.Second)
+	defer grace.Stop()
+	select {
+	case <-exited:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-grace.C:
+	}
+	if err := s.Kill(); err != nil && !errors.Is(err, ErrNotRunning) {
+		return err
+	}
+	select {
+	case <-exited:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(30 * time.Second):
+		return errors.New("Der Server lässt sich nicht beenden.")
+	}
 }
 
 // EndImport beendet die Reservierung aus BeginImport; diskBytes misst der nächste Lauf neu.

@@ -82,6 +82,7 @@ export type BackupError =
   | "installing"
   | "importing"
   | "restoring"
+  | "transferring"
   | "target_unavailable";
 
 export type BackupResult<T = undefined> =
@@ -220,6 +221,8 @@ function serverBlocked(server: Server): BackupError | null {
       return "importing";
     case "restoring":
       return "restoring";
+    case "transferring":
+      return "transferring";
     default:
       return null;
   }

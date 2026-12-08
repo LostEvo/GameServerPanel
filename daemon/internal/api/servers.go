@@ -2,11 +2,13 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 )
@@ -117,6 +119,16 @@ func (s *Server) handlePutServer(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Transfers != nil {
+		// Ein Transfer, der gleich endet, darf zu Ende laufen; danach räumt Release seine Reste auf.
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		err := s.opts.Transfers.Release(ctx, r.PathValue("uuid"))
+		cancel()
+		if err != nil {
+			s.writeServerError(w, err)
+			return
+		}
+	}
 	if err := s.opts.Servers.Delete(r.Context(), r.PathValue("uuid")); err != nil {
 		s.writeServerError(w, err)
 		return

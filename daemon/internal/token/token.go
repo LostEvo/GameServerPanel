@@ -44,6 +44,8 @@ const (
 	PurposeDownload = "download"
 	// PurposeBackup: Herunterladen eines Backups; Path ist die UUID des Backups.
 	PurposeBackup = "backup"
+	// PurposeTransfer: Eine andere Node schickt die Dateien eines Servers (Transfer); Subject ist der Admin.
+	PurposeTransfer = "transfer"
 )
 
 // Claims ist der Inhalt eines Tokens (signDaemonToken in apps/panel).

@@ -14,6 +14,7 @@ const DAEMON_CODES = new Set([
   "disk_exceeded",
   "docker_unavailable",
   "server_importing",
+  "server_transferring",
   "file_jobs_running",
   "import_unavailable",
   "import_source_missing",
@@ -28,6 +29,12 @@ const DAEMON_CODES = new Set([
   "backup_missing",
   "backups_disabled",
   "panel_unavailable",
+  "transfer_running",
+  "transfer_server_exists",
+  "transfer_target_not_empty",
+  "transfer_invalid_state",
+  "transfer_failed",
+  "transfers_disabled",
 ]);
 
 /** Verständliche Meldung für einen Fehler des Daemons; bekannte Fehlercodes haben Vorrang. */

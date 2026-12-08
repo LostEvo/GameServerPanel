@@ -35,7 +35,7 @@ const DOWNLOAD_TOKEN_SECONDS = 60;
 export type FileResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: "not_found" }
-  | { ok: false; error: "suspended" | "importing" }
+  | { ok: false; error: "suspended" | "importing" | "transferring" }
   | { ok: false; error: "daemon"; failure: DaemonFailure };
 
 interface FileServer {
@@ -47,7 +47,7 @@ interface FileServer {
 
 async function fileServer(
   access: ServerAccess,
-): Promise<FileServer | "not_found" | "suspended" | "importing"> {
+): Promise<FileServer | "not_found" | "suspended" | "importing" | "transferring"> {
   const server = await db().server.findUnique({
     where: { id: access.server.id },
     select: { uuid: true, status: true, node: true },
@@ -61,6 +61,10 @@ async function fileServer(
   // Die Dateien liegen noch in Pelican oder werden gerade verschoben
   if (server.status === "importing") {
     return "importing";
+  }
+  // Der Server zieht auf eine andere Node um; Änderungen gingen dabei verloren
+  if (server.status === "transferring") {
+    return "transferring";
   }
   return {
     uuid: server.uuid,
@@ -80,7 +84,7 @@ async function run<T>(
   if (server === "not_found") {
     return { ok: false, error: "not_found" };
   }
-  if (server === "suspended" || server === "importing") {
+  if (server === "suspended" || server === "importing" || server === "transferring") {
     return { ok: false, error: server };
   }
   let data: T;
@@ -254,7 +258,7 @@ async function issueTransferToken(
   if (server === "not_found") {
     return { ok: false, error: "not_found" };
   }
-  if (server === "suspended" || server === "importing") {
+  if (server === "suspended" || server === "importing" || server === "transferring") {
     return { ok: false, error: server };
   }
   const { token, claims } = signDaemonToken(daemonSigningKey(), {

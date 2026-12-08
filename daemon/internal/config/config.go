@@ -347,6 +347,11 @@ func (c *Config) ImportsDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "imports")
 }
 
+// TransfersDirectory hält den Zustand laufender Server-Transfers (<uuid>.json).
+func (c *Config) TransfersDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "transfers")
+}
+
 // CertDirectory ist der Cache für ACME-Zertifikate.
 func (c *Config) CertDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "certs")

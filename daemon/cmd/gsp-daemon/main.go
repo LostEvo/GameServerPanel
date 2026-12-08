@@ -28,6 +28,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/sftpd"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
+	"github.com/lostevo/gameserverpanel/daemon/internal/transfer"
 	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
 
@@ -281,19 +282,34 @@ func run(configPath string, logger *slog.Logger) error {
 		logger.Info("Unfertige lokale Backups entfernt", "files", removed)
 	}
 
+	transfers, err := transfer.New(transfer.Options{
+		Panel:      panelClient,
+		Servers:    manager,
+		StateDir:   cfg.TransfersDirectory(),
+		BackupsDir: cfg.BackupsDirectory(),
+		VolumesDir: cfg.VolumesDirectory(),
+		Logger:     logger,
+	})
+	if err != nil {
+		return fmt.Errorf("Transfers nicht nutzbar: %w", err)
+	}
+	transfers.Recover()
+	defer transfers.Shutdown()
+
 	server := api.New(api.Options{
-		Config:   cfg,
-		Host:     h,
-		Metrics:  buffer,
-		Docker:   dockerClient,
-		Servers:  manager,
-		Tokens:   verifier,
-		Activity: activityQueue,
-		SFTP:     sftpServer,
-		Imports:  mover,
-		Backups:  backups,
-		Logger:   logger,
-		Version:  version.Version,
+		Config:    cfg,
+		Host:      h,
+		Metrics:   buffer,
+		Docker:    dockerClient,
+		Servers:   manager,
+		Tokens:    verifier,
+		Activity:  activityQueue,
+		SFTP:      sftpServer,
+		Imports:   mover,
+		Backups:   backups,
+		Transfers: transfers,
+		Logger:    logger,
+		Version:   version.Version,
 	})
 	if err := server.ResetUploads(); err != nil {
 		logger.Warn("Reste alter Uploads nicht gelöscht", "error", err)

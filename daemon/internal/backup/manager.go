@@ -208,6 +208,9 @@ func (m *Manager) Create(ctx context.Context, serverUUID, backupUUID string) err
 	if instance.Importing() {
 		return server.ErrImporting
 	}
+	if instance.Transferring() {
+		return server.ErrTransferring
+	}
 	details, err := m.details(ctx, serverUUID, backupUUID)
 	if err != nil {
 		return err

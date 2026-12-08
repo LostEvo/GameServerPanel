@@ -118,6 +118,26 @@ test.describe("Import aus Pelican", () => {
     }
   });
 
+  test("Transfer-Tab: gesperrt, solange der Server übernommen wird", async ({ browser }) => {
+    const { page, close } = await adminPage(browser);
+    try {
+      await page.goto(`/admin/servers?q=${pelican.uuids.gmod}`);
+      await page.locator(`a[href^="/admin/servers/"]`).filter({ hasText: "GMod DarkRP" }).first().click();
+      await page.waitForURL(/\/admin\/servers\/[^/]+$/);
+      await page.getByRole("link", { name: "Transfer" }).click();
+      await page.waitForURL(/\/transfer$/);
+      await expect(
+        page.getByText("Der Server lässt sich gerade nicht übertragen (Installation, Import", {
+          exact: false,
+        }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Transfer starten" })).toHaveCount(0);
+      await expect(page.getByText("Bisherige Transfers")).toHaveCount(0);
+    } finally {
+      await close();
+    }
+  });
+
   test("Zeitpläne: anlegen, Aufgaben ordnen, auslösen und löschen", async ({ browser }) => {
     const shortId = pelican.uuids.gmod.slice(0, 8);
     const { page, close } = await adminPage(browser);

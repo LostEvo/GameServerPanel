@@ -1,0 +1,7 @@
+{
+  "url": "https://node2.lostevo.de:8443/api/transfers/9f1c2b7e-4d3a-4f5b-8c6d-1e2f3a4b5c6d/archive",
+  "token": "a.b.c",
+  "backups": [
+    "5e0c3a1b-7d2f-4c8e-9b6a-1f3e5d7c9a2b"
+  ]
+}

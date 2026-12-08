@@ -196,6 +196,12 @@ func (m *Manager) Delete(ctx context.Context, uuid string) error {
 		m.mu.Unlock()
 		return ErrRestoring
 	}
+	// Ein Transfer muss vorher beendet werden (transfer.Manager.Release), sonst fehlen Dateien hier oder dort.
+	if server.transferring {
+		server.mu.Unlock()
+		m.mu.Unlock()
+		return ErrTransferring
+	}
 	server.deleted = true
 	server.mu.Unlock()
 	delete(m.servers, uuid)

@@ -39,6 +39,11 @@ import {
 } from "../daemon/imports";
 import { daemonBackupJobListSchema, type DaemonBackupJob } from "../daemon/backups";
 import {
+  daemonTransferStatusSchema,
+  type DaemonTransferSend,
+  type DaemonTransferStatus,
+} from "../daemon/transfers";
+import {
   daemonMetricsSchema,
   daemonSystemSchema,
   type DaemonMetrics,
@@ -319,6 +324,56 @@ export async function forgetDaemonImport(
   options?: DaemonRequestOptions,
 ): Promise<void> {
   await daemonSend(target, "DELETE", `${serverPath(uuid)}/import`, undefined, null, options);
+}
+
+// ───────────────────────────── Transfers ─────────────────────────────
+
+/** Bereitet die Ziel-Node vor: Der Server wird dort leer und gesperrt angelegt. */
+export async function prepareDaemonTransfer(
+  target: DaemonTarget,
+  config: DaemonServerConfig,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "POST", "/api/transfers", config, null, options);
+}
+
+/** Empfangs-Endpunkt der Ziel-Node, an den die Quelle die Dateien schickt. */
+export function daemonTransferArchiveUrl(
+  target: Pick<DaemonTarget, "scheme" | "fqdn" | "daemonPort">,
+  uuid: string,
+): string {
+  return `${daemonBaseUrl(target)}/api/transfers/${encodeURIComponent(uuid)}/archive`;
+}
+
+/** Startet auf der Quelle das Senden an die Ziel-Node (läuft im Hintergrund). */
+export async function sendDaemonTransfer(
+  target: DaemonTarget,
+  uuid: string,
+  request: DaemonTransferSend,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "POST", `${serverPath(uuid)}/transfer`, request, null, options);
+}
+
+/** Stand des Transfers auf einer Node (Quelle oder Ziel). */
+export function fetchDaemonTransfer(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<DaemonTransferStatus> {
+  return daemonGet(target, `${serverPath(uuid)}/transfer`, daemonTransferStatusSchema, options);
+}
+
+/** Bricht das Senden ab bzw. gibt den Server auf der Quelle wieder frei. */
+export async function abortDaemonTransfer(
+  target: DaemonTarget,
+  uuid: string,
+  options?: DaemonRequestOptions,
+): Promise<void> {
+  await daemonSend(target, "DELETE", `${serverPath(uuid)}/transfer`, undefined, null, {
+    timeoutMs: 60_000,
+    ...options,
+  });
 }
 
 export function fetchDaemonServers(

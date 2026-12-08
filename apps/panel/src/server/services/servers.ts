@@ -62,6 +62,7 @@ export type ServerError =
   | "capacity_disk"
   | "installing"
   | "importing"
+  | "transferring"
   | "suspended"
   | "daemon";
 
@@ -91,6 +92,10 @@ export function effectiveVariables(server: Pick<ServerWithConfig, "egg" | "varia
   }));
 }
 
+/**
+ * Konfiguration für den Daemon. Während eines Transfers gehören dem Server schon die Allocations der
+ * Ziel-Node; jede Node bekommt nur ihre eigenen (nodeId bestimmt, für welche Node gebaut wird).
+ */
 export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig {
   return buildDaemonServerConfig({
     uuid: server.uuid,
@@ -107,7 +112,7 @@ export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig
     crashRestartEnabled: server.crashRestartEnabled,
     crashRestartMax: server.crashRestartMax,
     allocation: server.allocation,
-    allocations: server.allocations,
+    allocations: server.allocations.filter((entry) => entry.nodeId === server.nodeId),
     egg: server.egg,
     variables: effectiveVariables(server).map((variable) => ({
       envName: variable.envName,
@@ -116,7 +121,9 @@ export function serverDaemonConfig(server: ServerWithConfig): DaemonServerConfig
   });
 }
 
-async function loadServer(id: string): Promise<ServerWithConfig | null> {
+export type { ServerWithConfig };
+
+export async function loadServer(id: string): Promise<ServerWithConfig | null> {
   return db().server.findUnique({ where: { id }, include: configInclude });
 }
 
@@ -313,7 +320,7 @@ class CreateAbort extends Error {
   }
 }
 
-async function capacityError(
+export async function capacityError(
   node: Pick<Node, "id" | "memory" | "memoryOverallocate" | "disk" | "diskOverallocate">,
   limits: { memory: number; disk: number },
   excludeServerId: string | null,
@@ -514,6 +521,9 @@ export async function updateServerBuild(
   if (!server) {
     return { status: "error", error: "not_found" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   if (input.memory > server.memory || input.disk > server.disk) {
     const capacity = await capacityError(server.node, input, server.id);
     if (capacity) {
@@ -586,6 +596,10 @@ export async function updateServerStartup(
   if (!server) {
     return { status: "error", error: "not_found" };
   }
+  // Die Ziel-Node hat die Konfiguration schon; eine Änderung käme dort nicht an
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   const current = new Map(effectiveVariables(server).map((variable) => [variable.envName, variable.value]));
   const values: Record<string, string> = {};
   for (const variable of server.egg.variables) {
@@ -646,6 +660,9 @@ export async function reinstallServer(
   if (server.status === "importing") {
     return { status: "error", error: "importing" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   // Status vorher setzen: der Daemon kann das Ergebnis melden, bevor diese Anfrage zurückkommt
   const previous = server.status;
   if (previous !== "suspended") {
@@ -687,6 +704,9 @@ export async function setServerSuspended(
   if (suspended && server.status === "importing") {
     return { status: "error", error: "importing" };
   }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
+  }
   await db().server.update({ where: { id }, data: { status: suspended ? "suspended" : null } });
   await logServerEvent(actor, suspended ? "admin:server.suspended" : "admin:server.unsuspended", id);
   return { status: "ok", pending: await syncConfig(id) };
@@ -722,6 +742,10 @@ export async function deleteServer(actor: CurrentSession, id: string, force: boo
   const server = await db().server.findUnique({ where: { id }, include: { node: true } });
   if (!server) {
     return { status: "error", error: "not_found" };
+  }
+  // Erst den Transfer abbrechen; sonst blieben Dateien und Allocations auf der Ziel-Node zurück
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
   }
   await purgeServerBackups(server);
   try {
@@ -768,6 +792,9 @@ export async function sendPowerAction(
   }
   if (server.status === "importing") {
     return { status: "error", error: "importing" };
+  }
+  if (server.status === "transferring") {
+    return { status: "error", error: "transferring" };
   }
   try {
     await powerDaemonServer(daemonTarget(server.node), server.uuid, action);

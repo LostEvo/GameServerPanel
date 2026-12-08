@@ -355,7 +355,7 @@ Das Verdichten macht der Worker.
 10. Backups mit einstellbaren Zielen (siehe Abschnitt 14 und 27), Wiederherstellen, Sperren. ✔
 11. Zeitpläne und Tasks (siehe Abschnitt 28). ✔
 12. Datenbank-Hosts und Datenbanken pro Server (siehe Abschnitt 29). ✔
-13. Server-Transfer zwischen Nodes.
+13. Server-Transfer zwischen Nodes (siehe Abschnitt 30). ✔
 14. Benachrichtigungen (Discord-Webhooks).
 
 **Phase 3 – optional, erst bei Bedarf**
@@ -923,3 +923,45 @@ Anleitung für Admins: [`docs/DATABASES.md`](DATABASES.md). Umsetzung:
   `admin:database-host.*`; API v1 unter `/api/v1/servers/{id}/databases` (siehe `docs/API.md`).
 - Tests gegen einen echten Host: `TEST_DATABASE_HOST_URL` (Vitest, `database-host-client.test.ts`) und
   `E2E_DATABASE_HOST_URL` (Playwright), in der CI der Root-Zugang des MariaDB-Dienstes.
+
+## 30. Server-Transfer (Phase 2, Schritt 13)
+
+Anleitung für Admins: [`docs/TRANSFERS.md`](TRANSFERS.md). Umsetzung:
+
+- **Datenmodell:** `ServerTransfer` mit alter und neuer Node, alten und neuen Allocations, `backupIds`
+  (lokale Backups, die mitziehen), `suspended` (Sperre vor dem Transfer), `actorId`, Status
+  `PENDING → RUNNING → SUCCESS | FAILED`, `error` und `cleanedAt` (beide Nodes aufgeräumt). Während des
+  Transfers hat der Server den Status `transferring`; die neuen Allocations sind schon für ihn reserviert
+  (`serverId` gesetzt), die Daemon-Konfiguration enthält aber nur die Allocations der aktuellen Node.
+- **Start** (`startTransfer` in `apps/panel/src/server/services/transfers.ts`): Statuswechsel per
+  bedingtem Update (nur aus `null`/`suspended`, sonst `busy`), Kapazitätsprüfung, kein laufendes Backup.
+  Dann `POST /api/transfers` an die Ziel-Node (Node-Token, vollständige Server-Konfiguration): Der Daemon
+  legt den Server leer und gesperrt an und merkt sich den Zustand in `<data>/transfers/<uuid>.json`. Ein
+  liegengebliebener Ziel-Server aus einem früheren Versuch wird einmal gelöscht und erneut angelegt.
+  Danach signiert das Panel ein Ed25519-JWT (Zweck `transfer`, Zielgruppe die UUID der Ziel-Node,
+  15 Minuten) und schickt `POST /api/servers/{uuid}/transfer {url, token, backups}` an die Quelle.
+  Scheitert ein Schritt, wird alles zurückgenommen.
+- **Daten** (Daemon, `internal/transfer`): Die Quelle stoppt den Server (`StopForTransfer`) und streamt
+  per `multipart/form-data` an `POST /api/transfers/{uuid}/archive` der Ziel-Node: `archive` (`tar.gz`
+  wie bei Backups), `archive-checksum`, je lokalem Backup `backup:<uuid>` und `backup-checksum:<uuid>`.
+  `X-Transfer-Total` trägt die erwartete Größe für den Fortschritt. Das Ziel entpackt beim Lesen,
+  prüft SHA-256 und meldet `POST {panel_url}/api/remote/servers/{uuid}/transfer {successful, error}`
+  (bis zu 8 Versuche). Die Quelle meldet nur Fehler; nach Erfolg bleibt der Server dort im Zustand
+  `sent` gesperrt, auch über einen Neustart hinweg.
+- **Abschluss:** Erfolg setzt in einer Transaktion Node und primäre Allocation um, gibt die alten
+  Allocations frei und stellt den Status wieder her (`suspended` oder `null`); danach
+  `DELETE /api/servers/{uuid}` auf der Quelle (entfernt auch die übertragenen Backups und den
+  Transfer-Zustand). Fehler oder Abbruch geben die neuen Allocations frei, löschen den Server auf dem Ziel
+  und rufen `DELETE /api/servers/{uuid}/transfer` auf der Quelle (gibt den Server frei). Was nicht
+  aufgeräumt werden konnte, holt das Panel beim nächsten Aufruf der Transfer-Seite nach (`cleanedAt`).
+- **Abgleich:** Bleibt ein Transfer länger als zwei Minuten ohne Meldung, fragt das Panel beim Aufruf
+  `GET /api/servers/{uuid}/transfer` auf Ziel und Quelle ab und schließt passend ab (Ziel `failed` oder
+  ohne Server → Fehler; Quelle ohne laufenden Transfer → Fehler). Der Fortschritt kommt von der Quelle.
+- **Sperre im Daemon:** `server.transferring` blockiert Start, Installation, Import, Wiederherstellung,
+  Löschen, Datei-API, SFTP und Backups mit `server_transferring` (409); der Zustand steht im Snapshot.
+  Das Panel lehnt Bearbeiten, Startparameter, Neuinstallation, Sperren, Löschen und Power ab.
+- **Nodes:** Eine Node mit aktivem Transfer lässt sich nicht löschen; abgeschlossene Transfers werden mit
+  ihr entfernt.
+- Aktivitäten `admin:server.transfer.started|cancelled` und `server:transfer.completed|failed` (Filter
+  „Verwaltung“). Tests: `daemon/internal/api/transfers_test.go` (zwei echte Daemons über HTTP,
+  Fehlerfall, Wiederaufnahme nach Neustart, Vertragsdateien) und `TestTransferStopsAndBlocksServer`.

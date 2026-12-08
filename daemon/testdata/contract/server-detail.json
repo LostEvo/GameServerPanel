@@ -3,6 +3,7 @@
   "state": "running",
   "installing": false,
   "restoring": false,
+  "transferring": false,
   "suspended": false,
   "diskBytes": 0,
   "crashes": 0,

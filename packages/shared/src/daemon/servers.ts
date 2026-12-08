@@ -111,6 +111,8 @@ export const daemonServerStateSchema = z.object({
   installing: z.boolean(),
   /** Ein Backup wird zurückgespielt: Start, Dateien und SFTP sind bis dahin gesperrt */
   restoring: z.boolean(),
+  /** Transfer auf eine andere Node (Quelle) oder von dort (Ziel): Start, Dateien und SFTP ruhen */
+  transferring: z.boolean().default(false),
   /** Gesperrt: der Daemon nimmt weder Start noch Befehle an */
   suspended: z.boolean(),
   /** Belegter Speicher des Volumes in Byte (Messung höchstens 60 s alt) */
@@ -154,6 +156,7 @@ export const DAEMON_SERVER_ERRORS = [
   "server_not_found",
   "server_installing",
   "server_restoring",
+  "server_transferring",
   "server_suspended",
   "server_not_running",
   "server_running",

@@ -148,6 +148,11 @@ sudo gsp-daemon check-config
 | `POST /api/servers/{uuid}/uploads`                  | JWT   | Upload anlegen `{"name","size"}`, siehe unten              |
 | `GET\|PUT\|DELETE /api/servers/{uuid}/uploads/{id}` | JWT   | Stand, Teilstück `?offset=`, Abbruch                       |
 | `GET /api/servers/{uuid}/download?token`            | JWT   | Datei herunterladen (Einmal-Link)                          |
+| `GET /api/servers/{uuid}/transfer`                  | ja    | Transfer-Stand (Richtung, Zustand, Fortschritt)            |
+| `POST /api/servers/{uuid}/transfer`                 | ja    | `{"url","token","backups"}` – an Ziel senden → 202         |
+| `DELETE /api/servers/{uuid}/transfer`               | ja    | Transfer abbrechen, Server wieder freigeben                |
+| `POST /api/transfers`                               | ja    | Server als leeres Transfer-Ziel anlegen → 201              |
+| `POST /api/transfers/{uuid}/archive`                | JWT   | Daten von der Quell-Node empfangen, siehe `TRANSFERS.md`   |
 
 Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler kommen als
 `{"error":"<code>","message":"…"}`, z. B. `server_not_found` (404), `server_installing`,

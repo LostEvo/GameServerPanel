@@ -17,6 +17,7 @@ import (
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/backup"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
+	"github.com/lostevo/gameserverpanel/daemon/internal/transfer"
 )
 
 const (
@@ -229,4 +230,9 @@ func (c *Client) ReportRestore(ctx context.Context, uuid string, result backup.R
 func (c *Client) ReportBackupTarget(ctx context.Context, uuid string, params map[string]string) error {
 	body := map[string]map[string]string{"params": params}
 	return c.do(ctx, http.MethodPost, "/api/remote/backups/"+url.PathEscape(uuid)+"/target", nil, body, nil)
+}
+
+// ReportTransfer meldet das Ergebnis eines Transfers (Ziel: Erfolg oder Fehler, Quelle: nur Fehler).
+func (c *Client) ReportTransfer(ctx context.Context, uuid string, result transfer.Result) error {
+	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/transfer", nil, result, nil)
 }

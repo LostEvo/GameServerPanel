@@ -16,6 +16,7 @@ const status = (state: DaemonServerState["state"], installing = false): DaemonSe
   state,
   installing,
   restoring: false,
+  transferring: false,
   suspended: false,
   diskBytes: 0,
   crashes: 0,

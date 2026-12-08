@@ -12,7 +12,7 @@ export function fileResponse<T>(result: FileResult<T>, status = 200): NextRespon
     return jsonError(404, "not_found");
   }
   if (result.error !== "daemon") {
-    return jsonError(409, result.error === "suspended" ? "server_suspended" : "server_importing");
+    return jsonError(409, `server_${result.error}`);
   }
   const { failure } = result;
   if (failure.kind === "http" && failure.status !== null && failure.status >= 400 && failure.status < 500) {

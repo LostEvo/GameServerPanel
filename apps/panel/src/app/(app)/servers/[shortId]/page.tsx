@@ -68,6 +68,7 @@ export default async function ServerOverviewPage({
       ) : null}
       {server.status === "suspended" ? <Notice tone="warning">{t("overview.suspended")}</Notice> : null}
       {server.status === "importing" ? <Notice tone="info">{t("overview.importing")}</Notice> : null}
+      {server.status === "transferring" ? <Notice tone="info">{t("overview.transferring")}</Notice> : null}
       <ServerLive
         shortId={server.shortId}
         initial={state}

@@ -1404,7 +1404,8 @@
         "details": "Details",
         "build": "Resources",
         "startup": "Startup",
-        "manage": "Manage"
+        "manage": "Manage",
+        "transfer": "Transfer"
       },
       "form": {
         "general": "General",
@@ -1498,6 +1499,51 @@
         "deleteNameMismatch": "The name does not match.",
         "force": "Delete even if the node is unreachable",
         "forceHint": "Files then stay on the node and must be removed by hand."
+      },
+      "transfer": {
+        "title": "Transfer",
+        "formTitle": "Move to another node",
+        "formDescription": "Target node and the ports the server should use there.",
+        "targetNode": "Target node",
+        "start": "Start transfer",
+        "started": "Transfer started.",
+        "cancelled": "Transfer cancelled.",
+        "notice": "The server is on {node}. The transfer stops it, copies its files and local backups to the target node and verifies them there. Only then does it switch nodes and get deleted on the old one. Its address and port change to the ones chosen here.",
+        "blocked": "The server can't be transferred right now (installation, import, restore or failed installation).",
+        "noNodes": "There is no other node the server could move to.",
+        "activeTitle": "Transfer running",
+        "activeDescription": "Started {started}. {backups, plural, =0 {No local backups.} one {# local backup moves along.} other {# local backups move along.}}",
+        "progress": "Transfer progress",
+        "cancel": "Cancel transfer",
+        "cancelConfirm": "Cancel transfer?",
+        "cancelDescription": "The server stays on its current node and is released there again. Files already copied are deleted on the target node.",
+        "historyTitle": "Previous transfers",
+        "cleanupPending": "A node hasn't been cleaned up yet; the panel retries the next time this page loads.",
+        "columns": {
+          "route": "From → to",
+          "status": "Status",
+          "started": "Started",
+          "finished": "Finished"
+        },
+        "status": {
+          "PENDING": "Preparing",
+          "RUNNING": "Running",
+          "SUCCESS": "Successful",
+          "FAILED": "Failed"
+        },
+        "errors": {
+          "not_found": "The server no longer exists.",
+          "node_not_found": "The target node doesn't exist.",
+          "same_node": "The server is already on this node.",
+          "busy": "The server can't be transferred right now.",
+          "backup_running": "A backup is running for this server. Wait until it's done.",
+          "allocation_unavailable": "At least one chosen port is no longer free on the target node.",
+          "capacity_memory": "The target node doesn't have enough free memory.",
+          "capacity_disk": "The target node doesn't have enough free disk space.",
+          "not_running": "No transfer is running.",
+          "daemon_source": "The current node rejected the transfer: {message}",
+          "daemon_target": "The target node rejected the transfer: {message}"
+        }
       }
     },
     "import": {
@@ -1857,7 +1903,8 @@
       "installFailed": "The installation failed. Check the variables and start a reinstall.",
       "installing": "The server is being installed. This can take a few minutes.",
       "suspended": "The server is suspended and cannot be started.",
-      "importing": "This server is being imported from Pelican. Console, files and power actions become available once its files have arrived here."
+      "importing": "This server is being imported from Pelican. Console, files and power actions become available once its files have arrived here.",
+      "transferring": "This server is moving to another node. Console, files and power actions are available again afterwards; its address and port may change."
     },
     "startup": {
       "command": "Startup command",
@@ -1893,6 +1940,7 @@
       "daemon": "The daemon rejected the action.",
       "forbidden": "You don't have permission for that.",
       "importing": "The server is being imported from Pelican.",
+      "transferring": "The server is moving to another node.",
       "suspended": "The server is suspended."
     },
     "daemonErrors": {
@@ -1910,6 +1958,13 @@
       "http": "The node answered with HTTP {status}: {message}",
       "invalid_response": "The node's response was invalid. Does the daemon version match the panel?",
       "server_importing": "The server's files are being moved.",
+      "server_transferring": "The server is being transferred to another node.",
+      "transfer_running": "A transfer is already running for this server on the node.",
+      "transfer_server_exists": "The server already exists on the target node.",
+      "transfer_target_not_empty": "The target node already holds files for this server.",
+      "transfer_invalid_state": "The transfer is in a different state on the node.",
+      "transfer_failed": "The transfer failed on the node.",
+      "transfers_disabled": "The node does not support transfers (daemon outdated?).",
       "file_jobs_running": "File jobs (e.g. extracting) are still running on the server. Wait until they finish.",
       "import_unavailable": "The daemon on this node does not support the Pelican import. Update it.",
       "import_source_missing": "There are no Pelican files for this server on the node (/var/lib/pelican/volumes/<uuid>). Is the server on a different node in Pelican?",
@@ -1978,7 +2033,8 @@
         "server_not_running": "The server isn't running.",
         "server_installing": "The server is being installed.",
         "server_suspended": "The server is suspended.",
-        "server_importing": "The server is being imported from Pelican."
+        "server_importing": "The server is being imported from Pelican.",
+        "server_transferring": "The server is moving to another node."
       }
     },
     "history": {
@@ -2246,7 +2302,8 @@
         "downloads_disabled": "Downloads are not set up on this node.",
         "pull_failed": "The file could not be downloaded.",
         "canceled": "Canceled.",
-        "server_importing": "The server is being imported from Pelican. Files become available once they have arrived here."
+        "server_importing": "The server is being imported from Pelican. Files become available once they have arrived here.",
+        "server_transferring": "The server is moving to another node. Files are available again afterwards."
       }
     },
     "users": {
@@ -2441,6 +2498,7 @@
         "suspended": "The server is suspended.",
         "installing": "The server is being installed.",
         "importing": "The server is being imported from Pelican.",
+        "transferring": "The server is moving to another node.",
         "restoring": "A backup is being restored to the server.",
         "target_unavailable": "The backup target is not usable. An admin needs to check it."
       }
@@ -2724,6 +2782,10 @@
       "server_sftp_create-directory": "Created folder {path} via SFTP",
       "admin_server_import_started": "{direction, select, revert {Files returned to Pelican} other {Files taken over from Pelican}}",
       "admin_server_import_ready": "Files from Pelican arrived, server released",
+      "admin_server_transfer_started": "Started transfer from {from} to {to}",
+      "admin_server_transfer_cancelled": "Cancelled transfer to {to}",
+      "server_transfer_completed": "Moved from {from} to {to}",
+      "server_transfer_failed": "Transfer to {to} failed: {error}",
       "admin_import_read": "Read Pelican ({servers, plural, one {# server} other {# servers}})",
       "admin_import_applied": "Applied import from Pelican ({servers, plural, one {# server} other {# servers}})",
       "admin_import_completed": "Completed import from Pelican ({servers, plural, one {# server} other {# servers}})",

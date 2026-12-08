@@ -99,7 +99,7 @@ export const DAEMON_TOKEN_PERMISSIONS: readonly ServerPermission[] = [
 ];
 
 /** Inhalt der Tokens (Claims in daemon/internal/token). */
-export const DAEMON_TOKEN_PURPOSES = ["console", "upload", "download", "backup"] as const;
+export const DAEMON_TOKEN_PURPOSES = ["console", "upload", "download", "backup", "transfer"] as const;
 export type DaemonTokenPurpose = (typeof DAEMON_TOKEN_PURPOSES)[number];
 
 export const daemonTokenClaimsSchema = z.object({
@@ -111,7 +111,10 @@ export const daemonTokenClaimsSchema = z.object({
   jti: z.string().min(1).max(64),
   iat: z.number().int().positive(),
   exp: z.number().int().positive(),
-  /** Ein Token gilt nur für einen Zweck: Konsole, Upload in einen Ordner, Download einer Datei oder eines Backups. */
+  /**
+   * Ein Token gilt nur für einen Zweck: Konsole, Upload in einen Ordner, Download einer Datei oder eines Backups,
+   * Annahme eines Transfers von einer anderen Node (aud ist dann die Ziel-Node).
+   */
   purpose: z.enum(DAEMON_TOKEN_PURPOSES),
   /** Upload: Zielordner, Download: Datei (Schreibweise für Nutzer), Backup: UUID des Backups */
   path: z.string().min(1).max(4096).optional(),

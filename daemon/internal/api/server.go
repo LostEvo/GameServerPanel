@@ -46,8 +46,10 @@ type Options struct {
 	Imports ImportService
 	// Backups erstellt und spielt Backups zurück (optional).
 	Backups BackupService
-	Logger  *slog.Logger
-	Version string
+	// Transfers überträgt Server zwischen Nodes (optional).
+	Transfers TransferService
+	Logger    *slog.Logger
+	Version   string
 }
 
 // SessionCloser trennt Sitzungen eines Servers: der genannten Nutzer oder, ohne Nutzer, alle.
@@ -113,6 +115,14 @@ func (s *Server) Handler() http.Handler {
 	})
 	routes(mux, "/api/servers/{uuid}/backups/{backup}", methods{http.MethodDelete: auth(s.handleDeleteBackup)})
 	routes(mux, "/api/servers/{uuid}/backups/{backup}/restore", methods{http.MethodPost: auth(s.handleRestoreBackup)})
+	routes(mux, "/api/servers/{uuid}/transfer", methods{
+		http.MethodGet:    auth(s.handleTransferStatus),
+		http.MethodPost:   auth(s.handleTransferSend),
+		http.MethodDelete: auth(s.handleTransferAbort),
+	})
+	routes(mux, "/api/transfers", methods{http.MethodPost: auth(s.handleTransferPrepare)})
+	// Die Quell-Node schickt die Dateien mit einem Einmal-Token des Panels, nicht mit dem Node-Token.
+	routes(mux, "/api/transfers/{uuid}/archive", methods{http.MethodPost: http.HandlerFunc(s.handleTransferReceive)})
 	routes(mux, "/api/servers/{uuid}/install-log", methods{http.MethodGet: auth(s.handleInstallLog)})
 	routes(mux, "/api/servers/{uuid}/power", methods{http.MethodPost: auth(s.handlePower)})
 	routes(mux, "/api/servers/{uuid}/commands", methods{http.MethodPost: auth(s.handleCommand)})

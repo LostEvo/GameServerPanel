@@ -692,6 +692,8 @@ enum TransferStatus {
   FAILED
 }
 
+/// Umzug eines Servers auf eine andere Node. Höchstens ein Transfer je Server ist offen (PENDING/RUNNING,
+/// dazu Server.status = transferring). Die neuen Allocations gehören während des Transfers schon dem Server.
 model ServerTransfer {
   id               String         @id @default(cuid(2)) @db.VarChar(32)
   serverId         String         @db.VarChar(32)
@@ -701,18 +703,26 @@ model ServerTransfer {
   newAllocationId  String         @db.VarChar(32)
   oldAdditionalIds Json
   newAdditionalIds Json
+  /// UUIDs der lokalen Backups, die mit umziehen
+  backupIds        Json
+  /// Der Server war vorher gesperrt und bleibt es danach
+  suspended        Boolean        @default(false)
+  actorId          String?        @db.VarChar(32)
   status           TransferStatus @default(PENDING)
   error            String?        @db.Text
   createdAt        DateTime       @default(now())
   finishedAt       DateTime?
+  /// Die Node, die den Server nicht mehr hat (Quelle bei Erfolg, Ziel bei Fehler), ist aufgeräumt
+  cleanedAt        DateTime?
 
   server  Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
   oldNode Node   @relation("TransferOldNode", fields: [oldNodeId], references: [id], onDelete: Restrict)
   newNode Node   @relation("TransferNewNode", fields: [newNodeId], references: [id], onDelete: Restrict)
 
-  @@index([serverId])
+  @@index([serverId, createdAt])
   @@index([oldNodeId])
   @@index([newNodeId])
+  @@index([status])
 }
 
 model NotificationTarget {

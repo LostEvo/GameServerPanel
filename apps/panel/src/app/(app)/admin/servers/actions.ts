@@ -10,7 +10,12 @@ import { formBoolean, formString, formStrings, type ActionState } from "@/lib/ac
 import { readVariableFields } from "@/lib/server-form";
 import { requireAdminPermission } from "@/server/auth/guards";
 import { db } from "@/server/db";
-import { savedState, serverErrorMessage, variableFieldErrors } from "@/server/server-messages";
+import {
+  daemonFailureMessage,
+  savedState,
+  serverErrorMessage,
+  variableFieldErrors,
+} from "@/server/server-messages";
 import {
   createServer,
   deleteServer,
@@ -22,6 +27,7 @@ import {
   type DaemonFailure,
   type ServerError,
 } from "@/server/services/servers";
+import { cancelTransfer, startTransfer, type TransferError } from "@/server/services/transfers";
 import { parseInput } from "@/server/validation";
 
 const MAX_MIB = 16 * 1024 * 1024;
@@ -301,4 +307,62 @@ export async function deleteServerAction(_state: ActionState, formData: FormData
   }
   revalidatePath("/admin/servers");
   redirect("/admin/servers");
+}
+
+// ───────────────────────────── Transfer ─────────────────────────────
+
+const transferSchema = allocationsSchema.extend({ nodeId: z.string().min(1).max(32) });
+
+const TRANSFER_FIELD_FOR_ERROR: Partial<Record<TransferError, string>> = {
+  node_not_found: "nodeId",
+  same_node: "nodeId",
+  capacity_memory: "nodeId",
+  capacity_disk: "nodeId",
+  allocation_unavailable: "allocationId",
+};
+
+async function transferErrorState(error: TransferError, daemon?: DaemonFailure): Promise<ActionState> {
+  const t = await getTranslations("admin.servers.transfer.errors");
+  const message = daemon
+    ? t(error, { message: await daemonFailureMessage(daemon) })
+    : t(error, { message: "" });
+  const field = TRANSFER_FIELD_FOR_ERROR[error];
+  return field
+    ? { status: "error", message, fieldErrors: { [field]: message } }
+    : { status: "error", message };
+}
+
+export async function startTransferAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdminPermission("servers.manage");
+  const id = formString(formData, "id");
+  const parsed = await parseInput(transferSchema, {
+    nodeId: formString(formData, "nodeId"),
+    ...readAllocations(formData),
+  });
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+  const result = await startTransfer(actor, id, {
+    nodeId: parsed.data.nodeId,
+    allocationId: parsed.data.allocationId,
+    allocationIds: parsed.data.additionalAllocationIds,
+  });
+  if (result.status === "error") {
+    return transferErrorState(result.error, result.daemon);
+  }
+  revalidateServer(id);
+  const t = await getTranslations("admin.servers.transfer");
+  return { status: "success", message: t("started") };
+}
+
+export async function cancelTransferAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdminPermission("servers.manage");
+  const id = formString(formData, "id");
+  const result = await cancelTransfer(actor, id);
+  if (result.status === "error") {
+    return transferErrorState(result.error, result.daemon);
+  }
+  revalidateServer(id);
+  const t = await getTranslations("admin.servers.transfer");
+  return { status: "success", message: t("cancelled") };
 }
