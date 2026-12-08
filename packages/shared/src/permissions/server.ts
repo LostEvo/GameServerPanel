@@ -96,3 +96,28 @@ export function withImpliedServerPermissions(list: readonly ServerPermission[]):
   }
   return SERVER_PERMISSIONS.filter((permission) => result.has(permission));
 }
+
+/**
+ * Rechte, die ein Sub-User nach einer Änderung hat. Wer ändert, kann nur Rechte vergeben oder entziehen, die er
+ * selbst hat; alle anderen bisherigen Rechte bleiben unverändert. Implizit benötigte Rechte werden ergänzt.
+ */
+export function mergeSubuserPermissions(input: {
+  requested: readonly ServerPermission[];
+  existing: readonly ServerPermission[];
+  grantable: readonly ServerPermission[];
+}): ServerPermission[] {
+  const grantable = new Set(input.grantable);
+  return withImpliedServerPermissions([
+    ...input.requested.filter((permission) => grantable.has(permission)),
+    ...input.existing.filter((permission) => !grantable.has(permission)),
+  ]);
+}
+
+/** Rechte, die in next fehlen, aber in previous vorhanden waren. */
+export function removedServerPermissions(
+  previous: readonly ServerPermission[],
+  next: readonly ServerPermission[],
+): ServerPermission[] {
+  const kept = new Set(next);
+  return previous.filter((permission) => !kept.has(permission));
+}

@@ -1606,6 +1606,7 @@
       "startup": "Startup",
       "manage": "Manage",
       "logs": "Logs",
+      "users": "Users",
       "activity": "Activity"
     },
     "overview": {
@@ -2003,6 +2004,134 @@
         "canceled": "Canceled.",
         "server_importing": "The server is being imported from Pelican. Files become available once they have arrived here."
       }
+    },
+    "users": {
+      "title": "Users",
+      "description": "{count} of {max} subusers. Subusers see the server in their list and only have the permissions you give them.",
+      "descriptionSelf": "You have access to this server as a subuser.",
+      "add": "Add user",
+      "addTitle": "Add user",
+      "addDescription": "The person needs an account on this panel. Enter the account's email address.",
+      "editTitle": "Subuser",
+      "email": "Email address",
+      "user": "User",
+      "permissionCount": "Permissions",
+      "added": "Added",
+      "you": "you",
+      "emptyTitle": "No subusers yet",
+      "emptyDescription": "Add teammates or your community's admins so they can help manage the server.",
+      "permissions": "Permissions",
+      "permissionsHint": "You can only grant permissions you have yourself. Required read permissions are added automatically.",
+      "selectGroup": "All permissions for {group}",
+      "noPermissions": "No permissions.",
+      "saved": "Permissions saved. Open console and SFTP connections with revoked permissions were closed.",
+      "remove": "Remove",
+      "removeTitle": "Remove subuser?",
+      "removeDescription": "{name} loses access immediately; open console and SFTP connections are closed.",
+      "leave": "Leave server",
+      "leaveTitle": "Leave server?",
+      "leaveDescription": "You lose access to this server. Only the owner can add you again.",
+      "errors": {
+        "user_not_found": "There is no account with this email address.",
+        "owner": "This is the server's owner.",
+        "self": "You can't change your own access.",
+        "exists": "This user is already a subuser.",
+        "limit": "The maximum number of subusers has been reached.",
+        "no_permissions": "Choose at least one permission.",
+        "not_found": "This subuser no longer exists.",
+        "forbidden": "You don't have permission to do that."
+      },
+      "groups": {
+        "control": {
+          "label": "Control",
+          "description": "Console and power actions"
+        },
+        "user": {
+          "label": "Users",
+          "description": "Manage this server's subusers"
+        },
+        "file": {
+          "label": "Files",
+          "description": "File manager and SFTP"
+        },
+        "backup": {
+          "label": "Backups",
+          "description": "Create and restore backups"
+        },
+        "allocation": {
+          "label": "Network",
+          "description": "Ports and IP addresses"
+        },
+        "startup": {
+          "label": "Startup",
+          "description": "Variables and Docker image"
+        },
+        "database": {
+          "label": "Databases",
+          "description": "The server's databases"
+        },
+        "schedule": {
+          "label": "Schedules",
+          "description": "Scheduled tasks"
+        },
+        "settings": {
+          "label": "Settings",
+          "description": "Rename and reinstall"
+        },
+        "activity": {
+          "label": "Activity",
+          "description": "The server's log of actions"
+        },
+        "logs": {
+          "label": "Logs",
+          "description": "Console logs of past days"
+        }
+      },
+      "items": {
+        "control_console_read": "View console",
+        "control_console_write": "Send commands",
+        "control_start": "Start",
+        "control_stop": "Stop",
+        "control_restart": "Restart",
+        "control_kill": "Kill",
+        "user_create": "Add subusers",
+        "user_read": "View subusers",
+        "user_update": "Change permissions",
+        "user_delete": "Remove subusers",
+        "file_read": "List directories",
+        "file_read-content": "Read and download files",
+        "file_create": "Create and upload files",
+        "file_update": "Edit and rename files",
+        "file_delete": "Delete files",
+        "file_archive": "Compress and extract archives",
+        "file_sftp": "SFTP access",
+        "backup_create": "Create backups",
+        "backup_read": "View backups",
+        "backup_delete": "Delete backups",
+        "backup_download": "Download backups",
+        "backup_restore": "Restore backups",
+        "allocation_read": "View ports",
+        "allocation_create": "Add ports",
+        "allocation_update": "Change ports",
+        "allocation_delete": "Remove ports",
+        "startup_read": "View startup",
+        "startup_update": "Change variables",
+        "startup_docker-image": "Choose Docker image",
+        "database_create": "Create databases",
+        "database_read": "View databases",
+        "database_update": "Rotate password",
+        "database_delete": "Delete databases",
+        "database_view-password": "Show password",
+        "schedule_create": "Create schedules",
+        "schedule_read": "View schedules",
+        "schedule_update": "Change schedules",
+        "schedule_delete": "Delete schedules",
+        "settings_rename": "Rename server",
+        "settings_reinstall": "Reinstall",
+        "activity_read": "View activity",
+        "logs_read": "View logs",
+        "logs_download": "Download logs"
+      }
     }
   },
   "activity": {
@@ -2015,7 +2144,8 @@
         "control": "Control",
         "files": "Files",
         "sftp": "SFTP",
-        "manage": "Management"
+        "manage": "Management",
+        "users": "Users"
       },
       "account": {
         "auth": "Sign-ins",
@@ -2126,7 +2256,10 @@
       "admin_import_read": "Read Pelican ({servers, plural, one {# server} other {# servers}})",
       "admin_import_applied": "Applied import from Pelican ({servers, plural, one {# server} other {# servers}})",
       "admin_import_completed": "Completed import from Pelican ({servers, plural, one {# server} other {# servers}})",
-      "admin_import_discarded": "Discarded import preview"
+      "admin_import_discarded": "Discarded import preview",
+      "server_subuser_created": "Added subuser {email}",
+      "server_subuser_updated": "Changed permissions of {email}",
+      "server_subuser_deleted": "Removed subuser {email}"
     },
     "properties": {
       "path": "Path",

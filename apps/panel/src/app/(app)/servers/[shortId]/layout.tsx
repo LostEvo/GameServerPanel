@@ -45,6 +45,9 @@ export default async function ServerLayout({
           ...(canServer(access, "startup.read")
             ? [{ href: `${base}/startup` as Route, label: t("tabs.startup") }]
             : []),
+          ...(canServer(access, "user.read") || access.role === "subuser"
+            ? [{ href: `${base}/users` as Route, label: t("tabs.users"), prefix: true }]
+            : []),
           ...(canServer(access, "activity.read")
             ? [{ href: `${base}/activity` as Route, label: t("tabs.activity") }]
             : []),

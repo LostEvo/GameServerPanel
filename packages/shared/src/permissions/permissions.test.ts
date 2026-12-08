@@ -5,7 +5,9 @@ import {
   hasAllPermissions,
   hasPermission,
   isValidApiScope,
+  mergeSubuserPermissions,
   permissionMatches,
+  removedServerPermissions,
   restrictToGrantable,
   serverPermissionListSchema,
   withImpliedAdminPermissions,
@@ -81,5 +83,34 @@ describe("Admin-Rechte", () => {
   it("ergänzt Leserechte", () => {
     expect(withImpliedAdminPermissions(["nodes.manage"])).toEqual(["nodes.read", "nodes.manage"]);
     expect(new Set(ADMIN_PERMISSIONS).size).toBe(ADMIN_PERMISSIONS.length);
+  });
+});
+
+describe("Sub-User-Rechte ändern", () => {
+  it("ändert nur vergebbare Rechte und behält die übrigen", () => {
+    const result = mergeSubuserPermissions({
+      requested: ["control.start", "file.delete"],
+      existing: ["control.stop", "backup.create"],
+      grantable: ["control.start", "control.stop", "file.read", "file.delete"],
+    });
+    // control.stop entzogen, backup.create bleibt (nicht vergebbar), Leserechte ergänzt
+    expect(result).toEqual(["control.start", "file.read", "file.delete", "backup.create", "backup.read"]);
+  });
+
+  it("vergibt keine fremden Rechte", () => {
+    expect(
+      mergeSubuserPermissions({
+        requested: ["settings.reinstall"],
+        existing: [],
+        grantable: ["control.start"],
+      }),
+    ).toEqual([]);
+  });
+
+  it("findet entzogene Rechte", () => {
+    expect(removedServerPermissions(["control.start", "file.read"], ["file.read"])).toEqual([
+      "control.start",
+    ]);
+    expect(removedServerPermissions(["file.read"], ["file.read", "control.start"])).toEqual([]);
   });
 });

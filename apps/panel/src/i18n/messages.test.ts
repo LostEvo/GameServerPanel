@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
+import { SERVER_PERMISSION_GROUP_NAMES, SERVER_PERMISSIONS } from "@gsp/shared";
+import { permissionMessageKey } from "@/lib/server-permissions";
 import { icuPlaceholders as placeholders } from "./icu-placeholders";
 
 function flatten(value: unknown, prefix = ""): string[] {
@@ -42,5 +44,17 @@ describe("Übersetzungen", () => {
     ]);
     expect(placeholders("'{escaped}' {real}")).toEqual(["real"]);
     expect(placeholders("the server's {section, select, other {settings}}")).toEqual(["section"]);
+  });
+
+  it("benennen jedes Server-Recht und jede Gruppe", () => {
+    for (const permission of SERVER_PERMISSIONS) {
+      expect(typeof lookup(de, `servers.users.items.${permissionMessageKey(permission)}`), permission).toBe(
+        "string",
+      );
+    }
+    for (const group of SERVER_PERMISSION_GROUP_NAMES) {
+      expect(typeof lookup(de, `servers.users.groups.${group}.label`), group).toBe("string");
+    }
+    expect(Object.keys(de.servers.users.items)).toHaveLength(SERVER_PERMISSIONS.length);
   });
 });

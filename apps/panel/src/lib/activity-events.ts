@@ -86,6 +86,9 @@ export const ACTIVITY_EVENTS = [
   "server:sftp.rename",
   "server:sftp.delete",
   "server:sftp.create-directory",
+  "server:subuser.created",
+  "server:subuser.updated",
+  "server:subuser.deleted",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
@@ -97,6 +100,7 @@ export const ACTIVITY_GROUPS = {
     files: ["server:file."],
     sftp: ["server:sftp."],
     manage: ["server:startup.", "server:reinstall", "server:install.", "admin:server."],
+    users: ["server:subuser."],
   },
   account: {
     auth: ["auth:"],
@@ -195,6 +199,9 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "server:sftp.rename": ["from", "to"],
   "server:sftp.delete": ["path"],
   "server:sftp.create-directory": ["path"],
+  "server:subuser.created": ["email"],
+  "server:subuser.updated": ["email"],
+  "server:subuser.deleted": ["email"],
 };
 
 /** Platzhalter, die als Zahl formatiert werden (Plural). */

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PELICAN_FIXTURE_KEY, startFakePelican, type FakePelican } from "./fake-pelican";
-import { adminPage, login, unique } from "./helpers";
+import { adminPage, createMember, login, unique } from "./helpers";
 
 /** bcrypt-Hash (Kosten 10) von PELICAN_PASSWORD, wie ihn Pelican in users.password speichert */
 const PELICAN_PASSWORD = "Pelican-Passwort-1";
@@ -17,6 +17,9 @@ test.afterAll(async () => {
 });
 
 test.describe("Import aus Pelican", () => {
+  // Der zweite Test verwaltet die Sub-User eines Servers, den der erste übernommen hat.
+  test.describe.configure({ mode: "serial" });
+
   test("liest Pelican aus, übernimmt Server und Passwörter", async ({ browser, page: member }) => {
     const { page, close } = await adminPage(browser);
     try {
@@ -94,5 +97,59 @@ test.describe("Import aus Pelican", () => {
     await expect(member.getByText("The console becomes available once", { exact: false })).toBeVisible();
     await member.goto(`/servers/${shortId}/files`);
     await expect(member.getByText("Files become available once", { exact: false })).toBeVisible();
+  });
+
+  test("Sub-User hinzufügen, Rechte ändern und Server verlassen", async ({ browser }) => {
+    const shortId = pelican.uuids.gmod.slice(0, 8);
+    const { page, close } = await adminPage(browser);
+    const memberContext = await browser.newContext();
+    const member = await memberContext.newPage();
+    try {
+      const username = unique("sub");
+      await createMember(page, member, username, "Sub-User-Passwort-1");
+
+      await page.goto(`/servers/${shortId}/users`);
+      // Aus Pelican übernommener Sub-User
+      await expect(page.getByRole("link", { name: "spieler_max" })).toBeVisible();
+      await page.getByRole("link", { name: "Nutzer hinzufügen" }).click();
+      await page.fill("#email", "niemand@example.com");
+      await page.getByRole("checkbox", { name: "Alle Rechte für Steuerung" }).click();
+      await page.getByRole("button", { name: "Nutzer hinzufügen" }).click();
+      await expect(page.getByText("Es gibt kein Konto mit dieser E-Mail-Adresse.")).toBeVisible();
+
+      await page.fill("#email", `${username}@example.com`);
+      await page.getByRole("checkbox", { name: "Dateien lesen und herunterladen" }).click();
+      // Leserecht wird beim Anhaken ergänzt
+      await expect(page.getByRole("checkbox", { name: "Verzeichnisse auflisten" })).toBeChecked();
+      await page.getByRole("button", { name: "Nutzer hinzufügen" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/users$`));
+      await page.getByRole("link", { name: username }).click();
+      await expect(page.getByRole("checkbox", { name: "Hart beenden (Kill)" })).toBeChecked();
+      await page.getByRole("checkbox", { name: "Hart beenden (Kill)" }).click();
+      await page.getByRole("button", { name: "Speichern" }).click();
+      await expect(page.getByText("Rechte gespeichert.", { exact: false })).toBeVisible();
+
+      await page.goto(`/servers/${shortId}/activity?group=users`);
+      await expect(page.getByText(`Rechte von ${username}@example.com geändert`)).toBeVisible();
+      await expect(page.getByText(`Sub-User ${username}@example.com hinzugefügt`)).toBeVisible();
+
+      // Der Sub-User sieht den Server, aber nur seine Tabs und nur sich selbst unter „Nutzer“
+      await member.goto("/servers");
+      await expect(member.getByRole("link", { name: "GMod DarkRP" }).first()).toBeVisible();
+      await member.goto(`/servers/${shortId}/users`);
+      await expect(member.getByText("Du hast über einen Sub-User-Zugang Zugriff")).toBeVisible();
+      await expect(member.getByRole("link", { name: "Dateien" })).toBeVisible();
+      await expect(member.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
+      await expect(member.getByRole("link", { name: "spieler_max" })).toHaveCount(0);
+      await member.getByRole("link", { name: username }).click();
+      await member.getByRole("button", { name: "Server verlassen" }).click();
+      await member.getByRole("alertdialog").getByRole("button", { name: "Server verlassen" }).click();
+      await member.waitForURL(/\/servers$/);
+      await member.goto(`/servers/${shortId}`);
+      await expect(member.getByText("Seite nicht gefunden")).toBeVisible();
+    } finally {
+      await memberContext.close();
+      await close();
+    }
   });
 });

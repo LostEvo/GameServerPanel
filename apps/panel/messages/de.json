@@ -1606,6 +1606,7 @@
       "startup": "Startparameter",
       "manage": "Verwaltung",
       "logs": "Logs",
+      "users": "Nutzer",
       "activity": "Aktivität"
     },
     "overview": {
@@ -2003,6 +2004,134 @@
         "canceled": "Abgebrochen.",
         "server_importing": "Der Server wird gerade aus Pelican übernommen. Dateien sind verfügbar, sobald sie hier angekommen sind."
       }
+    },
+    "users": {
+      "title": "Nutzer",
+      "description": "{count} von {max} Sub-Usern. Sub-User sehen den Server in ihrer Liste und haben nur die Rechte, die du ihnen gibst.",
+      "descriptionSelf": "Du hast über einen Sub-User-Zugang Zugriff auf diesen Server.",
+      "add": "Nutzer hinzufügen",
+      "addTitle": "Nutzer hinzufügen",
+      "addDescription": "Die Person braucht ein Konto in diesem Panel. Gib die E-Mail-Adresse des Kontos ein.",
+      "editTitle": "Sub-User",
+      "email": "E-Mail-Adresse",
+      "user": "Nutzer",
+      "permissionCount": "Rechte",
+      "added": "Hinzugefügt",
+      "you": "du",
+      "emptyTitle": "Noch keine Sub-User",
+      "emptyDescription": "Füge Mitspieler oder Admins deiner Community hinzu, damit sie den Server mitverwalten können.",
+      "permissions": "Rechte",
+      "permissionsHint": "Du kannst nur Rechte vergeben, die du selbst hast. Nötige Leserechte werden automatisch ergänzt.",
+      "selectGroup": "Alle Rechte für {group}",
+      "noPermissions": "Keine Rechte.",
+      "saved": "Rechte gespeichert. Offene Konsolen- und SFTP-Verbindungen mit entzogenen Rechten wurden getrennt.",
+      "remove": "Entfernen",
+      "removeTitle": "Sub-User entfernen?",
+      "removeDescription": "{name} verliert sofort den Zugriff; offene Konsolen- und SFTP-Verbindungen werden getrennt.",
+      "leave": "Server verlassen",
+      "leaveTitle": "Server verlassen?",
+      "leaveDescription": "Du verlierst den Zugriff auf diesen Server. Nur der Besitzer kann dich erneut hinzufügen.",
+      "errors": {
+        "user_not_found": "Es gibt kein Konto mit dieser E-Mail-Adresse.",
+        "owner": "Das ist der Besitzer des Servers.",
+        "self": "Deinen eigenen Zugang kannst du nicht ändern.",
+        "exists": "Dieser Nutzer ist bereits Sub-User.",
+        "limit": "Die Höchstzahl an Sub-Usern ist erreicht.",
+        "no_permissions": "Wähle mindestens ein Recht.",
+        "not_found": "Diesen Sub-User gibt es nicht mehr.",
+        "forbidden": "Dafür fehlt dir die Berechtigung."
+      },
+      "groups": {
+        "control": {
+          "label": "Steuerung",
+          "description": "Konsole und Power-Aktionen"
+        },
+        "user": {
+          "label": "Nutzer",
+          "description": "Sub-User dieses Servers verwalten"
+        },
+        "file": {
+          "label": "Dateien",
+          "description": "Dateimanager und SFTP"
+        },
+        "backup": {
+          "label": "Backups",
+          "description": "Sicherungen anlegen und zurückspielen"
+        },
+        "allocation": {
+          "label": "Netzwerk",
+          "description": "Ports und IP-Adressen"
+        },
+        "startup": {
+          "label": "Startparameter",
+          "description": "Variablen und Docker-Image"
+        },
+        "database": {
+          "label": "Datenbanken",
+          "description": "Datenbanken des Servers"
+        },
+        "schedule": {
+          "label": "Zeitpläne",
+          "description": "Geplante Aufgaben"
+        },
+        "settings": {
+          "label": "Einstellungen",
+          "description": "Umbenennen und Neuinstallation"
+        },
+        "activity": {
+          "label": "Aktivität",
+          "description": "Protokoll des Servers"
+        },
+        "logs": {
+          "label": "Logs",
+          "description": "Konsolen-Logs vergangener Tage"
+        }
+      },
+      "items": {
+        "control_console_read": "Konsole ansehen",
+        "control_console_write": "Befehle senden",
+        "control_start": "Starten",
+        "control_stop": "Stoppen",
+        "control_restart": "Neu starten",
+        "control_kill": "Hart beenden (Kill)",
+        "user_create": "Sub-User hinzufügen",
+        "user_read": "Sub-User ansehen",
+        "user_update": "Rechte ändern",
+        "user_delete": "Sub-User entfernen",
+        "file_read": "Verzeichnisse auflisten",
+        "file_read-content": "Dateien lesen und herunterladen",
+        "file_create": "Dateien anlegen und hochladen",
+        "file_update": "Dateien bearbeiten und umbenennen",
+        "file_delete": "Dateien löschen",
+        "file_archive": "Archive packen und entpacken",
+        "file_sftp": "SFTP-Zugang",
+        "backup_create": "Backups anlegen",
+        "backup_read": "Backups ansehen",
+        "backup_delete": "Backups löschen",
+        "backup_download": "Backups herunterladen",
+        "backup_restore": "Backups zurückspielen",
+        "allocation_read": "Ports ansehen",
+        "allocation_create": "Ports hinzufügen",
+        "allocation_update": "Ports ändern",
+        "allocation_delete": "Ports entfernen",
+        "startup_read": "Startparameter ansehen",
+        "startup_update": "Variablen ändern",
+        "startup_docker-image": "Docker-Image wählen",
+        "database_create": "Datenbanken anlegen",
+        "database_read": "Datenbanken ansehen",
+        "database_update": "Passwort ändern",
+        "database_delete": "Datenbanken löschen",
+        "database_view-password": "Passwort anzeigen",
+        "schedule_create": "Zeitpläne anlegen",
+        "schedule_read": "Zeitpläne ansehen",
+        "schedule_update": "Zeitpläne ändern",
+        "schedule_delete": "Zeitpläne löschen",
+        "settings_rename": "Server umbenennen",
+        "settings_reinstall": "Neu installieren",
+        "activity_read": "Aktivität ansehen",
+        "logs_read": "Logs ansehen",
+        "logs_download": "Logs herunterladen"
+      }
     }
   },
   "activity": {
@@ -2015,7 +2144,8 @@
         "control": "Steuerung",
         "files": "Dateien",
         "sftp": "SFTP",
-        "manage": "Verwaltung"
+        "manage": "Verwaltung",
+        "users": "Nutzer"
       },
       "account": {
         "auth": "Anmeldungen",
@@ -2126,7 +2256,10 @@
       "admin_import_read": "Pelican ausgelesen ({servers, plural, one {# Server} other {# Server}})",
       "admin_import_applied": "Import aus Pelican übernommen ({servers, plural, one {# Server} other {# Server}})",
       "admin_import_completed": "Import aus Pelican abgeschlossen ({servers, plural, one {# Server} other {# Server}})",
-      "admin_import_discarded": "Import-Vorschau verworfen"
+      "admin_import_discarded": "Import-Vorschau verworfen",
+      "server_subuser_created": "Sub-User {email} hinzugefügt",
+      "server_subuser_updated": "Rechte von {email} geändert",
+      "server_subuser_deleted": "Sub-User {email} entfernt"
     },
     "properties": {
       "path": "Pfad",
