@@ -49,7 +49,8 @@
       "adminServers": "Server",
       "activity": "Aktivität",
       "import": "Pelican-Import",
-      "notifications": "Benachrichtigungen"
+      "notifications": "Benachrichtigungen",
+      "updates": "Updates"
     }
   },
   "status": {
@@ -491,7 +492,8 @@
         "activity": "Aktivität",
         "import": "Import",
         "billing": "Abrechnung",
-        "notifications": "Benachrichtigungen"
+        "notifications": "Benachrichtigungen",
+        "system": "System"
       },
       "items": {
         "overview": {
@@ -596,6 +598,12 @@
           "manage": {
             "label": "Benachrichtigungen verwalten",
             "description": "Globale Discord-Webhooks für alle Server und Nodes."
+          }
+        },
+        "system": {
+          "update": {
+            "label": "Updates ausführen",
+            "description": "Panel und Daemons der Nodes aktualisieren."
           }
         }
       }
@@ -1782,6 +1790,86 @@
       "newDescription": "Nachrichten gehen als Embed in den Kanal des Webhooks.",
       "empty": "Noch keine Benachrichtigungen",
       "emptyDescription": "Lass dich in Discord informieren, wenn ein Server abstürzt, ein Backup scheitert oder eine Node ausfällt."
+    },
+    "updates": {
+      "title": "Updates",
+      "description": "Panel und Daemons der Nodes auf den neuesten Stand bringen.",
+      "panel": "Panel",
+      "panelDescription": "Panel, Worker und Datenbank-Migrationen. Das Update übernimmt deploy/update.sh auf dem Host; vorher sichert es die Datenbank.",
+      "check": "Nach Updates suchen",
+      "updateNow": "Jetzt aktualisieren",
+      "updateTitle": "Panel aktualisieren?",
+      "updateDescription": "Das Panel sichert die Datenbank, lädt die neue Version und startet neu. Für ein bis zwei Minuten ist es nicht erreichbar; laufende Gameserver sind nicht betroffen.",
+      "updateDescriptionVersion": "Das Panel sichert die Datenbank, wechselt auf {version} und startet neu. Für ein bis zwei Minuten ist es nicht erreichbar; laufende Gameserver sind nicht betroffen.",
+      "checkQueued": "Die Suche nach Updates läuft.",
+      "updateQueued": "Das Update startet. Die Seite lädt sich neu, sobald das Panel wieder da ist.",
+      "current": "Installiert",
+      "latest": "Neueste Version",
+      "behind": "{count, plural, one {# Commit neuer} other {# Commits neuer}}",
+      "available": "Update verfügbar",
+      "upToDate": "Aktuell",
+      "neverChecked": "Noch nicht geprüft",
+      "mode": "Quelle",
+      "modes": {
+        "git": "Git-Checkout (baut aus dem Quellcode)",
+        "release": "Release-Images aus der Registry"
+      },
+      "checkedAt": "Zuletzt geprüft",
+      "checkFailed": "Suche nach Updates fehlgeschlagen",
+      "queued": "Auftrag wartet",
+      "queuedDescription": "deploy/update.sh übernimmt den Auftrag in wenigen Sekunden.",
+      "running": "Update läuft",
+      "runningDescription": "Das Panel wird aktualisiert.",
+      "stale": "Update hängt",
+      "staleDescription": "Das Update vom {at} meldet sich nicht mehr. Prüfe auf dem Host „sudo journalctl -u gsp-update“ und starte es danach erneut.",
+      "failed": "Update fehlgeschlagen",
+      "succeeded": "Letztes Update am {at}",
+      "changes": "Neu in dieser Version",
+      "log": "Protokoll des letzten Laufs",
+      "notInstalled": "Update-Dienst nicht eingerichtet",
+      "notInstalledDescription": "Richte ihn einmalig auf dem Panel-Host im Repository-Ordner ein. Danach lässt sich das Panel hier aktualisieren, und neue Daemon-Versionen werden den Nodes angeboten.",
+      "installCommand": "Update-Dienst einrichten",
+      "nodes": "Nodes",
+      "nodesDescription": "Das Panel bietet den Nodes Daemon-Version {version} an. Der Daemon lädt sie, prüft sie und startet neu; schlägt der Start fehl, stellt er die alte Version wieder her.",
+      "noManifest": "Noch keine Daemon-Version bereitgestellt. Das erledigt deploy/update.sh beim Einrichten und bei jedem Update.",
+      "updateAll": "Alle aktualisieren",
+      "updateAllTitle": "Alle Nodes aktualisieren?",
+      "updateAllDescription": "{count, plural, one {Eine Node startet} other {# Nodes starten}} ihren Daemon neu. Gameserver laufen weiter; Konsole und Dateien sind dabei kurz nicht erreichbar.",
+      "auto": "Nodes automatisch aktualisieren",
+      "autoDescription": "Der Worker bringt erreichbare Nodes ohne Wartungsmodus von selbst auf die angebotene Version.",
+      "autoSaved": "Gespeichert.",
+      "noNodes": "Noch keine Nodes",
+      "noNodesDescription": "Sobald du eine Node angelegt hast, erscheint sie hier.",
+      "node": "Node",
+      "version": "Version",
+      "state": "Status",
+      "actions": "Aktionen",
+      "nodeStates": {
+        "unknown": "Unbekannt",
+        "current": "Aktuell",
+        "unsupported": "Manuelles Update nötig",
+        "updating": "Wird aktualisiert",
+        "failed": "Fehlgeschlagen",
+        "outdated": "Update verfügbar"
+      },
+      "offline": "Offline",
+      "maintenance": "Wartung",
+      "unsupportedHint": "Dieser Daemon kann sich noch nicht selbst aktualisieren. Führe auf der Node einmal das neue install-daemon.sh aus (siehe docs/UPDATES.md).",
+      "updateNode": "Aktualisieren",
+      "updateNodeLabel": "{name} aktualisieren",
+      "nodeStarted": "Die Node lädt das Update.",
+      "nodeFailed": "Die Node hat das Update abgelehnt: {error}",
+      "allStarted": "{started, plural, =0 {Keine Node brauchte ein Update.} one {Eine Node lädt das Update.} other {# Nodes laden das Update.}}",
+      "allPartial": "{started} gestartet, {failed} fehlgeschlagen. Details stehen in der Tabelle.",
+      "errors": {
+        "not_installed": "Der Update-Dienst ist auf dem Host nicht eingerichtet.",
+        "running": "Es läuft bereits ein Update.",
+        "inbox": "Der Auftrag ließ sich nicht ablegen. Ist deploy/update/inbox im Panel-Container beschreibbar?",
+        "no_manifest": "Es ist noch keine Daemon-Version bereitgestellt.",
+        "not_found": "Diese Node gibt es nicht.",
+        "current": "Die Node ist bereits aktuell.",
+        "unsupported": "Dieser Daemon braucht einmal ein manuelles Update."
+      }
     }
   },
   "mail": {
@@ -2964,7 +3052,10 @@
       "admin_notification_created": "Globale Benachrichtigung {name} angelegt",
       "admin_notification_updated": "Globale Benachrichtigung {name} geändert",
       "admin_notification_deleted": "Globale Benachrichtigung {name} gelöscht",
-      "admin_notification_tested": "Testnachricht an {name} gesendet"
+      "admin_notification_tested": "Testnachricht an {name} gesendet",
+      "admin_update_panel": "Panel-Update gestartet: {from} → {to}",
+      "admin_update_node": "Daemon-Update für {name} gestartet: {from} → {to}",
+      "admin_update_auto": "Automatische Node-Updates {state, select, on {eingeschaltet} other {ausgeschaltet}}"
     },
     "properties": {
       "path": "Pfad",

@@ -246,36 +246,41 @@ enum NodeScheme {
 }
 
 model Node {
-  id                 String     @id @default(cuid(2)) @db.VarChar(32)
-  uuid               String     @unique @db.Char(36)
-  name               String     @db.VarChar(64)
-  description        String?    @db.VarChar(255)
-  locationId         String     @db.VarChar(32)
-  public             Boolean    @default(true)
-  fqdn               String     @db.VarChar(191)
-  scheme             NodeScheme @default(https)
-  behindProxy        Boolean    @default(false)
-  daemonPort         Int        @default(8443)
-  sftpPort           Int        @default(2022)
+  id                      String     @id @default(cuid(2)) @db.VarChar(32)
+  uuid                    String     @unique @db.Char(36)
+  name                    String     @db.VarChar(64)
+  description             String?    @db.VarChar(255)
+  locationId              String     @db.VarChar(32)
+  public                  Boolean    @default(true)
+  fqdn                    String     @db.VarChar(191)
+  scheme                  NodeScheme @default(https)
+  behindProxy             Boolean    @default(false)
+  daemonPort              Int        @default(8443)
+  sftpPort                Int        @default(2022)
   /// MiB
-  memory             Int
-  memoryOverallocate Int        @default(0)
+  memory                  Int
+  memoryOverallocate      Int        @default(0)
   /// MiB
-  disk               Int
-  diskOverallocate   Int        @default(0)
-  uploadSizeMb       Int        @default(5120)
-  tokenId            String     @unique @db.VarChar(16)
+  disk                    Int
+  diskOverallocate        Int        @default(0)
+  uploadSizeMb            Int        @default(5120)
+  tokenId                 String     @unique @db.VarChar(16)
   /// verschlüsselt
-  token              String     @db.Text
-  maintenance        Boolean    @default(false)
-  daemonVersion      String?    @db.VarChar(32)
+  token                   String     @db.Text
+  maintenance             Boolean    @default(false)
+  daemonVersion           String?    @db.VarChar(32)
   /// API-Version des Daemons (DAEMON_API_VERSION); weicht sie ab, zeigt das Panel „Daemon veraltet“
-  daemonApiVersion   Int?
-  lastSeenAt         DateTime?
+  daemonApiVersion        Int?
+  /// Version, auf die das Panel die Node zuletzt aktualisieren wollte (Admin → Updates)
+  daemonUpdateVersion     String?    @db.VarChar(64)
+  daemonUpdateRequestedAt DateTime?
+  /// Fehler des letzten Updates; null nach Erfolg
+  daemonUpdateError       String?    @db.Text
+  lastSeenAt              DateTime?
   /// Seit wann die Node als nicht erreichbar gilt (gesetzt nach mehreren fehlgeschlagenen Abfragen)
-  offlineSince       DateTime?
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
+  offlineSince            DateTime?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
 
   location      Location         @relation(fields: [locationId], references: [id], onDelete: Restrict)
   allocations   Allocation[]

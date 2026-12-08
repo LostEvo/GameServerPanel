@@ -357,6 +357,11 @@ func (c *Config) GitDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "git")
 }
 
+// UpdateDirectory hält ein vom Panel geladenes Update, bis gsp-daemon-update.service es installiert.
+func (c *Config) UpdateDirectory() string {
+	return filepath.Join(c.System.DataDirectory, "update")
+}
+
 // CertDirectory ist der Cache für ACME-Zertifikate.
 func (c *Config) CertDirectory() string {
 	return filepath.Join(c.System.DataDirectory, "certs")

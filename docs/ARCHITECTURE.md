@@ -1037,3 +1037,51 @@ deleted`. Neue Repositories werden abgelehnt, wenn die Node einen Daemon mit API
 - Tests: `packages/shared/src/github.test.ts`, `daemon/internal/gitsync/gitsync_test.go` (Fake-GitHub),
   `daemon/internal/files/tree_test.go`, `daemon/internal/server/git_test.go`, Vertragstests und der
   E2E-Test „GitHub“ in `e2e/tests/import.spec.ts`.
+
+## 33. Updates von Panel und Daemons
+
+- **Host-Skript `deploy/update.sh`:** Es läuft als root auf dem Panel-Host, ein flock verhindert parallele
+  Läufe. Den Austausch mit Panel und Worker übernimmt der Ordner `deploy/update` (im Container `/update`):
+  - `updater.json`, `state.json`, `status.json`, `update.log`, `deployed`
+  - `inbox/*.json`: Aufträge `check` und `update`
+  - `daemon/`: Binaries und `manifest.json`
+
+  Schemas: `packages/shared/src/updates.ts`. Das Panel mountet den Ordner nur lesend, `inbox/` beschreibbar.
+  `gsp-update.path` (PathExistsGlob auf die Inbox) startet `update.sh handle-request`, ein Timer startet
+  täglich `check`.
+
+- **Betriebsarten:**
+  - Git: fetch, `@{u}`, Fast-Forward, `compose up --build`.
+  - Release: `GSP_REGISTRY` gesetzt, neuestes GitHub-Release als `GSP_TAG`, `compose pull`.
+
+  Vor jedem Update läuft ein DB-Backup. Neue Daemon-Binaries entstehen in `.daemon-next` und werden erst
+  nach erfolgreichem `/api/health` nach `daemon/` verschoben. Die Datei `deployed` hält fest, welche
+  Version tatsächlich läuft: Ein abgebrochenes Update gilt weiter als „Update verfügbar“.
+
+- **Daemon (API-Version 4, `internal/selfupdate`):** `POST /api/update` nimmt ein Manifest entgegen
+  (Version, Binaries pro `linux-amd64|arm64` mit SHA-256 und Größe, optional die Unit).
+  1. Der Daemon lädt die Dateien über `GET /api/remote/daemon/files/{name}` (Node-Token, nur Namen aus dem
+     Manifest).
+  2. Er prüft Hash, Größe und die Ausgabe von `<new> version`.
+  3. Er legt alles in `<data>/update/` ab und schreibt `ready`.
+  4. `gsp-daemon-update.path` startet `gsp-daemon apply-update` als root: `check-config`, Binary bzw. Unit
+     tauschen, Neustart, nach 5 Sekunden `is-active`, sonst Rollback.
+
+  `GET /api/update` liefert den Zustand (`idle|downloading|staged|applying|succeeded|failed`). Fehler:
+  `update_running`, `update_unavailable`, `update_no_binary`, `update_same_version`.
+
+- **Panel/Worker:**
+  - Node-Felder `daemonUpdateVersion`, `daemonUpdateRequestedAt` und `daemonUpdateError`.
+    `nodeDaemonUpdateState` (`packages/shared/src/server/daemon-updates.ts`) unterscheidet `unknown`,
+    `current`, `unsupported` (API < 4), `updating`, `failed` und `outdated`.
+  - Der Worker (`jobs/daemon-updates.ts`) prüft jede Minute laufende Updates. Ist die Einstellung
+    `updates.autoUpdateDaemons` an (Standard), stößt er veraltete, erreichbare Nodes ohne Wartungsmodus an.
+    Nach einem Fehlschlag fragt er erst nach 30 Minuten erneut.
+  - Seite `/admin/updates` mit dem Recht `system.update`. Aktivitäten: `admin:update.panel`,
+    `admin:update.node` und `admin:update.auto`.
+- **Tests:**
+  - `daemon/internal/selfupdate/selfupdate_test.go` (Stage, Apply, Rollback)
+  - `daemon/internal/api/updates_test.go` und der Vertrag `update-info.json`
+  - `packages/shared/src/server/daemon-updates.test.ts`
+  - `apps/worker/src/jobs/daemon-updates.test.ts`
+  - der E2E-Test `e2e/tests/updates.spec.ts`

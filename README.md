@@ -65,6 +65,8 @@ Server zwischen Nodes umziehen: [`docs/TRANSFERS.md`](docs/TRANSFERS.md).
 Discord-Benachrichtigungen bei Absturz, Backup-Fehlern und Node-Ausfall: [`docs/NOTIFICATIONS.md`](docs/NOTIFICATIONS.md).
 
 GitHub-Repositories mit einem Server verbinden (Stand wird bei jedem Start geholt): [`docs/GITHUB.md`](docs/GITHUB.md).
+
+Panel und Nodes per Skript oder Klick aktualisieren (`deploy/update.sh`, Admin → Updates): [`docs/UPDATES.md`](docs/UPDATES.md).
 Zeitpläne führen Befehle, Power-Aktionen und Backups per Cron aus; dafür muss der Worker laufen.
 
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.

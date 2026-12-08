@@ -15,6 +15,7 @@ import {
   daemonUploadStateSchema,
 } from "./files";
 import { daemonImportStatusSchema } from "./imports";
+import { daemonUpdateInfoSchema } from "./updates";
 import {
   daemonTransferSendSchema,
   daemonTransferStatusSchema,
@@ -149,6 +150,12 @@ describe("Vertrag mit dem Go-Daemon", () => {
     expect(daemonTransferSendSchema.parse(contract("transfer-send")).backups).toHaveLength(1);
     expect(remoteTransferResultSchema.parse(contract("transfer-result")).successful).toBe(false);
     expect(daemonServerStateSchema.parse(contract("server-state")).transferring).toBe(false);
+  });
+
+  it("Daemon-Update", () => {
+    const info = daemonUpdateInfoSchema.parse(contract("update-info"));
+    expect(info.status.state).toBe("downloading");
+    expect(info.available).toBe(true);
   });
 
   it("GitHub-Abgleich", () => {

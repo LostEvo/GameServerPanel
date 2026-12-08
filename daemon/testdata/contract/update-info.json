@@ -1,0 +1,11 @@
+{
+  "available": true,
+  "version": "0.1.0-test",
+  "platform": "linux-amd64",
+  "status": {
+    "state": "downloading",
+    "version": "0.3.0",
+    "message": "Lade die neue Version vom Panel …",
+    "at": "2026-12-08T12:00:00Z"
+  }
+}

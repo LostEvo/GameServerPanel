@@ -1,0 +1,12 @@
+[Unit]
+Description=Update des GameServerPanel-Daemons installieren
+Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
+After=gsp-daemon.service
+
+[Service]
+# Ersetzt /usr/local/bin/gsp-daemon (und ggf. gsp-daemon.service) und startet den Daemon neu; startet die
+# neue Version nicht, kehrt die alte zurück. Laufende Game-Server laufen weiter.
+Type=oneshot
+User=root
+ExecStart=/usr/local/bin/gsp-daemon -config /etc/gsp/config.yml apply-update
+TimeoutStartSec=5min

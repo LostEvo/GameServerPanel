@@ -21,6 +21,8 @@ const panelEnvSchema = z.object({
   DISCORD_CLIENT_ID: optionalSecret,
   DISCORD_CLIENT_SECRET: optionalSecret,
   /** Hinter Caddy/Reverse Proxy: Client-IP aus X-Forwarded-For übernehmen. */
+  /** Ordner von deploy/update.sh (Admin → Updates); fehlt er, ist der Update-Dienst nicht eingerichtet */
+  UPDATE_DIR: z.string().min(1).default("/update"),
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("true")

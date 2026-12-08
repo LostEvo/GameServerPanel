@@ -141,6 +141,9 @@ export const ACTIVITY_EVENTS = [
   "admin:notification.updated",
   "admin:notification.deleted",
   "admin:notification.tested",
+  "admin:update.panel",
+  "admin:update.node",
+  "admin:update.auto",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
@@ -313,6 +316,9 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "admin:notification.updated": ["name"],
   "admin:notification.deleted": ["name"],
   "admin:notification.tested": ["name"],
+  "admin:update.panel": ["from", "to"],
+  "admin:update.node": ["name", "from", "to"],
+  "admin:update.auto": ["state"],
 };
 
 /** Platzhalter, die als Zahl formatiert werden (Plural). */

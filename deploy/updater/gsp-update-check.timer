@@ -1,0 +1,11 @@
+[Unit]
+Description=GameServerPanel: täglich nach Updates suchen
+Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=2h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -26,6 +26,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
 	"github.com/lostevo/gameserverpanel/daemon/internal/panel"
 	"github.com/lostevo/gameserverpanel/daemon/internal/pelican"
+	"github.com/lostevo/gameserverpanel/daemon/internal/selfupdate"
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
 	"github.com/lostevo/gameserverpanel/daemon/internal/sftpd"
 	"github.com/lostevo/gameserverpanel/daemon/internal/token"
@@ -44,6 +45,7 @@ const usage = `Aufruf: gsp-daemon [Optionen] [Befehl]
 Befehle:
   run            Daemon starten (Standard)
   check-config   Konfiguration prüfen und beenden
+  apply-update   Vom Panel vorbereitetes Update installieren (gsp-daemon-update.service, als root)
   version        Version ausgeben
 
 Optionen:
@@ -82,6 +84,31 @@ func main() {
 		}
 		fmt.Printf("Konfiguration in Ordnung: API %s (TLS %s), SFTP-Port %d, Daten in %s\n",
 			cfg.Address(), cfg.API.TLS.Mode, cfg.SFTP.Port, cfg.System.DataDirectory)
+	case "apply-update":
+		cfg, _, err := config.Load(*configPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		executable, err := os.Executable()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+		err = selfupdate.Apply(ctx, selfupdate.ApplyOptions{
+			Dir:        cfg.UpdateDirectory(),
+			ConfigPath: *configPath,
+			BinaryPath: executable,
+			UnitPath:   "/etc/systemd/system/gsp-daemon.service",
+			Service:    "gsp-daemon",
+			Settle:     5 * time.Second,
+		})
+		cancel()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Update fehlgeschlagen:", err)
+			os.Exit(1)
+		}
 	case "run":
 		logger, err := newLogger(*logLevel)
 		if err != nil {
@@ -311,8 +338,16 @@ func run(configPath string, logger *slog.Logger) error {
 		Imports:   mover,
 		Backups:   backups,
 		Transfers: transfers,
-		Logger:    logger,
-		Version:   version.String(),
+		Updates: &selfupdate.Updater{
+			Dir:         cfg.UpdateDirectory(),
+			Current:     version.String(),
+			Fetch:       panelClient,
+			Platform:    selfupdate.Platform(),
+			TriggerUnit: "/etc/systemd/system/gsp-daemon-update.path",
+			Logger:      logger,
+		},
+		Logger:  logger,
+		Version: version.String(),
 	})
 	if err := server.ResetUploads(); err != nil {
 		logger.Warn("Reste alter Uploads nicht gelöscht", "error", err)

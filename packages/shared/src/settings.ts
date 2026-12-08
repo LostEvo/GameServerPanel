@@ -52,12 +52,18 @@ export const billingSettingsSchema = z.object({
   currency: z.string().length(3).default("EUR"),
 });
 
+export const updateSettingsSchema = z.object({
+  /** Nodes holen sich nach einem Panel-Update automatisch die passende Daemon-Version */
+  autoUpdateDaemons: z.boolean().default(true),
+});
+
 export const SETTINGS_SCHEMAS = {
   general: generalSettingsSchema,
   auth: authSettingsSchema,
   mail: mailSettingsSchema,
   serverDefaults: serverDefaultsSettingsSchema,
   billing: billingSettingsSchema,
+  updates: updateSettingsSchema,
 } as const;
 
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;

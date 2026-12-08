@@ -1,0 +1,12 @@
+[Unit]
+Description=Vom Panel vorbereitetes Update des GameServerPanel-Daemons erkennen
+Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
+
+[Path]
+# Der Daemon legt die Datei an, sobald die neue Binary geladen und geprüft ist.
+# Bei abweichendem system.data_directory den Pfad hier anpassen.
+PathExists=/var/lib/gsp/update/ready
+Unit=gsp-daemon-update.service
+
+[Install]
+WantedBy=multi-user.target

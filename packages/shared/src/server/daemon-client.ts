@@ -38,6 +38,7 @@ import {
   type DaemonImportStatus,
 } from "../daemon/imports";
 import { daemonBackupJobListSchema, type DaemonBackupJob } from "../daemon/backups";
+import { daemonUpdateInfoSchema, type DaemonManifest, type DaemonUpdateInfo } from "../daemon/updates";
 import {
   daemonTransferStatusSchema,
   type DaemonTransferSend,
@@ -268,6 +269,27 @@ export function fetchDaemonSystem(
   options?: DaemonRequestOptions,
 ): Promise<DaemonSystemInfo> {
   return daemonGet(target, "/api/system", daemonSystemSchema, options);
+}
+
+/** Stand des Updates auf der Node (GET /api/update). */
+export function fetchDaemonUpdate(
+  target: DaemonTarget,
+  options?: DaemonRequestOptions,
+): Promise<DaemonUpdateInfo> {
+  return daemonGet(target, "/api/update", daemonUpdateInfoSchema, options);
+}
+
+/** Startet das Update; die Node lädt die Binary im Hintergrund vom Panel. */
+export async function startDaemonUpdate(
+  target: DaemonTarget,
+  manifest: DaemonManifest,
+  options?: DaemonRequestOptions,
+): Promise<DaemonUpdateInfo> {
+  const info = await daemonSend(target, "POST", "/api/update", manifest, daemonUpdateInfoSchema, options);
+  if (!info) {
+    throw new Error("Antwort ohne Inhalt");
+  }
+  return info;
 }
 
 export function fetchDaemonMetrics(

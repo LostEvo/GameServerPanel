@@ -36,8 +36,10 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           make build GOARCH=amd64 VERSION="$version"
           make build GOARCH=arm64 VERSION="$version"
-          cp ../deploy/daemon/install-daemon.sh ../deploy/daemon/gsp-daemon.service dist/
-          (cd dist && sha256sum gsp-daemon-linux-amd64 gsp-daemon-linux-arm64 install-daemon.sh gsp-daemon.service > SHA256SUMS)
+          cp ../deploy/daemon/install-daemon.sh ../deploy/daemon/gsp-daemon.service \
+            ../deploy/daemon/gsp-daemon-update.path ../deploy/daemon/gsp-daemon-update.service dist/
+          (cd dist && sha256sum gsp-daemon-linux-amd64 gsp-daemon-linux-arm64 install-daemon.sh gsp-daemon.service \
+            gsp-daemon-update.path gsp-daemon-update.service > SHA256SUMS)
 
       - name: Release anlegen
         env:

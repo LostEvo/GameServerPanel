@@ -5,6 +5,7 @@ import {
   ArchiveIcon,
   BellIcon,
   BoxesIcon,
+  CircleFadingArrowUpIcon,
   DatabaseIcon,
   EggIcon,
   HistoryIcon,
@@ -35,7 +36,8 @@ export type NavLabelKey =
   | "invites"
   | "settings"
   | "activity"
-  | "import";
+  | "import"
+  | "updates";
 
 export interface NavItem {
   id: string;
@@ -172,6 +174,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: HistoryIcon,
         match: "prefix",
         permission: "activity.read",
+      },
+      {
+        id: "admin.updates",
+        href: "/admin/updates",
+        labelKey: "updates",
+        icon: CircleFadingArrowUpIcon,
+        match: "prefix",
+        permission: "system.update",
       },
       {
         id: "admin.settings",

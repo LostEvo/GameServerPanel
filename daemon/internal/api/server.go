@@ -48,8 +48,10 @@ type Options struct {
 	Backups BackupService
 	// Transfers überträgt Server zwischen Nodes (optional).
 	Transfers TransferService
-	Logger    *slog.Logger
-	Version   string
+	// Updates nimmt Updates des Daemons an (optional).
+	Updates UpdateService
+	Logger  *slog.Logger
+	Version string
 }
 
 // SessionCloser trennt Sitzungen eines Servers: der genannten Nutzer oder, ohne Nutzer, alle.
@@ -97,6 +99,10 @@ func (s *Server) Handler() http.Handler {
 	routes(mux, "/api/health", methods{http.MethodGet: http.HandlerFunc(s.handleHealth)})
 	routes(mux, "/api/system", methods{http.MethodGet: auth(s.handleSystem)})
 	routes(mux, "/api/metrics", methods{http.MethodGet: auth(s.handleMetrics)})
+	routes(mux, "/api/update", methods{
+		http.MethodGet:  auth(s.handleUpdateStatus),
+		http.MethodPost: auth(s.handleStartUpdate),
+	})
 	routes(mux, "/api/servers", methods{http.MethodGet: auth(s.handleListServers)})
 	routes(mux, "/api/servers/{uuid}", methods{
 		http.MethodGet:    auth(s.handleGetServer),

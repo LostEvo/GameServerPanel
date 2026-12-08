@@ -1,0 +1,10 @@
+[Unit]
+Description=GameServerPanel: nach Updates suchen
+Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/env bash @ROOT@/deploy/update.sh check

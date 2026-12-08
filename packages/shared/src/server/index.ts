@@ -10,3 +10,4 @@ export * from "./backup-oauth";
 export * from "./backup-target-config";
 export * from "./databases";
 export * from "./discord-webhook";
+export * from "./daemon-updates";

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_UPDATE_DIR } from "./tests/update-dir";
 
 /**
  * Browser-Tests gegen ein laufendes Panel mit leerer Datenbank (Migrationen und Seed angewendet).
@@ -38,5 +39,7 @@ export default defineConfig({
         reuseExistingServer: !ci,
         timeout: 120_000,
         stdout: "pipe",
+        // Austauschordner von deploy/update.sh; den Inhalt legt updates.spec.ts an
+        env: { ...process.env, UPDATE_DIR: E2E_UPDATE_DIR },
       },
 });

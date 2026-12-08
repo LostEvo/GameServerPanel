@@ -3,6 +3,7 @@ import { Redis } from "ioredis";
 import { createDatabaseClient } from "@gsp/db";
 import { loadEnv } from "./env";
 import { runCleanup } from "./jobs/cleanup";
+import { runDaemonUpdates } from "./jobs/daemon-updates";
 import { compactNodeMetrics, compactServerMetrics } from "./jobs/metrics-compaction";
 import { pollNodeTelemetry } from "./jobs/node-telemetry";
 import { deliverNotifications, updateNodeAvailability } from "./jobs/notifications";
@@ -107,6 +108,14 @@ async function main(): Promise<void> {
       const availability = await updateNodeAvailability(db, result.results);
       if (availability.offline > 0 || availability.online > 0) {
         logger.info(availability, "Erreichbarkeit von Nodes geändert");
+      }
+      try {
+        const updates = await runDaemonUpdates(db, env.APP_KEY, env.UPDATE_DIR);
+        if (updates.started > 0 || updates.failed > 0 || updates.completed > 0 || updates.errors?.length) {
+          logger.info(updates, "Daemon-Updates");
+        }
+      } catch (error) {
+        logger.error({ err: error }, "Daemon-Updates nicht geprüft");
       }
       for (const entry of result.results) {
         if (!entry.ok) {

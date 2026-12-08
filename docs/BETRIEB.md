@@ -107,7 +107,7 @@ Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
 1. Im Panel unter **Admin → Standorte** einen Standort und unter **Admin → Nodes** die Node anlegen.
    Welche Einstellungen passen, steht in [DAEMON.md](DAEMON.md#welche-einstellungen-passen).
 2. Die Daemon-Binary herunterladen. Jedes Release enthält Binaries für amd64 und arm64, das
-   Installationsskript, die systemd-Unit und `SHA256SUMS`:
+   Installationsskript, die systemd-Units (Daemon und Selbstupdate) und `SHA256SUMS`:
 
    ```bash
    VERSION=0.2.0
@@ -118,7 +118,7 @@ Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
    ```
 
    ```bash
-   for f in gsp-daemon-linux-amd64 install-daemon.sh gsp-daemon.service SHA256SUMS; do curl -fLO "https://github.com/lostevo/gameserverpanel/releases/download/v$VERSION/$f"; done
+   for f in gsp-daemon-linux-amd64 install-daemon.sh gsp-daemon.service gsp-daemon-update.path gsp-daemon-update.service SHA256SUMS; do curl -fLO "https://github.com/lostevo/gameserverpanel/releases/download/v$VERSION/$f"; done
    ```
 
    ```bash
@@ -261,6 +261,18 @@ Game-Servers sind damit immer offen; die Firewall schützt nur die übrigen Dien
 Redis und das Panel selbst veröffentlichen keine Ports nach außen (das Panel nur auf `127.0.0.1`).
 
 ## Updates
+
+Am einfachsten mit dem Update-Skript bzw. per Klick unter **Admin → Updates**. Einrichtung, Ablauf und
+Rollback stehen in [UPDATES.md](UPDATES.md):
+
+```bash
+sudo ./deploy/update.sh install
+```
+
+Danach aktualisiert ein Klick das Panel, und die Nodes holen sich die passende Daemon-Version selbst.
+Daemons vor API-Version 4 brauchen dafür einmal ein manuelles Update (unten).
+
+### Von Hand
 
 **Panel** (eigener Build):
 

@@ -11,6 +11,8 @@ const workerEnvSchema = z.object({
   LOG_LEVEL: envSchemas.logLevel,
   /** Anzahl parallel laufender Jobs pro Queue */
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
+  /** Ordner von deploy/update.sh (Daemon-Binaries für die Nodes); fehlt er, passiert nichts */
+  UPDATE_DIR: z.string().min(1).default("/update"),
 });
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

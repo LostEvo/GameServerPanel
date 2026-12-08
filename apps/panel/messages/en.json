@@ -49,7 +49,8 @@
       "adminServers": "Servers",
       "activity": "Activity",
       "import": "Pelican import",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "updates": "Updates"
     }
   },
   "status": {
@@ -491,7 +492,8 @@
         "activity": "Activity",
         "import": "Import",
         "billing": "Billing",
-        "notifications": "Notifications"
+        "notifications": "Notifications",
+        "system": "System"
       },
       "items": {
         "overview": {
@@ -596,6 +598,12 @@
           "manage": {
             "label": "Manage notifications",
             "description": "Global Discord webhooks for all servers and nodes."
+          }
+        },
+        "system": {
+          "update": {
+            "label": "Run updates",
+            "description": "Update the panel and the node daemons."
           }
         }
       }
@@ -1782,6 +1790,86 @@
       "newDescription": "Messages are posted as embeds to the webhook's channel.",
       "empty": "No notifications yet",
       "emptyDescription": "Get notified in Discord when a server crashes, a backup fails or a node goes down."
+    },
+    "updates": {
+      "title": "Updates",
+      "description": "Bring the panel and the node daemons up to date.",
+      "panel": "Panel",
+      "panelDescription": "Panel, worker and database migrations. deploy/update.sh on the host runs the update and backs up the database first.",
+      "check": "Check for updates",
+      "updateNow": "Update now",
+      "updateTitle": "Update the panel?",
+      "updateDescription": "The panel backs up the database, fetches the new version and restarts. It is unreachable for a minute or two; running game servers are not affected.",
+      "updateDescriptionVersion": "The panel backs up the database, switches to {version} and restarts. It is unreachable for a minute or two; running game servers are not affected.",
+      "checkQueued": "Checking for updates.",
+      "updateQueued": "The update is starting. This page reloads once the panel is back.",
+      "current": "Installed",
+      "latest": "Latest version",
+      "behind": "{count, plural, one {# commit ahead} other {# commits ahead}}",
+      "available": "Update available",
+      "upToDate": "Up to date",
+      "neverChecked": "Not checked yet",
+      "mode": "Source",
+      "modes": {
+        "git": "Git checkout (builds from source)",
+        "release": "Release images from the registry"
+      },
+      "checkedAt": "Last checked",
+      "checkFailed": "Checking for updates failed",
+      "queued": "Request waiting",
+      "queuedDescription": "deploy/update.sh picks up the request within a few seconds.",
+      "running": "Update running",
+      "runningDescription": "The panel is being updated.",
+      "stale": "Update stuck",
+      "staleDescription": "The update started on {at} stopped reporting. Check “sudo journalctl -u gsp-update” on the host, then start it again.",
+      "failed": "Update failed",
+      "succeeded": "Last update on {at}",
+      "changes": "New in this version",
+      "log": "Log of the last run",
+      "notInstalled": "Update service not set up",
+      "notInstalledDescription": "Set it up once on the panel host, in the repository folder. After that you can update the panel here, and new daemon versions are offered to the nodes.",
+      "installCommand": "Set up the update service",
+      "nodes": "Nodes",
+      "nodesDescription": "The panel offers daemon version {version} to the nodes. The daemon downloads and verifies it, then restarts; if the start fails, it restores the previous version.",
+      "noManifest": "No daemon version provided yet. deploy/update.sh does this on setup and on every update.",
+      "updateAll": "Update all",
+      "updateAllTitle": "Update all nodes?",
+      "updateAllDescription": "{count, plural, one {One node restarts} other {# nodes restart}} its daemon. Game servers keep running; console and files are briefly unavailable.",
+      "auto": "Update nodes automatically",
+      "autoDescription": "The worker brings reachable nodes that are not in maintenance mode to the offered version on its own.",
+      "autoSaved": "Saved.",
+      "noNodes": "No nodes yet",
+      "noNodesDescription": "Nodes appear here once you have created one.",
+      "node": "Node",
+      "version": "Version",
+      "state": "Status",
+      "actions": "Actions",
+      "nodeStates": {
+        "unknown": "Unknown",
+        "current": "Up to date",
+        "unsupported": "Manual update required",
+        "updating": "Updating",
+        "failed": "Failed",
+        "outdated": "Update available"
+      },
+      "offline": "Offline",
+      "maintenance": "Maintenance",
+      "unsupportedHint": "This daemon cannot update itself yet. Run the new install-daemon.sh on the node once (see docs/UPDATES.md).",
+      "updateNode": "Update",
+      "updateNodeLabel": "Update {name}",
+      "nodeStarted": "The node is downloading the update.",
+      "nodeFailed": "The node rejected the update: {error}",
+      "allStarted": "{started, plural, =0 {No node needed an update.} one {One node is downloading the update.} other {# nodes are downloading the update.}}",
+      "allPartial": "{started} started, {failed} failed. See the table for details.",
+      "errors": {
+        "not_installed": "The update service is not set up on the host.",
+        "running": "An update is already running.",
+        "inbox": "The request could not be stored. Is deploy/update/inbox writable in the panel container?",
+        "no_manifest": "No daemon version has been provided yet.",
+        "not_found": "This node does not exist.",
+        "current": "The node is already up to date.",
+        "unsupported": "This daemon needs a manual update once."
+      }
     }
   },
   "mail": {
@@ -2964,7 +3052,10 @@
       "admin_notification_created": "Global notification {name} created",
       "admin_notification_updated": "Global notification {name} updated",
       "admin_notification_deleted": "Global notification {name} deleted",
-      "admin_notification_tested": "Test message sent to {name}"
+      "admin_notification_tested": "Test message sent to {name}",
+      "admin_update_panel": "Panel update started: {from} → {to}",
+      "admin_update_node": "Daemon update for {name} started: {from} → {to}",
+      "admin_update_auto": "Automatic node updates turned {state, select, on {on} other {off}}"
     },
     "properties": {
       "path": "Path",

@@ -12,6 +12,7 @@ CONFIG_DIR=/etc/gsp
 CONFIG_FILE=$CONFIG_DIR/config.yml
 DATA_DIR=/var/lib/gsp
 UNIT_TARGET=/etc/systemd/system/gsp-daemon.service
+UPDATE_UNITS=(gsp-daemon-update.path gsp-daemon-update.service)
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 firewall_hint() {
@@ -41,6 +42,9 @@ SOURCE_BINARY=$1
 command -v systemctl >/dev/null || fail "systemd wird benötigt."
 [[ -f $SOURCE_BINARY ]] || fail "Binary $SOURCE_BINARY nicht gefunden."
 [[ -f $SCRIPT_DIR/gsp-daemon.service ]] || fail "gsp-daemon.service fehlt neben diesem Skript."
+for unit in "${UPDATE_UNITS[@]}"; do
+  [[ -f $SCRIPT_DIR/$unit ]] || fail "$unit fehlt neben diesem Skript."
+done
 
 chmod +x "$SOURCE_BINARY"
 VERSION=$("$SOURCE_BINARY" version) || fail "$SOURCE_BINARY lässt sich nicht ausführen (falsche Architektur?)."
@@ -55,9 +59,14 @@ fi
 install -m 0755 "$SOURCE_BINARY" "$BINARY_TARGET"
 install -d -m 0700 "$CONFIG_DIR" "$DATA_DIR"
 install -m 0644 "$SCRIPT_DIR/gsp-daemon.service" "$UNIT_TARGET"
+# Updates per Klick im Panel (docs/UPDATES.md)
+for unit in "${UPDATE_UNITS[@]}"; do
+  install -m 0644 "$SCRIPT_DIR/$unit" "/etc/systemd/system/$unit"
+done
 systemctl daemon-reload
 systemctl enable gsp-daemon >/dev/null 2>&1
-info "Binary nach $BINARY_TARGET, Dienst gsp-daemon eingerichtet"
+systemctl enable --now gsp-daemon-update.path >/dev/null 2>&1
+info "Binary nach $BINARY_TARGET, Dienste gsp-daemon und gsp-daemon-update.path eingerichtet"
 
 if [[ ! -f $CONFIG_FILE ]]; then
   cat <<HINWEIS

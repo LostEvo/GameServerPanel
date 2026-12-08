@@ -23,6 +23,7 @@ export const ADMIN_PERMISSIONS = [
   "activity.read",
   "import.run",
   "billing.manage",
+  "system.update",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
@@ -50,6 +51,7 @@ export const ADMIN_PERMISSION_IMPLIES: Partial<Record<AdminPermission, readonly 
   "servers.manage": ["servers.read"],
   "database-hosts.manage": ["nodes.read"],
   "import.run": ["servers.read", "users.read", "nodes.read", "eggs.read"],
+  "system.update": ["nodes.read"],
 };
 
 export function withImpliedAdminPermissions(list: readonly AdminPermission[]): AdminPermission[] {

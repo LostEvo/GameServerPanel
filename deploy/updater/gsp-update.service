@@ -1,0 +1,12 @@
+[Unit]
+Description=GameServerPanel aktualisieren (Auftrag aus dem Panel)
+Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/env bash @ROOT@/deploy/update.sh handle-request
+# Bauen der Images und der Daemon-Binaries kann dauern
+TimeoutStartSec=45min

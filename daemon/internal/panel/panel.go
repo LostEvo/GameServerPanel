@@ -164,6 +164,28 @@ func (c *Client) ReportGit(ctx context.Context, uuid string, results []server.Gi
 	return c.do(ctx, http.MethodPost, "/api/remote/servers/"+url.PathEscape(uuid)+"/git", nil, body, nil)
 }
 
+// DaemonFile lädt eine Datei für das Update des Daemons (GET /api/remote/daemon/files/{name}).
+func (c *Client) DaemonFile(ctx context.Context, name string) (io.ReadCloser, error) {
+	endpoint := c.base.JoinPath("/api/remote/daemon/files", name)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Authorization", "Bearer "+c.token)
+	request.Header.Set("User-Agent", userAgent+"/"+c.version)
+	// Ohne Gesamt-Timeout: Die Binary ist groß, ctx begrenzt den Download.
+	client := &http.Client{Transport: c.http.Transport}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	if response.StatusCode != http.StatusOK {
+		response.Body.Close()
+		return nil, &Error{Status: response.StatusCode, Message: http.StatusText(response.StatusCode)}
+	}
+	return response.Body, nil
+}
+
 // Keys lädt die öffentlichen Schlüssel, mit denen das Panel Tokens für Browser signiert.
 func (c *Client) Keys(ctx context.Context) (map[string]ed25519.PublicKey, error) {
 	var list keyList
