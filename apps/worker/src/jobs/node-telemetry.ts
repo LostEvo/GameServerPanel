@@ -54,7 +54,7 @@ export async function pollNodeTelemetry(
         const system = await fetchDaemonSystem(target, options);
         await db.node.update({
           where: { id: node.id },
-          data: { lastSeenAt: now, daemonVersion: system.version },
+          data: { lastSeenAt: now, daemonVersion: system.version, daemonApiVersion: system.apiVersion },
         });
 
         const latest = await db.nodeMetric.findFirst({

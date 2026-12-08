@@ -6,6 +6,8 @@ import {
   ConsoleSocket,
   counterRates,
   reconnectDelay,
+  DIAGNOSE_AFTER_ATTEMPTS,
+  type ConsoleSocketOptions,
   type SocketLike,
   type SocketSnapshot,
   type TicketResult,
@@ -80,7 +82,7 @@ const ready = (state = status("running"), extra: Record<string, unknown> = {}) =
   ...extra,
 });
 
-function setup(tickets: TicketResult[] = []) {
+function setup(tickets: TicketResult[] = [], diagnose?: ConsoleSocketOptions["diagnose"]) {
   const sockets: FakeSocket[] = [];
   const timers: { callback: () => void; ms: number }[] = [];
   const snapshots: SocketSnapshot[] = [];
@@ -113,6 +115,7 @@ function setup(tickets: TicketResult[] = []) {
         return timers.length;
       },
       cancel: () => undefined,
+      ...(diagnose ? { diagnose } : {}),
     },
     {
       onHistory: (install, console) => events.push(`history:${install.join(",")}|${console.join(",")}`),
@@ -215,6 +218,32 @@ describe("ConsoleSocket", () => {
     // Abgelaufenes Token: sofort mit neuem Token
     t.sockets[2]?.drop(4002);
     expect(t.timers.at(-1)?.ms).toBe(0);
+  });
+
+  it("sucht nach mehreren gescheiterten Versuchen einmal die Ursache und vergisst sie nach Erfolg", async () => {
+    const calls: string[] = [];
+    const t = setup([], (url) => {
+      calls.push(url);
+      return Promise.resolve({ kind: "origin", base: "https://node", origin: "https://panel", status: null });
+    });
+    t.client.start();
+    for (let attempt = 0; attempt < DIAGNOSE_AFTER_ATTEMPTS + 1; attempt++) {
+      await t.flush();
+      t.sockets.at(-1)?.drop(1006);
+      await t.flush();
+      if (attempt < DIAGNOSE_AFTER_ATTEMPTS - 1) {
+        expect(t.client.current.diagnosis).toBeNull();
+      }
+      t.timers.at(-1)?.callback();
+    }
+    await t.flush();
+    expect(calls).toEqual(["wss://node/api/servers/x/ws"]);
+    expect(t.client.current.diagnosis).toMatchObject({ kind: "origin" });
+
+    t.sockets.at(-1)?.open();
+    t.sockets.at(-1)?.receive(ready());
+    expect(t.client.current.connection).toBe("open");
+    expect(t.client.current.diagnosis).toBeNull();
   });
 
   it("beendet sich bei gelöschtem oder gesperrtem Server und fehlendem Zugriff", async () => {

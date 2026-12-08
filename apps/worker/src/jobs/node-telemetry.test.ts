@@ -64,7 +64,7 @@ describe.runIf(Boolean(databaseUrl))("Node-Telemetrie", () => {
         response.end(
           JSON.stringify({
             version: "0.1.0-test",
-            apiVersion: 1,
+            apiVersion: 2,
             os: "Ubuntu 24.04",
             kernel: "6.8.0",
             architecture: "amd64",
@@ -202,6 +202,7 @@ describe.runIf(Boolean(databaseUrl))("Node-Telemetrie", () => {
 
     const node = await db.node.findUniqueOrThrow({ where: { id: nodeId } });
     expect(node.daemonVersion).toBe("0.1.0-test");
+    expect(node.daemonApiVersion).toBe(2);
     expect(node.lastSeenAt?.getTime()).toBe(now.getTime());
     expect(await db.nodeMetric.count({ where: { nodeId, resolution: "MINUTE" } })).toBe(3);
     const offline = await db.node.findUniqueOrThrow({ where: { id: offlineNodeId } });

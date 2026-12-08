@@ -924,8 +924,11 @@
           "timeout": "Der Daemon hat nicht rechtzeitig geantwortet.",
           "unauthorized": "Der Daemon hat den Token abgelehnt. Stimmt die Konfiguration auf der Node?",
           "http": "Der Daemon hat mit HTTP {status} geantwortet.",
-          "invalid_response": "Die Antwort des Daemons war ungültig. Passt die Daemon-Version zum Panel?"
-        }
+          "invalid_response": "Die Antwort des Daemons war ungültig. Passt die Daemon-Version zum Panel?",
+          "daemon_outdated": "Der Daemon auf der Node ist veraltet und passt nicht zu diesem Panel. Aktualisiere ihn (Admin → Nodes zeigt die Versionen).",
+          "panel_outdated": "Der Daemon auf der Node ist neuer als das Panel. Aktualisiere das Panel."
+        },
+        "versionValue": "{version} · API {api}"
       },
       "config": {
         "title": "Konfiguration",
@@ -977,6 +980,20 @@
         "uploadSize": "Upload-Limit (MiB)",
         "uploadSizeHint": "Größte Datei, die über den Dateimanager hochgeladen werden darf.",
         "create": "Node anlegen"
+      },
+      "daemonVersion": {
+        "badge": {
+          "daemon_outdated": "Daemon veraltet",
+          "panel_outdated": "Panel veraltet"
+        },
+        "title": {
+          "daemon_outdated": "Der Daemon dieser Node ist veraltet",
+          "panel_outdated": "Der Daemon dieser Node ist neuer als das Panel"
+        },
+        "description": {
+          "daemon_outdated": "Die Node meldet Daemon {version} mit API-Version {api}, das Panel braucht API-Version {expected}. Manche Funktionen (z. B. Server-Status, Backups, Transfers) schlagen fehl, bis der Daemon auf denselben Stand wie das Panel gebracht ist. Anleitung: docs/BETRIEB.md, Abschnitt „Updates“.",
+          "panel_outdated": "Die Node meldet Daemon {version} mit API-Version {api}, dieses Panel kennt nur API-Version {expected}. Aktualisiere das Panel auf denselben Stand wie den Daemon."
+        }
       }
     },
     "backupTargets": {
@@ -1997,7 +2014,9 @@
       "backup_not_found": "Die Node kennt dieses Backup nicht.",
       "backup_missing": "Das Backup liegt nicht mehr beim Ziel.",
       "backups_disabled": "Backups sind auf dieser Node nicht eingerichtet.",
-      "panel_unavailable": "Die Node konnte die Backup-Daten nicht beim Panel abrufen. Stimmt die Panel-Adresse in der Daemon-Konfiguration?"
+      "panel_unavailable": "Die Node konnte die Backup-Daten nicht beim Panel abrufen. Stimmt die Panel-Adresse in der Daemon-Konfiguration?",
+      "daemon_outdated": "Der Daemon auf der Node ist veraltet und passt nicht zu diesem Panel. Aktualisiere ihn (Admin → Nodes zeigt die Versionen).",
+      "panel_outdated": "Der Daemon auf der Node ist neuer als das Panel. Aktualisiere das Panel."
     },
     "stats": {
       "cpu": "CPU",
@@ -2024,7 +2043,7 @@
       "historyHint": "Mit ↑ und ↓ blätterst du durch deine letzten Befehle.",
       "notConnected": "Keine Verbindung zur Konsole. Sie wird automatisch wiederhergestellt.",
       "notRunning": "Befehle sind möglich, sobald der Server läuft.",
-      "unreachable": "Die Node ist gerade nicht erreichbar. Neue Verbindungsversuche laufen im Hintergrund.",
+      "unreachable": "Die Konsole erreicht die Node gerade nicht. Neue Verbindungsversuche laufen im Hintergrund.",
       "noReadPermission": "Du hast keine Berechtigung, die Konsole zu sehen.",
       "search": "In Ausgabe suchen",
       "previous": "Vorheriger Treffer",
@@ -2054,6 +2073,15 @@
         "server_suspended": "Der Server ist gesperrt.",
         "server_importing": "Der Server wird gerade aus Pelican übernommen.",
         "server_transferring": "Der Server zieht gerade auf eine andere Node um."
+      },
+      "diagnosis": {
+        "mixed_content": "Ursache: Das Panel läuft über HTTPS, die Node aber über unverschlüsseltes HTTP ({base}). Browser blockieren solche Verbindungen. Die Node braucht HTTPS (eigenes Zertifikat oder Reverse-Proxy).",
+        "unreachable": "Ursache: Dein Browser erreicht die Node unter {base} nicht. Mögliche Gründe: Port in der Firewall geschlossen, Domain zeigt nicht auf die Node, ungültiges Zertifikat oder eine Adresse, die nur das Panel intern erreicht (z. B. localhost).",
+        "http_error": "Ursache: {base} antwortet mit HTTP {status}. Meist läuft der Daemon hinter dem Reverse-Proxy nicht oder der Proxy zeigt auf den falschen Port.",
+        "daemon_outdated": "Ursache: Der Daemon auf der Node ist veraltet. Bring ihn auf denselben Stand wie das Panel.",
+        "origin": "Ursache: Der Daemon lässt Konsolen nur vom Panel unter seiner eingestellten panel_url zu, diese Seite läuft aber unter {origin}. Trag {origin} als panel_url in /etc/gsp/config.yml ein (bzw. lade die Konfiguration unter Admin → Nodes → Konfiguration neu herunter) und starte den Daemon neu.",
+        "websocket": "Ursache: Die Node unter {base} ist erreichbar und erlaubt diese Seite, aber WebSocket-Verbindungen kommen nicht durch. Der Reverse-Proxy muss WebSockets weiterleiten (Apache: „upgrade=websocket“ im ProxyPass und Modul proxy_wstunnel; nginx: Upgrade-Header).",
+        "adminHint": "Diese Prüfung lief in deinem Browser. Admins finden die Schritte in docs/BETRIEB.md unter „Fehlersuche“."
       }
     },
     "history": {

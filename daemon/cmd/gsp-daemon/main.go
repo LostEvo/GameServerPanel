@@ -69,7 +69,7 @@ func main() {
 
 	switch command {
 	case "version":
-		fmt.Printf("gsp-daemon %s (API-Version %d)\n", version.Version, version.APIVersion)
+		fmt.Printf("gsp-daemon %s (API-Version %d)\n", version.String(), version.APIVersion)
 	case "check-config":
 		cfg, warnings, err := config.Load(*configPath)
 		if err != nil {
@@ -117,7 +117,7 @@ func run(configPath string, logger *slog.Logger) error {
 	if err := cfg.EnsureDirectories(); err != nil {
 		return err
 	}
-	logger.Info("Daemon startet", "version", version.Version, "apiVersion", version.APIVersion, "node", cfg.UUID)
+	logger.Info("Daemon startet", "version", version.String(), "apiVersion", version.APIVersion, "node", cfg.UUID)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -134,7 +134,7 @@ func run(configPath string, logger *slog.Logger) error {
 		logger.Info("Docker verbunden", "version", status.Version, "containers", status.ContainersTotal)
 	}
 
-	panelClient, err := panel.New(cfg.PanelURL, cfg.TokenID, cfg.Token, version.Version)
+	panelClient, err := panel.New(cfg.PanelURL, cfg.TokenID, cfg.Token, version.String())
 	if err != nil {
 		return err
 	}
@@ -162,7 +162,7 @@ func run(configPath string, logger *slog.Logger) error {
 		LogRetentionDays: cfg.System.LogRetentionDays,
 		FilePull: files.PullOptions{
 			MaxBytes:  int64(cfg.API.UploadLimitMB) << 20,
-			UserAgent: "gsp-daemon/" + version.Version,
+			UserAgent: "gsp-daemon/" + version.String(),
 		},
 	}, cfg.ServersDirectory())
 	if err := manager.LoadFromDisk(); err != nil {
@@ -309,7 +309,7 @@ func run(configPath string, logger *slog.Logger) error {
 		Backups:   backups,
 		Transfers: transfers,
 		Logger:    logger,
-		Version:   version.Version,
+		Version:   version.String(),
 	})
 	if err := server.ResetUploads(); err != nil {
 		logger.Warn("Reste alter Uploads nicht gelöscht", "error", err)

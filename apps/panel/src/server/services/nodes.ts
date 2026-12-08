@@ -79,6 +79,8 @@ export interface NodeListItem {
   location: string;
   maintenance: boolean;
   state: NodeState;
+  /** Zuletzt gemeldete API-Version des Daemons; null, solange unbekannt */
+  daemonApiVersion: number | null;
   servers: number;
   allocations: number;
   memory: number;
@@ -127,6 +129,7 @@ export async function listNodes(now: number): Promise<NodeListItem[]> {
       location: node.location.short,
       maintenance: node.maintenance,
       state: nodeState(node.lastSeenAt, now),
+      daemonApiVersion: node.daemonApiVersion,
       servers: node._count.servers,
       allocations: node._count.allocations,
       memory: node.memory,

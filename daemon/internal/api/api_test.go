@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/lostevo/gameserverpanel/daemon/internal/docker"
 	"github.com/lostevo/gameserverpanel/daemon/internal/host"
 	"github.com/lostevo/gameserverpanel/daemon/internal/metrics"
+	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
 
 var update = flag.Bool("update", false, "Vertragsdateien in testdata/contract neu schreiben")
@@ -130,6 +132,44 @@ func TestHealthNeedsNoToken(t *testing.T) {
 	response := do(t, testServer(t, fakeDocker{}).Handler(), http.MethodGet, "/api/health", "")
 	if response.Code != http.StatusOK || response.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("Health: %d %v", response.Code, response.Header())
+	}
+}
+
+// Der Health-Endpunkt verrät dem Browser, ob die Konsole von seinem Origin aus verbinden darf.
+func TestHealthReportsOrigin(t *testing.T) {
+	server := testServer(t, fakeDocker{})
+	allowed := server.panelOrigin()
+	for origin, want := range map[string]string{
+		"":                     `{"status":"ok","apiVersion":` + strconv.Itoa(version.APIVersion) + `}`,
+		allowed:                `"originAllowed":true`,
+		"https://evil.example": `"originAllowed":false`,
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+		if origin != "" {
+			request.Header.Set("Origin", origin)
+		}
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+		body := strings.TrimSpace(response.Body.String())
+		if !strings.Contains(body, want) {
+			t.Errorf("Origin %q: %s, erwartet %s", origin, body, want)
+		}
+		if cors := response.Header().Get("Access-Control-Allow-Origin"); (origin != "") != (cors == "*") {
+			t.Errorf("Origin %q: CORS %q", origin, cors)
+		}
+	}
+}
+
+// Jede Antwort trägt die API-Version, auch Fehler und unbekannte Endpunkte: Daran erkennt das Panel einen
+// veralteten Daemon.
+func TestAPIVersionHeader(t *testing.T) {
+	handler := testServer(t, fakeDocker{}).Handler()
+	want := strconv.Itoa(version.APIVersion)
+	for _, path := range []string{"/api/health", "/api/system", "/api/gibt-es-nicht"} {
+		response := do(t, handler, http.MethodGet, path, "")
+		if got := response.Header().Get(version.APIVersionHeader); got != want {
+			t.Errorf("%s: %s = %q, erwartet %q", path, version.APIVersionHeader, got, want)
+		}
 	}
 }
 

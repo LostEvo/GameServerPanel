@@ -1,3 +1,4 @@
+import type { ConsoleDiagnosis } from "./console-diagnosis";
 import {
   WS_CLOSE_CODES,
   wsServerMessageSchema,
@@ -48,6 +49,8 @@ export interface SocketSnapshot {
   rates: { rx: number; tx: number } | null;
   /** Letzte Fehlermeldung des Daemons (z. B. zu einem Befehl) */
   error: { code: string; message: string; at: number } | null;
+  /** Ursache, wenn mehrere Verbindungsversuche gescheitert sind (siehe console-diagnosis.ts) */
+  diagnosis: ConsoleDiagnosis | null;
 }
 
 export const INITIAL_SNAPSHOT: SocketSnapshot = {
@@ -60,6 +63,7 @@ export const INITIAL_SNAPSHOT: SocketSnapshot = {
   history: [],
   rates: null,
   error: null,
+  diagnosis: null,
 };
 
 export type LineKind = "console" | "install";
@@ -111,6 +115,8 @@ export function browserSocket(url: string): SocketLike {
 export interface ConsoleSocketOptions {
   fetchTicket: () => Promise<TicketResult>;
   createSocket: (url: string) => SocketLike;
+  /** Ermittelt nach mehreren gescheiterten Versuchen einmal die Ursache; ohne: keine Diagnose */
+  diagnose?: (url: string) => Promise<ConsoleDiagnosis>;
   now?: () => number;
   schedule?: (callback: () => void, ms: number) => unknown;
   cancel?: (handle: unknown) => void;
@@ -120,6 +126,8 @@ const OPEN = 1;
 /** Wartezeiten zwischen Verbindungsversuchen; der letzte Wert gilt für alle weiteren. */
 export const RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10_000, 30_000] as const;
 export const STATS_HISTORY_MS = 60_000;
+/** Ab so vielen gescheiterten Versuchen sucht die Konsole nach der Ursache */
+export const DIAGNOSE_AFTER_ATTEMPTS = 3;
 
 export function reconnectDelay(attempt: number): number {
   return RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)] ?? 30_000;
@@ -173,7 +181,8 @@ export function appendStats(
  * Daemon, erneuert das Token vor Ablauf und verbindet sich nach Abbrüchen mit wachsender Wartezeit neu.
  */
 export class ConsoleSocket {
-  private readonly options: Required<ConsoleSocketOptions>;
+  private readonly options: Required<Omit<ConsoleSocketOptions, "diagnose">> &
+    Pick<ConsoleSocketOptions, "diagnose">;
   private readonly handlers: ConsoleSocketHandlers;
   private socket: SocketLike | null = null;
   private timer: unknown = null;
@@ -182,6 +191,9 @@ export class ConsoleSocket {
   private generation = 0;
   private snapshot: SocketSnapshot = INITIAL_SNAPSHOT;
   private lastCounters: { ts: number; rx: number; tx: number } | null = null;
+  /** Adresse des letzten Versuchs, für die Diagnose */
+  private lastUrl: string | null = null;
+  private diagnosing = false;
 
   constructor(options: ConsoleSocketOptions, handlers: ConsoleSocketHandlers) {
     this.options = {
@@ -245,6 +257,9 @@ export class ConsoleSocket {
     this.clearTimer();
     const attempts = this.snapshot.attempts;
     this.update({ connection: "reconnecting", attempts: attempts + 1 });
+    if (attempts + 1 >= DIAGNOSE_AFTER_ATTEMPTS) {
+      void this.runDiagnosis();
+    }
     this.timer = this.options.schedule(
       () => {
         this.timer = null;
@@ -252,6 +267,25 @@ export class ConsoleSocket {
       },
       immediately && attempts === 0 ? 0 : reconnectDelay(attempts),
     );
+  }
+
+  /** Einmal pro Störung: Ursache suchen, solange noch keine bekannt ist. */
+  private async runDiagnosis(): Promise<void> {
+    const url = this.lastUrl;
+    if (!this.options.diagnose || !url || this.diagnosing || this.snapshot.diagnosis) {
+      return;
+    }
+    this.diagnosing = true;
+    try {
+      const diagnosis = await this.options.diagnose(url);
+      if (!this.stopped && this.snapshot.connection === "reconnecting") {
+        this.update({ diagnosis });
+      }
+    } catch {
+      // Ohne Diagnose bleibt die allgemeine Meldung
+    } finally {
+      this.diagnosing = false;
+    }
   }
 
   private finish(reason: ClosedReason): void {
@@ -276,6 +310,7 @@ export class ConsoleSocket {
       return;
     }
     let socket: SocketLike;
+    this.lastUrl = result.ticket.url;
     try {
       socket = this.options.createSocket(result.ticket.url);
     } catch {
@@ -340,6 +375,7 @@ export class ConsoleSocket {
           stats: parsed.stats,
           history: parsed.stats ? appendStats([], parsed.stats, now) : [],
           error: null,
+          diagnosis: null,
         });
         this.handlers.onHistory(parsed.status.installing ? (parsed.install ?? []) : [], parsed.console ?? []);
         return;

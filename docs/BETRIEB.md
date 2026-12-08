@@ -288,8 +288,31 @@ Mit Apache statt Caddy jeweils `--scale caddy=0` anhängen.
 `migrate` wendet neue Migrationen beim Start an, bevor Panel und Worker hochfahren. Vor größeren
 Updates eine Sicherung anlegen (siehe unten).
 
-**Daemon:** die neue Binary wie bei der Installation laden, prüfen und `install-daemon.sh` erneut
-ausführen. Konfiguration und Server bleiben erhalten, laufende Game-Server laufen weiter.
+**Daemon:** Panel und Daemon immer auf denselben Stand bringen. Die neue Binary wie bei der Installation
+laden, prüfen und `install-daemon.sh` erneut ausführen, danach `sudo systemctl restart gsp-daemon`.
+Konfiguration und Server bleiben erhalten, laufende Game-Server laufen weiter.
+
+Ohne Release lässt sich die Binary auf dem Panel-Server aus demselben Checkout bauen (ohne lokal
+installiertes Go):
+
+```bash
+docker run --rm -v /opt/gsp:/src -w /src/daemon golang:1.26 make build
+```
+
+Die Binary liegt dann unter `/opt/gsp/daemon/dist/gsp-daemon-linux-amd64` (für arm64 `GOARCH=arm64` an
+`make` anhängen).
+
+**Versionen prüfen:** Unter **Admin → Nodes** steht „Daemon veraltet“, wenn ein Daemon eine ältere
+API-Version spricht als das Panel; die Node-Seite nennt Daemon-Version (Commit, z. B. `3aeb9eb`) und
+API-Version. Auf der Node selbst:
+
+```bash
+gsp-daemon version
+```
+
+Die Daemon-Version sollte dem Commit des Panels entsprechen (`git -C /opt/gsp log -1 --format=%h`).
+Anfragen an einen veralteten Daemon schlagen mit „Der Daemon auf der Node ist veraltet“ fehl statt mit
+einer allgemeinen Meldung.
 
 ## Sicherungen
 
@@ -358,13 +381,14 @@ ihr Konto unter **Konto → Aktivität** und pro Server im Reiter **Aktivität**
 
 ## Fehlersuche
 
-| Problem                                                 | Ursache und Lösung                                                                                                                                                    |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compose meldet `required variable … is missing a value` | Wert in `deploy/.env` fehlt                                                                                                                                           |
-| `migrate` endet mit Fehler                              | `docker compose -f deploy/docker-compose.yml logs migrate`; meist falsches `DB_PASSWORD` nach Änderung                                                                |
-| Panel startet nicht, Log nennt `APP_KEY`                | Wert ist kein Base64 von 32 Byte; mit `openssl rand -base64 32` erzeugen (nur bei Neuinstallation)                                                                    |
-| Kein Zertifikat, Browser meldet TLS-Fehler              | DNS zeigt nicht auf den Server oder Port 80 ist gesperrt; `docker compose … logs caddy`                                                                               |
-| Anmeldung klappt, aber man landet wieder auf dem Login  | `APP_URL` passt nicht zur aufgerufenen Adresse (Schema und Domain prüfen)                                                                                             |
-| „Zu viele Versuche“ beim Login                          | Drosselung abwarten (15 Minuten) oder Zähler leeren: `docker compose … exec redis redis-cli --scan --pattern 'ratelimit:login:*'` und die Schlüssel mit `del` löschen |
-| Konsole verbindet nicht                                 | Die Node muss vom Browser aus erreichbar sein (Domain, Port, Zertifikat); siehe [DAEMON.md](DAEMON.md)                                                                |
-| Node bleibt „Offline“                                   | [DAEMON.md, Fehlersuche](DAEMON.md#fehlersuche)                                                                                                                       |
+| Problem                                                       | Ursache und Lösung                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Compose meldet `required variable … is missing a value`       | Wert in `deploy/.env` fehlt                                                                                                                                                                                                                                                                                                                                                                            |
+| `migrate` endet mit Fehler                                    | `docker compose -f deploy/docker-compose.yml logs migrate`; meist falsches `DB_PASSWORD` nach Änderung                                                                                                                                                                                                                                                                                                 |
+| Panel startet nicht, Log nennt `APP_KEY`                      | Wert ist kein Base64 von 32 Byte; mit `openssl rand -base64 32` erzeugen (nur bei Neuinstallation)                                                                                                                                                                                                                                                                                                     |
+| Kein Zertifikat, Browser meldet TLS-Fehler                    | DNS zeigt nicht auf den Server oder Port 80 ist gesperrt; `docker compose … logs caddy`                                                                                                                                                                                                                                                                                                                |
+| Anmeldung klappt, aber man landet wieder auf dem Login        | `APP_URL` passt nicht zur aufgerufenen Adresse (Schema und Domain prüfen)                                                                                                                                                                                                                                                                                                                              |
+| „Zu viele Versuche“ beim Login                                | Drosselung abwarten (15 Minuten) oder Zähler leeren: `docker compose … exec redis redis-cli --scan --pattern 'ratelimit:login:*'` und die Schlüssel mit `del` löschen                                                                                                                                                                                                                                  |
+| Konsole verbindet nicht                                       | Nach drei Versuchen prüft der Browser die Ursache und zeigt sie über der Konsole: HTTPS-Panel mit HTTP-Node, Node vom Browser aus nicht erreichbar (Firewall, DNS, Zertifikat, interne Adresse), Proxy-Fehler (502), veralteter Daemon, `panel_url` in `/etc/gsp/config.yml` passt nicht zu `APP_URL` oder der Proxy leitet keine WebSockets weiter (Apache: `upgrade=websocket` und `proxy_wstunnel`) |
+| „Daemon veraltet“ oder „Der Daemon auf der Node ist veraltet“ | Daemon und Panel auf denselben Stand bringen (Abschnitt „Updates“)                                                                                                                                                                                                                                                                                                                                     |
+| Node bleibt „Offline“                                         | [DAEMON.md, Fehlersuche](DAEMON.md#fehlersuche)                                                                                                                                                                                                                                                                                                                                                        |

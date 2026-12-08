@@ -3,6 +3,7 @@ package api
 import (
 	"math"
 	"net/http"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -32,8 +33,24 @@ type MetricsResponse struct {
 	Samples         []metrics.Sample `json:"samples"`
 }
 
-func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+type healthResponse struct {
+	Status     string `json:"status"`
+	APIVersion int    `json:"apiVersion"`
+	// OriginAllowed gibt es nur bei Anfragen aus dem Browser (mit Origin): Darf die Konsole von dort aus
+	// verbinden? Damit erklärt das Panel, warum eine WebSocket-Verbindung scheitert.
+	OriginAllowed *bool `json:"originAllowed,omitempty"`
+}
+
+// handleHealth braucht keinen Token und darf von jeder Seite gelesen werden (CORS); die Antwort enthält
+// nichts Vertrauliches.
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	response := healthResponse{Status: "ok", APIVersion: version.APIVersion}
+	if origin := strings.ToLower(r.Header.Get("Origin")); origin != "" {
+		allowed := origin == s.panelOrigin()
+		response.OriginAllowed = &allowed
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {

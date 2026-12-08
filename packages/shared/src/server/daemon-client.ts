@@ -44,6 +44,9 @@ import {
   type DaemonTransferStatus,
 } from "../daemon/transfers";
 import {
+  DAEMON_API_VERSION,
+  DAEMON_API_VERSION_HEADER,
+  daemonCompatibility,
   daemonMetricsSchema,
   daemonSystemSchema,
   type DaemonMetrics,
@@ -59,7 +62,16 @@ export interface DaemonTarget {
   token: string;
 }
 
-export type DaemonErrorKind = "unreachable" | "timeout" | "unauthorized" | "http" | "invalid_response";
+export type DaemonErrorKind =
+  | "unreachable"
+  | "timeout"
+  | "unauthorized"
+  | "http"
+  | "invalid_response"
+  /** Der Daemon spricht eine ältere API-Version als das Panel */
+  | "daemon_outdated"
+  /** Der Daemon ist neuer als das Panel */
+  | "panel_outdated";
 
 export class DaemonError extends Error {
   readonly kind: DaemonErrorKind;
@@ -155,9 +167,49 @@ async function send(
     } catch {
       // kein JSON: allgemeine Meldung behalten
     }
+    // Unbekannter Endpunkt oder Methode: bei einem älteren Daemon die eigentliche Ursache melden
+    if ((response.status === 404 && (code === null || code === "not_found")) || response.status === 405) {
+      const mismatch = daemonVersionError(response);
+      if (mismatch) {
+        throw mismatch;
+      }
+    }
     throw new DaemonError("http", message, response.status, code);
   }
   return response;
+}
+
+/** API-Version aus dem Antwort-Header; null, wenn er fehlt (Daemons vor API-Version 2). */
+export function daemonApiVersionOf(response: Response): number | null {
+  const value = response.headers.get(DAEMON_API_VERSION_HEADER);
+  if (!value || !/^\d{1,4}$/.test(value)) {
+    return null;
+  }
+  return Number(value);
+}
+
+/**
+ * Fehler für einen Daemon mit anderer API-Version, sonst null. Wird nur geprüft, wenn eine Antwort nicht
+ * passt: Ein älterer Daemon beantwortet viele Anfragen weiterhin richtig.
+ */
+export function daemonVersionError(response: Response): DaemonError | null {
+  const version = daemonApiVersionOf(response);
+  switch (daemonCompatibility(version)) {
+    case "ok":
+      return null;
+    case "daemon_outdated":
+      return new DaemonError(
+        "daemon_outdated",
+        `Der Daemon ist veraltet (API-Version ${version ?? 1}, das Panel braucht ${DAEMON_API_VERSION}).`,
+        response.status,
+      );
+    case "panel_outdated":
+      return new DaemonError(
+        "panel_outdated",
+        `Der Daemon ist neuer als das Panel (API-Version ${version ?? 1}, das Panel kennt ${DAEMON_API_VERSION}).`,
+        response.status,
+      );
+  }
 }
 
 async function parseBody<T extends z.ZodType>(response: Response, schema: T): Promise<z.output<T>> {
@@ -165,14 +217,20 @@ async function parseBody<T extends z.ZodType>(response: Response, schema: T): Pr
   try {
     body = await response.json();
   } catch {
-    throw new DaemonError("invalid_response", "Die Antwort des Daemons ist kein JSON.", response.status);
+    throw (
+      daemonVersionError(response) ??
+      new DaemonError("invalid_response", "Die Antwort des Daemons ist kein JSON.", response.status)
+    );
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    throw new DaemonError(
-      "invalid_response",
-      "Die Antwort des Daemons hat ein unerwartetes Format.",
-      response.status,
+    throw (
+      daemonVersionError(response) ??
+      new DaemonError(
+        "invalid_response",
+        "Die Antwort des Daemons hat ein unerwartetes Format.",
+        response.status,
+      )
     );
   }
   return parsed.data;

@@ -23,6 +23,7 @@ import {
   loadNodeSeries,
   type MetricRange,
 } from "@/server/services/nodes";
+import { DaemonVersionNotice } from "../daemon-version";
 import { SystemCard } from "./system-card";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -84,6 +85,7 @@ export default async function NodeOverviewPage({
 
   return (
     <div className="grid gap-5">
+      <DaemonVersionNotice apiVersion={node.daemonApiVersion} version={node.daemonVersion} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label={t("overview.state")}

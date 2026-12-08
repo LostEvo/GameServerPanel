@@ -14,6 +14,7 @@ import { hasAdminPermission, requireAdminPermission } from "@/server/auth/guards
 import { requestTime } from "@/server/request";
 import { listNodes } from "@/server/services/nodes";
 import { listLocations } from "@/server/services/locations";
+import { DaemonVersionBadge, nodeCompatibility } from "./daemon-version";
 import { NodeStateBadge } from "./node-state-badge";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -105,7 +106,10 @@ export default async function AdminNodesPage() {
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <NodeStateBadge state={node.state} maintenance={node.maintenance} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <NodeStateBadge state={node.state} maintenance={node.maintenance} />
+                      <DaemonVersionBadge compatibility={nodeCompatibility(node.daemonApiVersion)} />
+                    </div>
                   </TableCell>
                   <TableCell>
                     {node.usage ? (

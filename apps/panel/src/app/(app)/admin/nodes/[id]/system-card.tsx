@@ -1,11 +1,12 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { formatBytes, formatDuration } from "@gsp/shared";
+import { daemonCompatibility, formatBytes, formatDuration } from "@gsp/shared";
 import type { Node } from "@gsp/db";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Notice } from "@/components/ui/notice";
 import { checkNodeSystem } from "@/server/services/nodes";
+import { DaemonVersionBadge } from "../daemon-version";
 import { RecheckButton } from "./recheck-button";
 
 /** Fragt den Daemon live ab; wird in Suspense gerendert, damit die Seite nicht auf Zeitüberschreitungen wartet. */
@@ -38,7 +39,17 @@ export async function SystemCard({ node }: { node: Node }) {
               {
                 key: "version",
                 label: t("version"),
-                value: <span className="data">{check.info.version}</span>,
+                value: (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="data">
+                      {t("versionValue", {
+                        version: check.info.version || "dev",
+                        api: check.info.apiVersion,
+                      })}
+                    </span>
+                    <DaemonVersionBadge compatibility={daemonCompatibility(check.info.apiVersion)} />
+                  </span>
+                ),
               },
               { key: "os", label: t("os"), value: `${check.info.os} (${check.info.architecture})` },
               { key: "kernel", label: t("kernel"), value: <span className="data">{check.info.kernel}</span> },

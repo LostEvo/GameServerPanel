@@ -8,8 +8,11 @@ import (
 	"net"
 	"net/http"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lostevo/gameserverpanel/daemon/internal/version"
 )
 
 type errorBody struct {
@@ -47,6 +50,7 @@ func secureHeaders(next http.Handler) http.Handler {
 		header := w.Header()
 		header.Set("Cache-Control", "no-store")
 		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set(version.APIVersionHeader, strconv.Itoa(version.APIVersion))
 		next.ServeHTTP(w, r)
 	})
 }

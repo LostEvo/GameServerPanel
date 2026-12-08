@@ -1,9 +1,12 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DAEMON_API_VERSION, DAEMON_API_VERSION_HEADER } from "../daemon/protocol";
+import { z } from "zod";
 import {
   DaemonError,
   daemonBaseUrl,
+  daemonGet,
   downloadDaemonLog,
   fetchDaemonLog,
   fetchDaemonMetrics,
@@ -21,7 +24,7 @@ import {
 
 const system = {
   version: "0.1.0",
-  apiVersion: 1,
+  apiVersion: DAEMON_API_VERSION,
   os: "Ubuntu 24.04",
   kernel: "6.8.0",
   architecture: "amd64",
@@ -65,6 +68,17 @@ describe("Daemon-Client", () => {
         handle();
       });
       const handle = () => {
+        // Wie der echte Daemon: jede Antwort trägt die API-Version; "/old/…" spielt einen Daemon vor Version 2
+        if (request.url?.startsWith("/old/")) {
+          request.url = request.url.slice(4);
+        } else {
+          response.setHeader(DAEMON_API_VERSION_HEADER, String(DAEMON_API_VERSION));
+        }
+        if (request.url === "/api/newer") {
+          response.setHeader(DAEMON_API_VERSION_HEADER, String(DAEMON_API_VERSION + 1));
+          response.writeHead(200, { "content-type": "application/json" }).end("{}");
+          return;
+        }
         if (request.headers.authorization !== "Bearer abc.secret") {
           response.writeHead(401).end();
           return;
@@ -151,6 +165,29 @@ describe("Daemon-Client", () => {
     expect(error).toBeInstanceOf(DaemonError);
     expect(error).toMatchObject({ kind: "invalid_response" });
     expect(requests.at(-1)?.url).toBe("/api/metrics?since=1970-01-01T00%3A00%3A00.000Z");
+  });
+
+  it("erkennt einen veralteten Daemon an ungültigen Antworten und unbekannten Endpunkten", async () => {
+    // Unter "/old/…" antwortet der Test-Daemon ohne Versions-Header wie ein Daemon vor API-Version 2
+    const old = target;
+    const viaOld = (path: string) => daemonGet(old, `/old${path}`, z.object({ samples: z.array(z.never()) }));
+    await expect(viaOld("/api/metrics")).rejects.toMatchObject({ kind: "daemon_outdated" });
+    await expect(viaOld("/api/servers/u1/backups")).rejects.toMatchObject({ kind: "daemon_outdated" });
+    // Gültige Antworten eines alten Daemons gehen weiterhin durch
+    await expect(daemonGet(old, "/old/api/system", z.object({ version: z.string() }))).resolves.toMatchObject(
+      {
+        version: "0.1.0",
+      },
+    );
+    // Daemon neuer als das Panel
+    await expect(daemonGet(target, "/api/newer", z.object({ a: z.string() }))).rejects.toMatchObject({
+      kind: "panel_outdated",
+    });
+    // Bei passender Version bleibt es bei den üblichen Fehlern
+    await expect(daemonGet(target, "/api/gibt-es-nicht", z.object({}))).rejects.toMatchObject({
+      kind: "http",
+      status: 404,
+    });
   });
 
   it("meldet nicht erreichbare Daemons", async () => {

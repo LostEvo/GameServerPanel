@@ -1,4 +1,6 @@
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^daemon-v//' || echo dev)
+# Im Docker-Container gehört das Repository oft einem anderen Nutzer; safe.directory erlaubt das Lesen.
+# Ohne Git bleibt die Version "dev".
+VERSION ?= $(shell git -c safe.directory='*' describe --tags --always --dirty 2>/dev/null | sed 's/^daemon-v//' | grep . || echo dev)
 LDFLAGS := -s -w -X github.com/lostevo/gameserverpanel/daemon/internal/version.Version=$(VERSION)
 GOARCH ?= amd64
 

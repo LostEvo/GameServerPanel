@@ -21,10 +21,12 @@ import { browseHistory, loadCommandHistory, rememberCommand } from "@/lib/comman
 import {
   browserSocket,
   ConsoleSocket,
+  DIAGNOSE_AFTER_ATTEMPTS,
   INITIAL_SNAPSHOT,
   requestTicket,
   type SocketSnapshot,
 } from "@/lib/console-socket";
+import { diagnoseConsoleConnection } from "@/lib/console-diagnosis";
 import type { ServerStateResponse } from "@/lib/server-state";
 import { LiveStats, type ServerLimits } from "./live-stats";
 import { LiveStatus } from "./live-status";
@@ -65,6 +67,7 @@ function useConsoleSocket(shortId: string, sink: TerminalSink) {
         {
           fetchTicket: () => requestTicket(shortId),
           createSocket: browserSocket,
+          diagnose: (url) => diagnoseConsoleConnection(url, { page: window.location }),
         },
         {
           onHistory: (install, console) => {
@@ -355,8 +358,19 @@ export function ServerLive({
               {t(`closed.${snapshot.closedReason}`)}
             </Notice>
           ) : null}
-          {snapshot.connection === "reconnecting" && snapshot.attempts >= 3 ? (
-            <Notice tone="warning">{t("unreachable")}</Notice>
+          {snapshot.connection === "reconnecting" && snapshot.attempts >= DIAGNOSE_AFTER_ATTEMPTS ? (
+            <Notice tone="warning" title={t("unreachable")}>
+              {snapshot.diagnosis ? (
+                <>
+                  {t(`diagnosis.${snapshot.diagnosis.kind}`, {
+                    base: snapshot.diagnosis.base,
+                    origin: snapshot.diagnosis.origin,
+                    status: snapshot.diagnosis.status ?? 0,
+                  })}
+                  <span className="mt-1 block text-xs text-fg-faint">{t("diagnosis.adminHint")}</span>
+                </>
+              ) : null}
+            </Notice>
           ) : null}
           {canReadConsole ? (
             <ServerTerminal sink={sink} label={t("output")} onSearchReady={setSearch} />

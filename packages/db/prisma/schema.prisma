@@ -269,6 +269,8 @@ model Node {
   token              String     @db.Text
   maintenance        Boolean    @default(false)
   daemonVersion      String?    @db.VarChar(32)
+  /// API-Version des Daemons (DAEMON_API_VERSION); weicht sie ab, zeigt das Panel „Daemon veraltet“
+  daemonApiVersion   Int?
   lastSeenAt         DateTime?
   /// Seit wann die Node als nicht erreichbar gilt (gesetzt nach mehreren fehlgeschlagenen Abfragen)
   offlineSince       DateTime?

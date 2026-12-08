@@ -1004,3 +1004,11 @@ update|delete` (Ändern, Anlegen und Löschen schließen Lesen ein). Höchstens 
   `packages/shared/src/notifications.test.ts`, `discord-webhook.test.ts`,
   `apps/worker/src/jobs/notifications.test.ts` (echte Datenbank: Wiederholung, Abschalten, Node-Ausfall),
   `TestCrashRestartsWithLimit`, `TestCrashContract` und die E2E-Tests in `e2e/tests/notifications.spec.ts`.
+
+**Nachtrag: Versionsprüfung Panel ⇄ Daemon.** `DAEMON_API_VERSION` (shared) und `APIVersion` (Daemon)
+stehen auf 2 und steigen mit jeder Vertragsänderung, die die Gegenseite nicht versteht. Der Daemon sendet
+sie in jeder Antwort als `X-GSP-API-Version` und in `GET /api/system`; der Worker speichert sie in
+`Node.daemonApiVersion`. Passt eine Antwort nicht zum Schema oder ist ein Endpunkt unbekannt, meldet der
+Daemon-Client bei abweichender Version `daemon_outdated` bzw. `panel_outdated` statt `invalid_response`.
+Die Admin-Oberfläche zeigt abweichende Nodes mit „Daemon veraltet“. Builds ohne Git-Informationen melden
+die Version `dev`.

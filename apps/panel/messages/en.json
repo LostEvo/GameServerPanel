@@ -924,8 +924,11 @@
           "timeout": "The daemon didn't respond in time.",
           "unauthorized": "The daemon rejected the token. Is the configuration on the node up to date?",
           "http": "The daemon responded with HTTP {status}.",
-          "invalid_response": "The daemon's response was invalid. Does the daemon version match the panel?"
-        }
+          "invalid_response": "The daemon's response was invalid. Does the daemon version match the panel?",
+          "daemon_outdated": "The daemon on this node is outdated and does not match this panel. Update it (Admin → Nodes shows the versions).",
+          "panel_outdated": "The daemon on this node is newer than the panel. Update the panel."
+        },
+        "versionValue": "{version} · API {api}"
       },
       "config": {
         "title": "Configuration",
@@ -977,6 +980,20 @@
         "uploadSize": "Upload limit (MiB)",
         "uploadSizeHint": "Largest file that can be uploaded through the file manager.",
         "create": "Create node"
+      },
+      "daemonVersion": {
+        "badge": {
+          "daemon_outdated": "Daemon outdated",
+          "panel_outdated": "Panel outdated"
+        },
+        "title": {
+          "daemon_outdated": "This node's daemon is outdated",
+          "panel_outdated": "This node's daemon is newer than the panel"
+        },
+        "description": {
+          "daemon_outdated": "The node reports daemon {version} with API version {api}, the panel needs API version {expected}. Some features (e.g. server status, backups, transfers) fail until the daemon is brought to the same version as the panel. Instructions: docs/BETRIEB.md, section “Updates”.",
+          "panel_outdated": "The node reports daemon {version} with API version {api}, this panel only knows API version {expected}. Update the panel to the same version as the daemon."
+        }
       }
     },
     "backupTargets": {
@@ -1997,7 +2014,9 @@
       "backup_not_found": "The node does not know this backup.",
       "backup_missing": "The backup is no longer at the target.",
       "backups_disabled": "Backups are not set up on this node.",
-      "panel_unavailable": "The node could not fetch the backup details from the panel. Is the panel URL in the daemon configuration correct?"
+      "panel_unavailable": "The node could not fetch the backup details from the panel. Is the panel URL in the daemon configuration correct?",
+      "daemon_outdated": "The daemon on this node is outdated and does not match this panel. Update it (Admin → Nodes shows the versions).",
+      "panel_outdated": "The daemon on this node is newer than the panel. Update the panel."
     },
     "stats": {
       "cpu": "CPU",
@@ -2024,7 +2043,7 @@
       "historyHint": "Use ↑ and ↓ to browse your recent commands.",
       "notConnected": "Not connected to the console. The connection is restored automatically.",
       "notRunning": "Commands are possible once the server is running.",
-      "unreachable": "The node can't be reached right now. Reconnection attempts continue in the background.",
+      "unreachable": "The console can't reach the node right now. Reconnecting in the background.",
       "noReadPermission": "You don't have permission to view the console.",
       "search": "Search output",
       "previous": "Previous match",
@@ -2054,6 +2073,15 @@
         "server_suspended": "The server is suspended.",
         "server_importing": "The server is being imported from Pelican.",
         "server_transferring": "The server is moving to another node."
+      },
+      "diagnosis": {
+        "mixed_content": "Cause: The panel uses HTTPS, but the node uses unencrypted HTTP ({base}). Browsers block such connections. The node needs HTTPS (its own certificate or a reverse proxy).",
+        "unreachable": "Cause: Your browser can't reach the node at {base}. Possible reasons: port closed in the firewall, domain doesn't point to the node, invalid certificate, or an address only the panel can reach internally (e.g. localhost).",
+        "http_error": "Cause: {base} responds with HTTP {status}. Usually the daemon behind the reverse proxy isn't running or the proxy points to the wrong port.",
+        "daemon_outdated": "Cause: The daemon on this node is outdated. Update it to the same version as the panel.",
+        "origin": "Cause: The daemon only accepts consoles from the panel at its configured panel_url, but this page runs at {origin}. Set panel_url to {origin} in /etc/gsp/config.yml (or download the configuration again under Admin → Nodes → Configuration) and restart the daemon.",
+        "websocket": "Cause: The node at {base} is reachable and allows this page, but WebSocket connections don't get through. The reverse proxy must forward WebSockets (Apache: “upgrade=websocket” in ProxyPass and the proxy_wstunnel module; nginx: Upgrade headers).",
+        "adminHint": "This check ran in your browser. Admins find the steps in docs/BETRIEB.md under “Fehlersuche”."
       }
     },
     "history": {

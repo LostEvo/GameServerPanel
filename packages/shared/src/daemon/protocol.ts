@@ -8,13 +8,32 @@ import { z } from "zod";
  * Beispielantworten des echten Daemons liegen in daemon/testdata/contract; contract.test.ts prüft sie
  * gegen diese Schemas, damit beide Seiten nicht auseinanderlaufen.
  */
-export const DAEMON_API_VERSION = 1;
+/**
+ * Version des Vertrags (APIVersion in daemon/internal/version). Steigt mit jeder Änderung, die ein älterer
+ * Daemon nicht versteht; das Panel meldet einen Daemon mit anderer Version als veraltet bzw. zu neu.
+ * 1: Schritte 0–9 · 2: Backups, Wiederherstellung, Transfers, Absturzmeldungen
+ */
+export const DAEMON_API_VERSION = 2;
+/** Antwort-Header des Daemons mit seiner API-Version; ältere Daemons (Version 1) senden ihn nicht. */
+export const DAEMON_API_VERSION_HEADER = "X-GSP-API-Version";
+
+export type DaemonCompatibility = "ok" | "daemon_outdated" | "panel_outdated";
+
+/** Vergleicht die API-Version eines Daemons mit der des Panels; unbekannt gilt als Version 1. */
+export function daemonCompatibility(apiVersion: number | null | undefined): DaemonCompatibility {
+  const version = apiVersion ?? 1;
+  if (version < DAEMON_API_VERSION) {
+    return "daemon_outdated";
+  }
+  return version > DAEMON_API_VERSION ? "panel_outdated" : "ok";
+}
 
 const bytes = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 /** GET /api/system */
 export const daemonSystemSchema = z.object({
-  version: z.string().min(1).max(32),
+  // Builds ohne Git-Informationen meldeten früher eine leere Version
+  version: z.string().max(32),
   apiVersion: z.number().int().positive(),
   os: z.string().max(128),
   kernel: z.string().max(128),
