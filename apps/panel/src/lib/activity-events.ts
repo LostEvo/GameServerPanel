@@ -106,6 +106,15 @@ export const ACTIVITY_EVENTS = [
   "server:backup.restore.failed",
   // vom Daemon gemeldet
   "server:backup.download",
+  "server:schedule.created",
+  "server:schedule.updated",
+  "server:schedule.deleted",
+  "server:schedule.triggered",
+  // vom Worker gemeldet
+  "server:schedule.failed",
+  "server:schedule.task.created",
+  "server:schedule.task.updated",
+  "server:schedule.task.deleted",
 ] as const;
 
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
@@ -119,6 +128,7 @@ export const ACTIVITY_GROUPS = {
     manage: ["server:startup.", "server:reinstall", "server:install.", "admin:server."],
     users: ["server:subuser."],
     backups: ["server:backup."],
+    schedules: ["server:schedule."],
   },
   account: {
     auth: ["auth:"],
@@ -232,6 +242,14 @@ export const ACTIVITY_PARAMS: Partial<Record<ActivityEvent, readonly string[]>> 
   "server:backup.restored": ["name"],
   "server:backup.restore.failed": ["name"],
   "server:backup.download": ["name"],
+  "server:schedule.created": ["name"],
+  "server:schedule.updated": ["name"],
+  "server:schedule.deleted": ["name"],
+  "server:schedule.triggered": ["name"],
+  "server:schedule.failed": ["name", "error"],
+  "server:schedule.task.created": ["name"],
+  "server:schedule.task.updated": ["name"],
+  "server:schedule.task.deleted": ["name"],
   "admin:backup-target.created": ["name"],
   "admin:backup-target.updated": ["name"],
   "admin:backup-target.deleted": ["name"],

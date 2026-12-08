@@ -4,7 +4,6 @@ import type { Backup, Node, Server } from "@gsp/db";
 import {
   BACKUP_STALE_GRACE_MS,
   backupsToPrune,
-  oldestRotatable,
   toDaemonBackupTarget,
   type DaemonBackupJob,
   type RemoteBackupDetails,
@@ -246,14 +245,10 @@ export interface CreateBackupInput {
   locked?: boolean;
 }
 
-/**
- * Startet ein Backup. Mit rotate (Zeitpläne) wird beim Erreichen des Limits das älteste freie Backup
- * gelöscht, sonst lehnt das Panel ab.
- */
+/** Startet ein Backup; beim Erreichen des Limits lehnt das Panel ab (Zeitpläne rotieren im Worker). */
 export async function createBackup(
   access: ServerAccess,
   input: CreateBackupInput,
-  options: { rotate?: boolean } = {},
 ): Promise<BackupResult<{ id: string }>> {
   const server = await loadServer(access.server.id);
   if (!server) {
@@ -270,21 +265,8 @@ export async function createBackup(
   if (await serverBusy(server.id)) {
     return { status: "error", error: "busy" };
   }
-  const counted = await db().backup.findMany({
-    where: { serverId: server.id, ...COUNTED },
-    select: { id: true, createdAt: true, locked: true, isSuccessful: true },
-  });
-  if (counted.length >= server.backupLimit) {
-    const oldest = options.rotate
-      ? oldestRotatable(counted.map((row) => ({ ...row, successful: row.isSuccessful })))
-      : null;
-    if (!oldest) {
-      return { status: "error", error: "limit" };
-    }
-    const removed = await deleteBackup(access, oldest);
-    if (removed.status !== "ok") {
-      return removed;
-    }
+  if ((await db().backup.count({ where: { serverId: server.id, ...COUNTED } })) >= server.backupLimit) {
+    return { status: "error", error: "limit" };
   }
   const target = input.targetId
     ? await db().backupTarget.findUnique({ where: { id: input.targetId } })

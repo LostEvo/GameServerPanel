@@ -353,7 +353,7 @@ Das Verdichten macht der Worker.
 **Phase 2 – Erweiterungen**
 
 10. Backups mit einstellbaren Zielen (siehe Abschnitt 14 und 27), Wiederherstellen, Sperren. ✔
-11. Zeitpläne und Tasks.
+11. Zeitpläne und Tasks (siehe Abschnitt 28). ✔
 12. Datenbank-Hosts und Datenbanken pro Server.
 13. Server-Transfer zwischen Nodes.
 14. Benachrichtigungen (Discord-Webhooks).
@@ -854,10 +854,44 @@ Anleitung für Admins: [`docs/BACKUPS.md`](BACKUPS.md). Umsetzung:
     laufende Wiederherstellung (dazu `Server.status = restoring`).
   - Abgleich beim Anzeigen und vor neuen Aufträgen: Offene Aufträge, die der Daemon nach 2 Minuten nicht
     mehr kennt, gelten als abgebrochen; eine hängende Wiederherstellung gibt den Server wieder frei.
-  - Limit `Server.backupLimit` (0 = keine Backups); fehlgeschlagene zählen nicht. `createBackup(…, {rotate})`
-    löscht für Zeitpläne (Schritt 11) das älteste freie Backup, statt abzulehnen.
+  - Limit `Server.backupLimit` (0 = keine Backups); fehlgeschlagene zählen nicht. Im Panel lehnt ein neues
+    Backup am Limit ab; Zeitpläne (Abschnitt 28) löschen stattdessen das älteste freie Backup.
   - Aufbewahrung pro Ziel und Server (`backupsToPrune`): nach jedem erfolgreichen Backup per `after()`;
     gesperrte bleiben, das neueste erfolgreiche immer.
   - Beim Löschen eines Servers werden seine Backups bei den Zielen mitgelöscht (Fehler nur protokolliert).
   - Aktivitäten `server:backup.*` (Filter „Backups“) und `admin:backup-target.*`; API v1 unter
     `/api/v1/servers/{id}/backups` (siehe `docs/API.md`).
+
+## 28. Zeitpläne und Tasks (Phase 2, Schritt 11)
+
+- **Cron** (`packages/shared/src/schedules.ts`): fünf Felder, ausgewertet mit `cron-parser` in der Zeitzone
+  `Europe/Berlin` (wie die Anzeige im Panel; Sommerzeit inklusive). Erlaubt sind Zahlen, `*`, Listen,
+  Bereiche, Schritte, Monats- und Tagesnamen, `L` und `#`; `H` (Zufall) nicht. Ein Ausdruck ohne künftigen
+  Termin (31. Februar) wird abgelehnt. Panel und Worker berechnen `nextRunAt` mit derselben Funktion.
+- **Aufgaben:** `COMMAND` (eine Zeile, höchstens 4000 Zeichen), `POWER` (start/stop/restart/kill) und
+  `BACKUP` (`payload` = JSON `{ignore, targetId}`, `targetId = null` heißt Standardziel). Höchstens 25
+  Zeitpläne pro Server und 10 Aufgaben pro Zeitplan; vor jeder Aufgabe bis zu 900 s Wartezeit.
+  `continueOnFailure` lässt den Lauf nach einem Fehler weiterlaufen, sonst endet er.
+- **Rechte:** Lesen, Anlegen, Ändern, Löschen über `schedule.*`; Aufgaben und „Jetzt ausführen“ brauchen
+  `schedule.update`. Eine Aufgabe anlegen, ändern oder auslösen darf nur, wer ihre Aktion auch selbst
+  ausführen darf (`control.console.write`, das passende `control.*`-Recht, `backup.create`). So kann ein
+  Sub-User über Zeitpläne nicht mehr tun als direkt.
+- **Worker** (`apps/worker/src/jobs/schedules.ts`):
+  - Queue `schedule-tick` alle 15 s: gibt hängende Läufe frei, ergänzt fehlende Termine und beansprucht
+    fällige Zeitpläne (`enabled` und `nextRunAt <= jetzt`, oder `runRequestedAt` gesetzt) per bedingtem
+    Update auf `isProcessing`. Damit läuft ein Zeitplan auch mit mehreren Workern nie doppelt.
+  - Queue `schedule-runs` (Parallelität `WORKER_CONCURRENCY × 4`, Läufe warten meist): arbeitet die
+    Aufgaben der Reihe nach ab und setzt vor jeder `processingAt`. Bleibt das länger als 25 Minuten aus,
+    gilt der Lauf als hängend. Abgebrochene Jobs werden nicht wiederholt (`maxStalledCount: 0`), damit
+    kein Befehl doppelt ankommt. Beim Beenden brechen Wartezeiten ab und der Zeitplan wird freigegeben.
+  - Ergebnis in `lastRunAt`, `lastRunStatus` (`ok`, `failed`, `skipped`) und `lastRunError`; danach der
+    nächste Termin ab Ende des Laufs. Übersprungen wird, wenn der Server gesperrt, in Installation,
+    Import, Transfer oder Wiederherstellung ist, oder bei „nur wenn online“ nicht läuft.
+  - Backups wie im Panel, aber am Limit wird das älteste nicht gesperrte, erfolgreiche Backup gelöscht
+    (`server:backup.deleted` mit `rotated: true`). Name: Zeitplan und Uhrzeit. Die Konfiguration der Ziele
+    liest der Worker mit `decodeBackupTargetConfig` aus `packages/shared/src/server`.
+- **Panel:** Tab „Zeitpläne“ mit Liste, Formular (Vorlagen, Vorschau der nächsten fünf Termine) und
+  Aufgaben (Dialog, Reihenfolge per Pfeil). „Jetzt ausführen“ setzt `runRequestedAt`; der Worker startet
+  innerhalb weniger Sekunden, auch bei inaktiven Zeitplänen.
+- Aktivitäten `server:schedule.*` (Filter „Zeitpläne“); Fehlschläge meldet der Worker ohne Akteur.
+  API v1 unter `/api/v1/servers/{id}/schedules` (siehe `docs/API.md`).

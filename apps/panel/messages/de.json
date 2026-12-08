@@ -131,7 +131,10 @@
     "s3Bucket": "Ungültiger Bucket-Name: 3–63 Zeichen, Kleinbuchstaben, Ziffern, Punkt und Bindestrich.",
     "s3Endpoint": "Für diesen Anbieter ist ein Endpunkt nötig (https://…).",
     "sftpCredentials": "Passwort oder privaten Schlüssel angeben.",
-    "privateKey": "Kein privater Schlüssel im PEM- oder OpenSSH-Format."
+    "privateKey": "Kein privater Schlüssel im PEM- oder OpenSSH-Format.",
+    "cronField": "Ungültiges Cron-Feld.",
+    "cron": "Der Ausdruck hat keinen künftigen Termin.",
+    "singleLine": "Nur eine Zeile erlaubt."
   },
   "auth": {
     "login": {
@@ -1786,6 +1789,7 @@
       "manage": "Verwaltung",
       "logs": "Logs",
       "backups": "Backups",
+      "schedules": "Zeitpläne",
       "users": "Nutzer",
       "activity": "Aktivität"
     },
@@ -2389,6 +2393,112 @@
         "restoring": "Auf den Server wird gerade ein Backup zurückgespielt.",
         "target_unavailable": "Das Backup-Ziel ist nicht nutzbar. Ein Admin muss es prüfen."
       }
+    },
+    "schedules": {
+      "title": "Zeitpläne",
+      "description": "{count} von {max} Zeitplänen. Fällige Zeitpläne startet der Worker innerhalb weniger Sekunden.",
+      "new": "Neuer Zeitplan",
+      "emptyTitle": "Noch keine Zeitpläne",
+      "emptyDescription": "Zeitpläne führen Befehle, Power-Aktionen und Backups automatisch aus, etwa einen nächtlichen Neustart.",
+      "columns": {
+        "name": "Name",
+        "cron": "Cron",
+        "lastRun": "Letzter Lauf",
+        "nextRun": "Nächster Lauf",
+        "status": "Status",
+        "actions": "Aktionen"
+      },
+      "taskCount": "{count, plural, =0 {keine Aufgaben} one {# Aufgabe} other {# Aufgaben}}",
+      "inactive": "Inaktiv",
+      "onlyWhenOnlineShort": "Nur online",
+      "status": {
+        "running": "Läuft",
+        "requested": "Startet gleich",
+        "ok": "Erfolgreich",
+        "failed": "Fehlgeschlagen",
+        "skipped": "Übersprungen",
+        "never": "Noch nie gelaufen"
+      },
+      "settings": "Einstellungen",
+      "formDescription": "Cron-Ausdruck mit fünf Feldern; Uhrzeiten gelten in der Zeitzone {timeZone}.",
+      "name": "Name",
+      "presets": {
+        "label": "Vorlagen:",
+        "hourly": "Stündlich",
+        "daily": "Täglich 04:00",
+        "weekly": "Montags 04:00",
+        "every15": "Alle 15 Minuten"
+      },
+      "cron": {
+        "minute": "Minute",
+        "hour": "Stunde",
+        "dayOfMonth": "Tag (Monat)",
+        "month": "Monat",
+        "dayOfWeek": "Wochentag"
+      },
+      "cronHint": "Erlaubt sind Zahlen, *, Listen (1,15), Bereiche (1-5), Schritte (*/10) sowie Namen wie MON oder JAN. Wochentag 0 und 7 sind Sonntag.",
+      "preview": "Nächste Termine",
+      "previewInvalid": "Der Ausdruck ist ungültig oder hat keinen künftigen Termin.",
+      "enabled": "Aktiv",
+      "enabledHint": "Inaktive Zeitpläne laufen nur über „Jetzt ausführen“.",
+      "onlyWhenOnline": "Nur wenn der Server läuft",
+      "onlyWhenOnlineHint": "Ist der Server aus, wird der Lauf übersprungen.",
+      "save": "Speichern",
+      "create": "Zeitplan anlegen",
+      "saved": "Zeitplan gespeichert.",
+      "triggered": "Der Zeitplan startet in wenigen Sekunden.",
+      "runNow": "Jetzt ausführen",
+      "deleteTitle": "Zeitplan löschen?",
+      "deleteDescription": "Der Zeitplan „{name}“ und alle seine Aufgaben werden gelöscht. Ein laufender Durchgang endet nach der aktuellen Aufgabe.",
+      "tasks": "Aufgaben",
+      "tasksDescription": "{count} von {max} Aufgaben, der Reihe nach ausgeführt.",
+      "taskCreated": "Aufgabe hinzugefügt.",
+      "taskSaved": "Aufgabe gespeichert.",
+      "taskDeleted": "Aufgabe gelöscht.",
+      "task": {
+        "task": "Aufgabe",
+        "action": "Art",
+        "actions": {
+          "command": "Befehl",
+          "power": "Power-Aktion",
+          "backup": "Backup"
+        },
+        "command": "Befehl",
+        "commandHint": "Wird wie in der Konsole an den Server gesendet, ohne führenden Schrägstrich.",
+        "power": "Aktion",
+        "defaultTarget": "Standardziel",
+        "targetUnavailable": "Ziel nicht verfügbar",
+        "backupHint": "Ist das Backup-Limit erreicht, wird das älteste nicht gesperrte Backup gelöscht.",
+        "ignoreCount": "{count, plural, one {# Ausnahme} other {# Ausnahmen}}",
+        "offset": "Wartezeit (Sekunden)",
+        "offsetHint": "Pause vor dieser Aufgabe, höchstens 900 Sekunden.",
+        "offsetShort": "Wartezeit",
+        "seconds": "{count} s",
+        "continueOnFailure": "Bei Fehler weitermachen",
+        "continueOnFailureHint": "Schlägt diese Aufgabe fehl, laufen die folgenden trotzdem.",
+        "continuesOnFailure": "Weiter bei Fehler",
+        "add": "Aufgabe hinzufügen",
+        "editTitle": "Aufgabe bearbeiten",
+        "edit": "Bearbeiten",
+        "dialogDescription": "Du kannst nur Aufgaben anlegen, die du auch selbst ausführen darfst.",
+        "moveUp": "Nach oben",
+        "moveDown": "Nach unten",
+        "deleteTitle": "Aufgabe löschen?",
+        "deleteDescription": "Aufgabe {position} wird aus dem Zeitplan entfernt.",
+        "invalid": "Ungültige Aufgabe",
+        "emptyTitle": "Noch keine Aufgaben",
+        "emptyDescription": "Füge eine Aufgabe hinzu, damit der Zeitplan etwas tut."
+      },
+      "errors": {
+        "forbidden": "Dafür fehlt dir das Recht.",
+        "not_found": "Zeitplan oder Aufgabe nicht gefunden.",
+        "limit": "Höchstzahl an Zeitplänen erreicht.",
+        "task_limit": "Höchstzahl an Aufgaben für diesen Zeitplan erreicht.",
+        "processing": "Der Zeitplan läuft bereits.",
+        "no_tasks": "Der Zeitplan hat keine Aufgaben.",
+        "task_forbidden": "Diese Aufgabe darfst du nicht selbst ausführen.",
+        "target_not_found": "Das Backup-Ziel existiert nicht."
+      }
     }
   },
   "activity": {
@@ -2403,7 +2513,8 @@
         "sftp": "SFTP",
         "manage": "Verwaltung",
         "users": "Nutzer",
-        "backups": "Backups"
+        "backups": "Backups",
+        "schedules": "Zeitpläne"
       },
       "account": {
         "auth": "Anmeldungen",
@@ -2533,7 +2644,15 @@
       "admin_backup-target_created": "Backup-Ziel {name} angelegt",
       "admin_backup-target_updated": "Backup-Ziel {name} geändert",
       "admin_backup-target_deleted": "Backup-Ziel {name} gelöscht",
-      "admin_backup-target_connected": "Backup-Ziel {name} mit dem Konto verbunden"
+      "admin_backup-target_connected": "Backup-Ziel {name} mit dem Konto verbunden",
+      "server_schedule_created": "Zeitplan {name} angelegt",
+      "server_schedule_updated": "Zeitplan {name} geändert",
+      "server_schedule_deleted": "Zeitplan {name} gelöscht",
+      "server_schedule_triggered": "Zeitplan {name} manuell gestartet",
+      "server_schedule_failed": "Zeitplan {name} fehlgeschlagen: {error}",
+      "server_schedule_task_created": "Aufgabe in Zeitplan {name} hinzugefügt",
+      "server_schedule_task_updated": "Aufgabe in Zeitplan {name} geändert",
+      "server_schedule_task_deleted": "Aufgabe aus Zeitplan {name} gelöscht"
     },
     "properties": {
       "path": "Pfad",

@@ -118,6 +118,96 @@ test.describe("Import aus Pelican", () => {
     }
   });
 
+  test("Zeitpläne: anlegen, Aufgaben ordnen, auslösen und löschen", async ({ browser }) => {
+    const shortId = pelican.uuids.gmod.slice(0, 8);
+    const { page, close } = await adminPage(browser);
+    try {
+      await page.goto(`/servers/${shortId}/schedules`);
+      await expect(page.getByText("Noch keine Zeitpläne")).toBeVisible();
+      await page.getByRole("link", { name: "Neuer Zeitplan" }).click();
+      await page.fill("#name", "Nachtneustart");
+
+      // Kein künftiger Termin: Vorschau und Server lehnen ab
+      await page.fill("#minute", "61");
+      await expect(
+        page.getByText("Der Ausdruck ist ungültig oder hat keinen künftigen Termin."),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Zeitplan anlegen" }).click();
+      await expect(page.getByText("Der Ausdruck hat keinen künftigen Termin.")).toBeVisible();
+
+      await page.getByRole("button", { name: "Montags 04:00" }).click();
+      const preview = page.getByRole("list", { name: "Nächste Termine" });
+      await expect(preview.getByRole("listitem")).toHaveCount(5);
+      await expect(preview.getByRole("listitem").first()).toContainText("Mo.");
+      await expect(preview.getByRole("listitem").first()).toContainText("04:00");
+      await page.getByRole("switch", { name: "Nur wenn der Server läuft" }).click();
+      await page.getByRole("button", { name: "Zeitplan anlegen" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/schedules/[^/]+$`));
+      await expect(page.getByText("0 4 * * 1")).toBeVisible();
+      await expect(page.getByText("Noch nie gelaufen")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Jetzt ausführen" })).toBeDisabled();
+
+      // Befehl und Neustart hinzufügen
+      await page.getByRole("button", { name: "Aufgabe hinzufügen" }).click();
+      let dialog = page.getByRole("dialog");
+      await dialog.locator("#command").fill("say Neustart in 5 Minuten");
+      await dialog.getByRole("button", { name: "Aufgabe hinzufügen" }).click();
+      await expect(page.getByText("Aufgabe hinzugefügt.")).toBeVisible();
+
+      await page.getByRole("button", { name: "Aufgabe hinzufügen" }).click();
+      dialog = page.getByRole("dialog");
+      await dialog.getByRole("combobox", { name: "Art" }).click();
+      await page.getByRole("option", { name: "Power-Aktion" }).click();
+      await dialog.getByRole("combobox", { name: "Aktion" }).click();
+      await page.getByRole("option", { name: "Neu starten" }).click();
+      await dialog.locator("#timeOffset").fill("300");
+      await dialog.getByRole("button", { name: "Aufgabe hinzufügen" }).click();
+      await expect(dialog).toHaveCount(0);
+
+      const rows = page.getByRole("row");
+      await expect(rows.nth(1)).toContainText("say Neustart in 5 Minuten");
+      await expect(rows.nth(2)).toContainText("Neu starten");
+      await expect(rows.nth(2)).toContainText("300 s");
+
+      // Reihenfolge tauschen und den Befehl ändern
+      await rows.nth(2).getByRole("button", { name: "Nach oben" }).click();
+      await expect(rows.nth(1)).toContainText("Neu starten");
+      await rows.nth(2).getByRole("button", { name: "Bearbeiten" }).click();
+      dialog = page.getByRole("dialog");
+      await expect(dialog.locator("#command")).toHaveValue("say Neustart in 5 Minuten");
+      await dialog.locator("#command").fill("say Gleich geht es weiter");
+      await dialog.getByRole("switch", { name: "Bei Fehler weitermachen" }).click();
+      await dialog.getByRole("button", { name: "Speichern" }).click();
+      await expect(page.getByText("Aufgabe gespeichert.")).toBeVisible();
+      await expect(rows.nth(2)).toContainText("say Gleich geht es weiter");
+      await expect(rows.nth(2)).toContainText("Weiter bei Fehler");
+
+      // Jetzt ausführen: der Worker übernimmt (im Test läuft keiner, der Zeitplan bleibt angefordert)
+      await page.getByRole("button", { name: "Jetzt ausführen" }).click();
+      await expect(page.getByText("Der Zeitplan startet in wenigen Sekunden.")).toBeVisible();
+      await expect(page.getByText("Startet gleich").or(page.getByText("Läuft"))).toBeVisible();
+      await expect(page.getByRole("button", { name: "Jetzt ausführen" })).toBeDisabled();
+
+      await page.goto(`/servers/${shortId}/schedules`);
+      const row = page.getByRole("row", { name: /Nachtneustart/ });
+      await expect(row).toContainText("2 Aufgaben");
+      await expect(row).toContainText("Nur online");
+      await expect(row).toContainText("0 4 * * 1");
+
+      await row.getByRole("link", { name: "Nachtneustart" }).click();
+      await page.getByRole("button", { name: "Löschen", exact: true }).first().click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+      await page.waitForURL(new RegExp(`/servers/${shortId}/schedules$`));
+      await expect(page.getByText("Noch keine Zeitpläne")).toBeVisible();
+
+      await page.goto(`/servers/${shortId}/activity?group=schedules`);
+      await expect(page.getByText("Zeitplan Nachtneustart gelöscht")).toBeVisible();
+      await expect(page.getByText("Zeitplan Nachtneustart manuell gestartet")).toBeVisible();
+    } finally {
+      await close();
+    }
+  });
+
   test("Sub-User hinzufügen, Rechte ändern und Server verlassen", async ({ browser }) => {
     const shortId = pelican.uuids.gmod.slice(0, 8);
     const { page, close } = await adminPage(browser);

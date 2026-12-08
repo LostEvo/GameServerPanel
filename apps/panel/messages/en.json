@@ -131,7 +131,10 @@
     "s3Bucket": "Invalid bucket name: 3–63 characters, lowercase letters, digits, dot and hyphen.",
     "s3Endpoint": "This provider needs an endpoint (https://…).",
     "sftpCredentials": "Enter a password or a private key.",
-    "privateKey": "Not a private key in PEM or OpenSSH format."
+    "privateKey": "Not a private key in PEM or OpenSSH format.",
+    "cronField": "Invalid cron field.",
+    "cron": "The expression has no future run.",
+    "singleLine": "Only a single line is allowed."
   },
   "auth": {
     "login": {
@@ -1786,6 +1789,7 @@
       "manage": "Manage",
       "logs": "Logs",
       "backups": "Backups",
+      "schedules": "Schedules",
       "users": "Users",
       "activity": "Activity"
     },
@@ -2389,6 +2393,112 @@
         "restoring": "A backup is being restored to the server.",
         "target_unavailable": "The backup target is not usable. An admin needs to check it."
       }
+    },
+    "schedules": {
+      "title": "Schedules",
+      "description": "{count} of {max} schedules. The worker starts due schedules within a few seconds.",
+      "new": "New schedule",
+      "emptyTitle": "No schedules yet",
+      "emptyDescription": "Schedules run commands, power actions and backups automatically, such as a nightly restart.",
+      "columns": {
+        "name": "Name",
+        "cron": "Cron",
+        "lastRun": "Last run",
+        "nextRun": "Next run",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "taskCount": "{count, plural, =0 {no tasks} one {# task} other {# tasks}}",
+      "inactive": "Inactive",
+      "onlyWhenOnlineShort": "Online only",
+      "status": {
+        "running": "Running",
+        "requested": "Starting soon",
+        "ok": "Successful",
+        "failed": "Failed",
+        "skipped": "Skipped",
+        "never": "Never run"
+      },
+      "settings": "Settings",
+      "formDescription": "Five-field cron expression; times are in the {timeZone} time zone.",
+      "name": "Name",
+      "presets": {
+        "label": "Presets:",
+        "hourly": "Hourly",
+        "daily": "Daily 04:00",
+        "weekly": "Mondays 04:00",
+        "every15": "Every 15 minutes"
+      },
+      "cron": {
+        "minute": "Minute",
+        "hour": "Hour",
+        "dayOfMonth": "Day (month)",
+        "month": "Month",
+        "dayOfWeek": "Weekday"
+      },
+      "cronHint": "Numbers, *, lists (1,15), ranges (1-5), steps (*/10) and names like MON or JAN are allowed. Weekday 0 and 7 are Sunday.",
+      "preview": "Upcoming runs",
+      "previewInvalid": "The expression is invalid or has no future run.",
+      "enabled": "Active",
+      "enabledHint": "Inactive schedules only run through “Run now”.",
+      "onlyWhenOnline": "Only while the server is running",
+      "onlyWhenOnlineHint": "If the server is off, the run is skipped.",
+      "save": "Save",
+      "create": "Create schedule",
+      "saved": "Schedule saved.",
+      "triggered": "The schedule starts in a few seconds.",
+      "runNow": "Run now",
+      "deleteTitle": "Delete schedule?",
+      "deleteDescription": "The schedule “{name}” and all its tasks will be deleted. A running pass ends after the current task.",
+      "tasks": "Tasks",
+      "tasksDescription": "{count} of {max} tasks, run in order.",
+      "taskCreated": "Task added.",
+      "taskSaved": "Task saved.",
+      "taskDeleted": "Task deleted.",
+      "task": {
+        "task": "Task",
+        "action": "Type",
+        "actions": {
+          "command": "Command",
+          "power": "Power action",
+          "backup": "Backup"
+        },
+        "command": "Command",
+        "commandHint": "Sent to the server as in the console, without a leading slash.",
+        "power": "Action",
+        "defaultTarget": "Default target",
+        "targetUnavailable": "Target unavailable",
+        "backupHint": "When the backup limit is reached, the oldest unlocked backup is deleted.",
+        "ignoreCount": "{count, plural, one {# exclusion} other {# exclusions}}",
+        "offset": "Delay (seconds)",
+        "offsetHint": "Pause before this task, at most 900 seconds.",
+        "offsetShort": "Delay",
+        "seconds": "{count} s",
+        "continueOnFailure": "Continue on failure",
+        "continueOnFailureHint": "If this task fails, the following tasks still run.",
+        "continuesOnFailure": "Continues on failure",
+        "add": "Add task",
+        "editTitle": "Edit task",
+        "edit": "Edit",
+        "dialogDescription": "You can only add tasks you are allowed to run yourself.",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "deleteTitle": "Delete task?",
+        "deleteDescription": "Task {position} will be removed from the schedule.",
+        "invalid": "Invalid task",
+        "emptyTitle": "No tasks yet",
+        "emptyDescription": "Add a task so the schedule does something."
+      },
+      "errors": {
+        "forbidden": "You don't have permission for this.",
+        "not_found": "Schedule or task not found.",
+        "limit": "Maximum number of schedules reached.",
+        "task_limit": "Maximum number of tasks for this schedule reached.",
+        "processing": "The schedule is already running.",
+        "no_tasks": "The schedule has no tasks.",
+        "task_forbidden": "You are not allowed to run this task yourself.",
+        "target_not_found": "The backup target does not exist."
+      }
     }
   },
   "activity": {
@@ -2403,7 +2513,8 @@
         "sftp": "SFTP",
         "manage": "Management",
         "users": "Users",
-        "backups": "Backups"
+        "backups": "Backups",
+        "schedules": "Schedules"
       },
       "account": {
         "auth": "Sign-ins",
@@ -2533,7 +2644,15 @@
       "admin_backup-target_created": "Created backup target {name}",
       "admin_backup-target_updated": "Updated backup target {name}",
       "admin_backup-target_deleted": "Deleted backup target {name}",
-      "admin_backup-target_connected": "Connected backup target {name} to the account"
+      "admin_backup-target_connected": "Connected backup target {name} to the account",
+      "server_schedule_created": "Created schedule {name}",
+      "server_schedule_updated": "Updated schedule {name}",
+      "server_schedule_deleted": "Deleted schedule {name}",
+      "server_schedule_triggered": "Started schedule {name} manually",
+      "server_schedule_failed": "Schedule {name} failed: {error}",
+      "server_schedule_task_created": "Added a task to schedule {name}",
+      "server_schedule_task_updated": "Updated a task in schedule {name}",
+      "server_schedule_task_deleted": "Deleted a task from schedule {name}"
     },
     "properties": {
       "path": "Path",

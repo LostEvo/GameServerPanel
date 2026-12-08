@@ -7,14 +7,17 @@ import {
   backupTargetReady,
   isOAuthTargetType,
   mergeBackupTargetSecrets,
-  parseBackupTargetConfig,
   toDaemonBackupTarget,
   type BackupTargetConfig,
   type BackupTargetType,
   type DaemonBackupTarget,
   type OAuthBackupTargetConfig,
 } from "@gsp/shared";
-import { decryptSecret, encryptSecret, type BackupOAuthAccount } from "@gsp/shared/server";
+import {
+  decodeBackupTargetConfig,
+  encodeBackupTargetConfig,
+  type BackupOAuthAccount,
+} from "@gsp/shared/server";
 import type { z } from "zod";
 import { logActivity } from "../activity";
 import type { CurrentSession } from "../auth/session";
@@ -30,23 +33,13 @@ function toDbType(type: BackupTargetType): DbBackupTargetType {
   return type.toUpperCase() as DbBackupTargetType;
 }
 
-/**
- * Liest die Zugangsdaten eines Ziels. Das lokale Ziel hat keine und wird unverschlüsselt (leer)
- * gespeichert; null bei unlesbaren Daten (z. B. nach einem Wechsel von APP_KEY).
- */
+/** Liest die Zugangsdaten eines Ziels; null bei unlesbaren Daten (z. B. nach einem Wechsel von APP_KEY). */
 export function readTargetConfig(target: Pick<BackupTarget, "type" | "config">): BackupTargetConfig | null {
-  if (target.type === "LOCAL") {
-    return { type: "local" };
-  }
-  try {
-    return parseBackupTargetConfig(JSON.parse(decryptSecret(target.config, env().APP_KEY)));
-  } catch {
-    return null;
-  }
+  return decodeBackupTargetConfig(target, env().APP_KEY);
 }
 
 function writeTargetConfig(config: BackupTargetConfig): string {
-  return config.type === "local" ? "" : encryptSecret(JSON.stringify(config), env().APP_KEY);
+  return encodeBackupTargetConfig(config, env().APP_KEY);
 }
 
 export interface BackupTargetListItem {

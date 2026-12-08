@@ -599,7 +599,14 @@ model Schedule {
   enabled        Boolean   @default(true)
   onlyWhenOnline Boolean   @default(false)
   isProcessing   Boolean   @default(false)
+  /// Beginn der laufenden Ausführung; hängt sie zu lange, gibt der Worker den Zeitplan wieder frei
+  processingAt   DateTime?
+  /// „Jetzt ausführen“: der Worker startet den Zeitplan beim nächsten Durchlauf, unabhängig vom Cron
+  runRequestedAt DateTime?
   lastRunAt      DateTime?
+  /// ok, failed oder skipped
+  lastRunStatus  String?   @db.VarChar(16)
+  lastRunError   String?   @db.VarChar(500)
   nextRunAt      DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt

@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { canServer, requireServerAccess } from "@/server/auth/server-access";
 import { selectableBackupTargets } from "@/server/services/backup-targets";
 import { listBackups, type BackupRow } from "@/server/services/backups";
-import { AutoRefresh } from "./auto-refresh";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { BackupRowActions } from "./backup-row-actions";
 import { CreateBackupDialog } from "./create-backup-dialog";
 

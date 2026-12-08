@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 const REFRESH_MS = 3000;
 
-/** Lädt die Seite neu, solange ein Backup angelegt oder zurückgespielt wird. */
+/** Lädt die Seite alle paar Sekunden neu, solange ein Auftrag läuft (Backup, Zeitplan). */
 export function AutoRefresh({ active }: { active: boolean }) {
   const router = useRouter();
   useEffect(() => {

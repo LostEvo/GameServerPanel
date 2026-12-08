@@ -1,6 +1,7 @@
 import "server-only";
 import { jsonError } from "./api-route";
 import type { BackupError, BackupResult } from "./services/backups";
+import type { ScheduleError, ScheduleResult } from "./services/schedules";
 import type { DaemonFailure, ServerResult } from "./services/servers";
 
 function daemonFailureResponse(failure: DaemonFailure | undefined): Response {
@@ -56,4 +57,24 @@ export function serverResultResponse(result: ServerResult): Response {
     default:
       return jsonError(409, result.error);
   }
+}
+
+const SCHEDULE_ERROR_CODES: Record<Exclude<ScheduleError, "not_found">, string> = {
+  limit: "schedule_limit_reached",
+  task_limit: "task_limit_reached",
+  processing: "schedule_running",
+  no_tasks: "schedule_has_no_tasks",
+  task_forbidden: "task_forbidden",
+  target_not_found: "backup_target_not_found",
+};
+
+/** Fehler einer Zeitplan-Aktion als API-Antwort */
+export function scheduleErrorResponse(result: Exclude<ScheduleResult<unknown>, { status: "ok" }>): Response {
+  if (result.error === "not_found") {
+    return jsonError(404, "not_found");
+  }
+  if (result.error === "task_forbidden") {
+    return jsonError(403, SCHEDULE_ERROR_CODES.task_forbidden);
+  }
+  return jsonError(result.error === "target_not_found" ? 422 : 409, SCHEDULE_ERROR_CODES[result.error]);
 }

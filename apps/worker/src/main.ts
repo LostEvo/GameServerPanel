@@ -5,12 +5,22 @@ import { loadEnv } from "./env";
 import { runCleanup } from "./jobs/cleanup";
 import { compactNodeMetrics, compactServerMetrics } from "./jobs/metrics-compaction";
 import { pollNodeTelemetry } from "./jobs/node-telemetry";
+import { claimDueSchedules, runSchedule } from "./jobs/schedules";
 import { createLogger } from "./logger";
-import { MAINTENANCE_JOBS, QUEUE_NAMES, TELEMETRY_JOBS } from "./queues";
+import {
+  MAINTENANCE_JOBS,
+  QUEUE_NAMES,
+  SCHEDULE_JOBS,
+  TELEMETRY_JOBS,
+  type ScheduleRunJobData,
+} from "./queues";
 
 const CLEANUP_INTERVAL_MS = 15 * 60 * 1000;
 const COMPACTION_INTERVAL_MS = 60 * 60 * 1000;
 const TELEMETRY_INTERVAL_MS = 60 * 1000;
+const SCHEDULE_TICK_MS = 15 * 1000;
+/** Ausführungen warten meist nur; mehr parallele Läufe als sonstige Jobs kosten kaum etwas */
+const SCHEDULE_RUN_CONCURRENCY_FACTOR = 4;
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 
 async function main(): Promise<void> {
@@ -44,6 +54,16 @@ async function main(): Promise<void> {
     { every: TELEMETRY_INTERVAL_MS },
     { name: TELEMETRY_JOBS.pollNodes, opts: { removeOnComplete: 20, removeOnFail: 100 } },
   );
+
+  const scheduleTickQueue = new Queue(QUEUE_NAMES.scheduleTick, { connection });
+  await scheduleTickQueue.upsertJobScheduler(
+    "schedule-tick",
+    { every: SCHEDULE_TICK_MS },
+    { name: SCHEDULE_JOBS.tick, opts: { removeOnComplete: 20, removeOnFail: 100 } },
+  );
+  const scheduleRunQueue = new Queue<ScheduleRunJobData>(QUEUE_NAMES.scheduleRuns, { connection });
+  // Wird der Worker beendet, brechen laufende Zeitpläne ihre Wartezeit ab und geben sich frei.
+  const scheduleAbort = new AbortController();
 
   const maintenanceWorker = new Worker(
     QUEUE_NAMES.maintenance,
@@ -103,7 +123,57 @@ async function main(): Promise<void> {
     { connection, concurrency: 1 },
   );
 
-  for (const worker of [maintenanceWorker, telemetryWorker]) {
+  const scheduleTickWorker = new Worker(
+    QUEUE_NAMES.scheduleTick,
+    async (job: Job) => {
+      if (job.name !== SCHEDULE_JOBS.tick) {
+        throw new Error(`Unbekannter Job "${job.name}" in Queue ${QUEUE_NAMES.scheduleTick}`);
+      }
+      const claimed = await claimDueSchedules(db);
+      for (const entry of claimed) {
+        await scheduleRunQueue.add(SCHEDULE_JOBS.run, entry, {
+          jobId: `schedule-${entry.scheduleId}-${Date.now()}`,
+          removeOnComplete: 200,
+          removeOnFail: 500,
+        });
+      }
+      if (claimed.length > 0) {
+        logger.debug({ claimed: claimed.length }, "Fällige Zeitpläne übergeben");
+      }
+      return { claimed: claimed.length };
+    },
+    { connection, concurrency: 1 },
+  );
+
+  const scheduleRunWorker = new Worker<ScheduleRunJobData>(
+    QUEUE_NAMES.scheduleRuns,
+    async (job) => {
+      const result = await runSchedule(db, env.APP_KEY, job.data.scheduleId, {
+        signal: scheduleAbort.signal,
+      });
+      const log = {
+        job: job.id,
+        scheduleId: result.scheduleId,
+        manual: job.data.manual,
+        error: result.error,
+      };
+      if (result.status === "failed") {
+        logger.warn(log, "Zeitplan fehlgeschlagen");
+      } else {
+        logger.info({ ...log, status: result.status }, "Zeitplan ausgeführt");
+      }
+      return { status: result.status, tasks: result.tasks.length };
+    },
+    {
+      connection,
+      concurrency: env.WORKER_CONCURRENCY * SCHEDULE_RUN_CONCURRENCY_FACTOR,
+      // Ein abgebrochener Lauf wird nicht wiederholt: Befehle sollen nicht doppelt ankommen.
+      maxStalledCount: 0,
+    },
+  );
+
+  const workers = [maintenanceWorker, telemetryWorker, scheduleTickWorker, scheduleRunWorker];
+  for (const worker of workers) {
     worker.on("failed", (job, error) => {
       logger.error({ job: job?.id, name: job?.name, err: error }, "Job fehlgeschlagen");
     });
@@ -123,8 +193,12 @@ async function main(): Promise<void> {
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS);
     try {
-      await Promise.all([maintenanceWorker.close(), telemetryWorker.close()]);
-      await Promise.all([maintenanceQueue.close(), telemetryQueue.close()]);
+      await scheduleTickWorker.close();
+      scheduleAbort.abort();
+      await Promise.all(workers.map((worker) => worker.close()));
+      await Promise.all(
+        [maintenanceQueue, telemetryQueue, scheduleTickQueue, scheduleRunQueue].map((queue) => queue.close()),
+      );
       await connection.quit();
       await db.$disconnect();
     } finally {

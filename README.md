@@ -60,6 +60,7 @@ Umzug aus einem bestehenden Pelican-Panel (Nutzer, Eggs, Server mit Dateien): [`
 REST-API mit API-Schlüsseln für Skripte und Bots: [`docs/API.md`](docs/API.md).
 
 Backups lokal, nach S3, SFTP, OneDrive, Google Drive oder Dropbox: [`docs/BACKUPS.md`](docs/BACKUPS.md).
+Zeitpläne führen Befehle, Power-Aktionen und Backups per Cron aus; dafür muss der Worker laufen.
 
 Statt `db:seed` kannst du dich auch unter `/register` registrieren: Der erste Nutzer wird automatisch Root-Admin.
 Discord-Login ist optional, die Einrichtung steht in [docs/DISCORD.md](docs/DISCORD.md).

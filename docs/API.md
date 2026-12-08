@@ -97,6 +97,30 @@ schon), `backup_locked`, `backup_not_successful`, `backup_target_unavailable`, `
 `server_installing`, `server_importing`, `server_restoring`. Fehler der Node kommen wie bei den anderen
 Endpunkten als `daemon_unreachable`/`daemon_error` (`502`) oder mit ihrem Code (z. B. `server_running`).
 
+### Zeitpläne
+
+`{schedule}` und `{task}` sind die `id` aus den Listen. `cron` ist ein Objekt
+`{"minute", "hour", "dayOfMonth", "month", "dayOfWeek"}`; Uhrzeiten gelten in `Europe/Berlin`.
+
+| Methode | Pfad                                                     | Recht             | Beschreibung                                                                           |
+| ------- | -------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| GET     | `/api/v1/servers/{id}/schedules`                         | `schedule.read`   | Zeitpläne mit `lastRunStatus` (`ok`, `failed`, `skipped`), `nextRunAt`, `processing`   |
+| POST    | `/api/v1/servers/{id}/schedules`                         | `schedule.create` | `{"name", "cron", "enabled"?: true, "onlyWhenOnline"?: false}`, Antwort `201` mit `id` |
+| GET     | `/api/v1/servers/{id}/schedules/{schedule}`              | `schedule.read`   | ein Zeitplan mit seinen Aufgaben (`tasks`)                                             |
+| PATCH   | `/api/v1/servers/{id}/schedules/{schedule}`              | `schedule.update` | einzelne Felder wie bei POST, Antwort `204`                                            |
+| DELETE  | `/api/v1/servers/{id}/schedules/{schedule}`              | `schedule.delete` | löscht mit allen Aufgaben                                                              |
+| POST    | `/api/v1/servers/{id}/schedules/{schedule}/execute`      | `schedule.update` | startet sofort (auch inaktive), Antwort `202`                                          |
+| POST    | `/api/v1/servers/{id}/schedules/{schedule}/tasks`        | `schedule.update` | neue Aufgabe am Ende, Antwort `201` mit `id`                                           |
+| PUT     | `/api/v1/servers/{id}/schedules/{schedule}/tasks/{task}` | `schedule.update` | ersetzt eine Aufgabe, Antwort `204`                                                    |
+| DELETE  | `/api/v1/servers/{id}/schedules/{schedule}/tasks/{task}` | `schedule.update` | löscht eine Aufgabe; die übrigen rücken auf                                            |
+
+Aufgaben: `{"action": "command", "command": "say Neustart"}`, `{"action": "power", "power": "restart"}` oder
+`{"action": "backup", "backup": {"ignore"?: ["*.log"], "targetId"?: null}}`, jeweils mit `"timeOffset"?`
+(0–900 Sekunden Wartezeit davor) und `"continueOnFailure"?`. Die Aktion der Aufgabe muss der Schlüssel
+selbst ausführen dürfen (`control.console.write`, `control.restart` usw., `backup.create`), sonst
+`403 task_forbidden`. Weitere Fehlercodes: `schedule_limit_reached`, `task_limit_reached`, `schedule_running`,
+`schedule_has_no_tasks` (`409`) und `backup_target_not_found` (`422`).
+
 Beispiel: Server neu starten und eine Meldung senden
 
 ```bash
