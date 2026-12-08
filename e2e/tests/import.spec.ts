@@ -262,7 +262,7 @@ test.describe("Import aus Pelican", () => {
       await expect(dialog.getByText(`s${shortId}_`, { exact: true })).toBeVisible();
       await dialog.locator("#name").fill(suffix);
       await dialog.getByRole("button", { name: "Datenbank anlegen" }).click();
-      await expect(page.getByText("Datenbank angelegt.")).toBeVisible();
+      await expect(page.getByText("Datenbank angelegt.").first()).toBeVisible();
       const name = `s${shortId}_${suffix}`;
       const row = page.getByRole("row", { name: new RegExp(name) });
       await expect(row).toContainText(`${host.hostname}:${host.port || "3306"}`);
@@ -287,7 +287,7 @@ test.describe("Import aus Pelican", () => {
       await page.keyboard.press("Escape");
       await row.getByRole("button", { name: "Passwort neu setzen" }).click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Passwort neu setzen" }).click();
-      await expect(page.getByText("Neues Passwort gesetzt.", { exact: false })).toBeVisible();
+      await expect(page.getByText("Neues Passwort gesetzt.", { exact: false }).first()).toBeVisible();
       await row.getByRole("button", { name: "Zugangsdaten anzeigen" }).click();
       dialog = page.getByRole("dialog");
       await expect(dialog.getByRole("textbox", { name: "Passwort" })).not.toHaveValue(first);
@@ -304,7 +304,7 @@ test.describe("Import aus Pelican", () => {
         .getByRole("button", { name: "Löschen" })
         .click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
-      await expect(page.getByText("Datenbank gelöscht.")).toBeVisible();
+      await expect(page.getByText("Datenbank gelöscht.").first()).toBeVisible();
       await expect(page.getByText("Noch keine Datenbanken")).toBeVisible();
 
       await page.goto(hostPage);
