@@ -60,8 +60,11 @@ func newFixture(t *testing.T) *fixture {
 		TermTimeout:     300 * time.Millisecond,
 		CrashBackoff:    []time.Duration{20 * time.Millisecond, 40 * time.Millisecond},
 	}
+	manager := server.NewManager(env, filepath.Join(dir, "servers"))
+	// Läuft nach Testende noch ein Server, schreibt er sonst weiter in das schon gelöschte TempDir.
+	t.Cleanup(manager.Shutdown)
 	return &fixture{
-		manager:  server.NewManager(env, filepath.Join(dir, "servers")),
+		manager:  manager,
 		runtime:  runtime,
 		reporter: reporter,
 		env:      env,
