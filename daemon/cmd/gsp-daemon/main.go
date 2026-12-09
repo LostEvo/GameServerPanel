@@ -271,8 +271,9 @@ func run(configPath string, logger *slog.Logger) error {
 	}
 
 	mover, err := pelican.New(pelican.Options{
-		SourceDir: cfg.Import.PelicanVolumes,
-		StateDir:  cfg.ImportsDirectory(),
+		SourceDir:          cfg.Import.PelicanVolumes,
+		FallbackSourceDirs: []string{cfg.Import.PterodactylVolumes},
+		StateDir:           cfg.ImportsDirectory(),
 		Lookup: func(uuid string) (pelican.Target, error) {
 			instance, err := manager.Get(uuid)
 			if err != nil {

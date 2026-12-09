@@ -43,6 +43,9 @@ type Config struct {
 type Import struct {
 	// PelicanVolumes ist das Datenverzeichnis von Wings (dort data: in /etc/pelican/config.yml).
 	PelicanVolumes string `yaml:"pelican_volumes"`
+	// PterodactylVolumes ist das Datenverzeichnis von Wings unter Pterodactyl; der Import sucht dort,
+	// wenn ein Server unter PelicanVolumes fehlt.
+	PterodactylVolumes string `yaml:"pterodactyl_volumes"`
 }
 
 // API beschreibt den HTTP-Server des Daemons.
@@ -190,6 +193,9 @@ func (c *Config) applyDefaults() {
 	if c.System.LogRetentionDays == 0 {
 		c.System.LogRetentionDays = 14
 	}
+	if c.Import.PterodactylVolumes == "" {
+		c.Import.PterodactylVolumes = "/var/lib/pterodactyl/volumes"
+	}
 	if c.Import.PelicanVolumes == "" {
 		c.Import.PelicanVolumes = "/var/lib/pelican/volumes"
 	}
@@ -276,11 +282,16 @@ func (c *Config) Validate() error {
 	if c.System.LogRetentionDays < 1 || c.System.LogRetentionDays > 365 {
 		fail("system.log_retention_days: 1–365 erwartet")
 	}
-	if !filepath.IsAbs(c.Import.PelicanVolumes) || filepath.Clean(c.Import.PelicanVolumes) == "/" {
-		fail("import.pelican_volumes: absoluter Pfad erwartet, z. B. /var/lib/pelican/volumes")
-	} else if dataDir := filepath.Clean(c.System.DataDirectory); filepath.Clean(c.Import.PelicanVolumes) == dataDir ||
-		strings.HasPrefix(filepath.Clean(c.Import.PelicanVolumes)+"/", dataDir+"/") {
-		fail("import.pelican_volumes: darf nicht im Datenverzeichnis des Daemons liegen")
+	for _, volumes := range []struct{ key, path, example string }{
+		{"import.pelican_volumes", c.Import.PelicanVolumes, "/var/lib/pelican/volumes"},
+		{"import.pterodactyl_volumes", c.Import.PterodactylVolumes, "/var/lib/pterodactyl/volumes"},
+	} {
+		if !filepath.IsAbs(volumes.path) || filepath.Clean(volumes.path) == "/" {
+			fail("%s: absoluter Pfad erwartet, z. B. %s", volumes.key, volumes.example)
+		} else if dataDir := filepath.Clean(c.System.DataDirectory); filepath.Clean(volumes.path) == dataDir ||
+			strings.HasPrefix(filepath.Clean(volumes.path)+"/", dataDir+"/") {
+			fail("%s: darf nicht im Datenverzeichnis des Daemons liegen", volumes.key)
+		}
 	}
 	return errors.Join(errs...)
 }

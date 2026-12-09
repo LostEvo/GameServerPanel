@@ -201,6 +201,52 @@ func TestImportAndRevertByRename(t *testing.T) {
 	}
 }
 
+func TestImportFromPterodactylAndBack(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	// Der Server liegt bei Pterodactyl, nicht bei Pelican
+	pterodactyl := filepath.Join(filepath.Dir(filepath.Dir(f.source)), "pterodactyl", "volumes")
+	if err := os.MkdirAll(filepath.Dir(pterodactyl), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(f.source, pterodactyl); err != nil {
+		t.Fatal(err)
+	}
+	mover, err := New(Options{
+		SourceDir:          f.source,
+		FallbackSourceDirs: []string{pterodactyl},
+		StateDir:           f.stateDir,
+		Lookup:             func(uuid string) (Target, error) { return f.lookup(uuid) },
+		Containers:         f.containers,
+		UID:                1234,
+		GID:                1235,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.mover = mover
+
+	status, err := mover.Status(ctx, testUUID)
+	if err != nil || !status.Source.Exists || status.Source.Path != filepath.Join(pterodactyl, testUUID) {
+		t.Fatalf("Quelle: %+v, %v", status, err)
+	}
+	if _, err := mover.Start(ctx, testUUID, DirectionImport); err != nil {
+		t.Fatal(err)
+	}
+	f.waitFor(t, StateImported)
+	assertTree(t, f.target.path, 1234, 1235)
+
+	// Zurück an denselben Ort, obwohl der Ordner dort jetzt fehlt
+	if _, err := mover.Start(ctx, testUUID, DirectionRevert); err != nil {
+		t.Fatal(err)
+	}
+	f.waitFor(t, StateNone)
+	assertTree(t, filepath.Join(pterodactyl, testUUID), 4321, 4321)
+	if _, err := os.Stat(filepath.Join(f.source, testUUID)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unter Pelican gelandet: %v", err)
+	}
+}
+
 func TestImportCopiesAcrossFilesystems(t *testing.T) {
 	f := newFixture(t)
 	f.mover.rename = func(string, string) error { return &os.LinkError{Op: "rename", Err: syscall.EXDEV} }

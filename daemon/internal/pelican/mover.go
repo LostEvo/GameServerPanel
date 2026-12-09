@@ -94,6 +94,9 @@ type ContainerInspector interface {
 type Options struct {
 	// SourceDir enthält die Volumes von Wings (Standard /var/lib/pelican/volumes).
 	SourceDir string
+	// FallbackSourceDirs werden durchsucht, wenn der Server unter SourceDir fehlt, z. B. die Volumes
+	// von Pterodactyl (/var/lib/pterodactyl/volumes). Der gefundene Ordner gilt bis zum Ende des Umzugs.
+	FallbackSourceDirs []string
 	// StateDir nimmt die Fortschrittsdateien auf.
 	StateDir   string
 	Lookup     func(uuid string) (Target, error)
@@ -124,7 +127,9 @@ type Source struct {
 }
 
 type record struct {
-	State     string    `json:"state"`
+	State string `json:"state"`
+	// SourceDir ist der Volume-Ordner von Wings, aus dem der Server kam (leer: SourceDir der Optionen).
+	SourceDir string    `json:"sourceDir,omitempty"`
 	Direction string    `json:"direction"`
 	Phase     string    `json:"phase,omitempty"`
 	Method    string    `json:"method,omitempty"`
@@ -222,7 +227,23 @@ func (m *Mover) recover(uuid string, rec *record) error {
 // Wait wartet auf laufende Umzüge (Herunterfahren).
 func (m *Mover) Wait() { m.wg.Wait() }
 
-func (m *Mover) sourcePath(uuid string) string { return filepath.Join(m.opts.SourceDir, uuid) }
+// sourcePath ist der Ordner des Servers bei Wings: aus dem Umzugseintrag, sonst der erste
+// Volume-Ordner, der ihn enthält.
+func (m *Mover) sourcePath(uuid string) string {
+	if rec, err := m.load(uuid); err == nil && rec != nil && rec.SourceDir != "" {
+		return filepath.Join(rec.SourceDir, uuid)
+	}
+	return filepath.Join(m.sourceDirFor(uuid), uuid)
+}
+
+func (m *Mover) sourceDirFor(uuid string) string {
+	for _, dir := range append([]string{m.opts.SourceDir}, m.opts.FallbackSourceDirs...) {
+		if info, err := os.Lstat(filepath.Join(dir, uuid)); err == nil && info.IsDir() {
+			return dir
+		}
+	}
+	return m.opts.SourceDir
+}
 func (m *Mover) statePath(uuid string) string {
 	return filepath.Join(m.opts.StateDir, uuid+".json")
 }
@@ -402,7 +423,13 @@ func (m *Mover) prepare(ctx context.Context, uuid, direction string, target Targ
 			return nil, err
 		}
 		uid, gid := ownerOf(info)
-		return &record{Direction: DirectionImport, Phase: phaseMove, OwnerUID: uid, OwnerGID: gid}, nil
+		return &record{
+			Direction: DirectionImport,
+			Phase:     phaseMove,
+			SourceDir: m.sourceDirFor(uuid),
+			OwnerUID:  uid,
+			OwnerGID:  gid,
+		}, nil
 	default:
 		if rec == nil || rec.State != StateImported {
 			return nil, ErrInvalidState
@@ -410,7 +437,13 @@ func (m *Mover) prepare(ctx context.Context, uuid, direction string, target Targ
 		if err := m.checkMoveStart(ctx, uuid, direction, target); err != nil {
 			return nil, err
 		}
-		return &record{Direction: DirectionRevert, Phase: phaseMove, OwnerUID: rec.OwnerUID, OwnerGID: rec.OwnerGID}, nil
+		return &record{
+			Direction: DirectionRevert,
+			Phase:     phaseMove,
+			SourceDir: rec.SourceDir,
+			OwnerUID:  rec.OwnerUID,
+			OwnerGID:  rec.OwnerGID,
+		}, nil
 	}
 }
 
