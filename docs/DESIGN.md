@@ -1,12 +1,12 @@
 # Design-System
 
-Übernommen aus dem DRM-Panel bzw. `Gmod-Gamemode/WebPanelV2` (dort `DESIGN.md`). Einzige Abweichung:
-**dunkles Lila statt Indigo** als Akzent. Quelle der Werte: `apps/panel/src/app/globals.css`.
+Übernommen aus dem DRM-Panel bzw. `Gmod-Gamemode/WebPanelV2` (dort `DESIGN.md`). Abweichung:
+**Orange aus dem Caracal-Logo statt Indigo** als Akzent, dazu ein gelberes `warning`. Quelle der Werte: `apps/panel/src/app/globals.css`.
 
 ## Grundsätze
 
 - Ruhige, dunkle Arbeitsoberfläche: flache Flächen, Haarlinien, keine Verläufe, kein Glas, kein Blur.
-- **Ein Akzent.** Lila ist die einzige dekorative Farbe. Gefüllt (`accent-fill`) nur für die _eine_
+- **Ein Akzent.** Orange ist die einzige dekorative Farbe. Gefüllt (`accent-fill`) nur für die _eine_
   Hauptaktion eines Bereichs; Links, aktive Symbole und Markierungen in `accent`.
 - Statusfarben (`positive`, `negative`, `warning`, `info`) nur für Status.
 - Satzanfang groß überall, außer den kleinen Abschnittslabels der Seitenleiste (11 px, Versalien, 0,06 em).
@@ -14,18 +14,18 @@
 
 ## Tokens
 
-| Token                                | Wert                                          | Tailwind                            | Verwendung                           |
-| ------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------ |
-| bg                                   | `#0c0d10`                                     | `bg-bg`                             | Seite                                |
-| panel                                | `#14161b`                                     | `bg-panel`                          | Karten                               |
-| sunken                               | `#101216`                                     | `bg-sunken`                         | Eingabefelder, Seitenleiste, Konsole |
-| overlay                              | `#1a1d23`                                     | `bg-overlay`                        | Menüs, Dialoge, Tooltips             |
-| line / line-strong                   | `#23272f` / `#30353f`                         | `border-line`, `border-line-strong` | Haarlinien                           |
-| surface / surface-hover              | weiß 3,5 % / 6 %                              | `bg-surface`, `bg-surface-hover`    | Kacheln, Hover                       |
-| fg / fg-muted / fg-faint             | `#ececf0` / `#a3a8b3` / `#868c96`             | `text-fg` …                         | Text (alle ≥ 4,5:1)                  |
-| accent                               | `#b197fc`                                     | `text-accent`                       | Links, aktive Symbole, Graphen       |
-| accent-fill                          | `#6d28d9` (Hover `#7c3aed`)                   | `bg-accent-fill`                    | Primärknöpfe, Fortschritt            |
-| positive / negative / warning / info | `#3fcf8e` / `#f0616d` / `#f2b84b` / `#5aa9ff` | `text-positive` …                   | Status                               |
+| Token                                | Wert                                           | Tailwind                            | Verwendung                           |
+| ------------------------------------ | ---------------------------------------------- | ----------------------------------- | ------------------------------------ |
+| bg                                   | `#0c0d10`                                      | `bg-bg`                             | Seite                                |
+| panel                                | `#14161b`                                      | `bg-panel`                          | Karten                               |
+| sunken                               | `#101216`                                      | `bg-sunken`                         | Eingabefelder, Seitenleiste, Konsole |
+| overlay                              | `#1a1d23`                                      | `bg-overlay`                        | Menüs, Dialoge, Tooltips             |
+| line / line-strong                   | `#23272f` / `#30353f`                          | `border-line`, `border-line-strong` | Haarlinien                           |
+| surface / surface-hover              | weiß 3,5 % / 6 %                               | `bg-surface`, `bg-surface-hover`    | Kacheln, Hover                       |
+| fg / fg-muted / fg-faint             | `#ececf0` / `#a3a8b3` / `#868c96`              | `text-fg` …                         | Text (alle ≥ 4,5:1)                  |
+| accent                               | `#f2a36b`                                      | `text-accent`                       | Links, aktive Symbole, Graphen       |
+| accent-fill                          | `#e8843f` (Hover `#f0914c`), Schrift `#16110d` | `bg-accent-fill`                    | Primärknöpfe, Fortschritt            |
+| positive / negative / warning / info | `#3fcf8e` / `#f0616d` / `#f5d04a` / `#5aa9ff`  | `text-positive` …                   | Status                               |
 
 Deckkraft-Stufen funktionieren mit allen Farben (`bg-negative/10`, `border-accent/30`).
 

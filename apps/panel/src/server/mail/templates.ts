@@ -29,14 +29,14 @@ function renderLayout(input: LayoutInput): { html: string; text: string } {
     )
     .join("");
   const action = input.action
-    ? `<p style="margin:22px 0"><a href="${escapeHtml(input.action.url)}" style="display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:7px">${escapeHtml(input.action.label)}</a></p>
+    ? `<p style="margin:22px 0"><a href="${escapeHtml(input.action.url)}" style="display:inline-block;background:#e8843f;color:#16110d;text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:7px">${escapeHtml(input.action.label)}</a></p>
 <p style="margin:0 0 14px;font-size:12px;line-height:18px;color:#6b7080;word-break:break-all">${escapeHtml(input.action.url)}</p>`
     : "";
   const html = `<!doctype html>
 <html><body style="margin:0;padding:24px;background:#f4f4f6;font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#ffffff;border:1px solid #e4e4e9;border-radius:10px" cellspacing="0" cellpadding="0">
-<tr><td style="padding:24px 28px 8px;font-size:13px;font-weight:600;color:#6d28d9">${escapeHtml(input.panelName)}</td></tr>
+<tr><td style="padding:24px 28px 8px;font-size:13px;font-weight:600;color:#a84a1c">${escapeHtml(input.panelName)}</td></tr>
 <tr><td style="padding:8px 28px 20px">
 <h1 style="margin:0 0 16px;font-size:20px;line-height:28px;color:#16171b">${escapeHtml(input.heading)}</h1>
 ${paragraphs}${action}

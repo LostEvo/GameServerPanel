@@ -3,7 +3,7 @@
 
 /*
  * Design-Tokens nach dem DRM-Panel bzw. WebPanelV2 (Gmod-Gamemode/WebPanelV2/DESIGN.md).
- * Einzige Abweichung: Akzent dunkles Lila statt Indigo.
+ * Abweichung: Akzent ist das Orange aus dem Caracal-Logo statt Indigo.
  * Alle Farben liegen als CSS-Variablen vor; ein weiteres Theme ist nur ein weiterer Variablensatz unter [data-theme].
  */
 :root,
@@ -27,20 +27,21 @@
   --fg-muted: #a3a8b3;
   --fg-faint: #868c96;
 
-  /* Akzent: Lila */
-  --accent: #b197fc;
-  --accent-fill: #6d28d9;
-  --accent-fill-hover: #7c3aed;
-  --accent-fg: #ffffff;
+  /* Akzent: Orange aus dem Caracal-Logo. Gefüllt mit dunkler Schrift (≈ 7:1), als Text heller (≈ 8:1 auf panel). */
+  --accent: #f2a36b;
+  --accent-fill: #e8843f;
+  --accent-fill-hover: #f0914c;
+  --accent-fg: #16110d;
 
   /* Status */
   --positive: #3fcf8e;
   --negative: #f0616d;
-  --warning: #f2b84b;
+  /* Gelb statt Bernstein, damit Warnungen sich vom orangen Akzent abheben */
+  --warning: #f5d04a;
   --info: #5aa9ff;
 
   /* Diagramme (mit dataviz/validate_palette.js gegen --panel geprüft) */
-  --chart-1: #9d7cf5;
+  --chart-1: #e07a35;
   --chart-rx: #338ced;
   --chart-tx: #e76624;
 

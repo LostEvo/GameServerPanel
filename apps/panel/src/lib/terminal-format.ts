@@ -1,8 +1,8 @@
 import { LOG_INSTALL_PREFIX, LOG_SYSTEM_PREFIX } from "@gsp/shared";
 
 const RESET = "\x1b[0m";
-/** Akzent #b197fc (Truecolor) für Meldungen des Daemons */
-const SYSTEM = "\x1b[1;38;2;177;151;252m";
+/** Akzent #f2a36b (Truecolor) für Meldungen des Daemons */
+const SYSTEM = "\x1b[1;38;2;242;163;107m";
 /** Grau für Installation und Befehlsecho */
 const DIM = "\x1b[38;2;134;140;150m";
 const MUTED = "\x1b[38;2;163;168;179m";

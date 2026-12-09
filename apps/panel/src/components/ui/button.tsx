@@ -4,7 +4,7 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 /**
- * Eine Hauptaktion je Bereich (primary = Lila), sonst secondary oder ghost.
+ * Eine Hauptaktion je Bereich (primary = Orange), sonst secondary oder ghost.
  * danger für Entfernen und Aktionen, die Server beeinflussen.
  */
 export const buttonVariants = cva(

@@ -136,7 +136,7 @@ const COLORS = {
   danger: 0xef4444,
   warning: 0xf59e0b,
   success: 0x22c55e,
-  accent: 0x6d28d9,
+  accent: 0xe8843f,
 } as const;
 
 const EVENT_COLORS: Record<NotificationEvent | "test", number> = {

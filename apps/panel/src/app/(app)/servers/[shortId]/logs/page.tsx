@@ -169,7 +169,7 @@ export default async function ServerLogsPage({
                       <span className={cn(KIND_CLASS[line.kind])}>
                         {splitMatches(line.text, text).map((part, partIndex) =>
                           part.match ? (
-                            <mark key={partIndex} className="rounded-[2px] bg-accent-fill/60 text-fg">
+                            <mark key={partIndex} className="rounded-[2px] bg-accent/25 text-fg">
                               {part.text}
                             </mark>
                           ) : (

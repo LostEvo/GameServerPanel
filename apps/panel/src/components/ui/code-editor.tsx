@@ -73,7 +73,7 @@ const highlight = HighlightStyle.define([
   { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "#fbbf24" },
   { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "var(--fg-faint)", fontStyle: "italic" },
   { tag: [tags.variableName, tags.special(tags.variableName)], color: "#7dd3fc" },
-  { tag: [tags.propertyName], color: "#b197fc" },
+  { tag: [tags.propertyName], color: "#f2a36b" },
   { tag: [tags.function(tags.variableName), tags.standard(tags.variableName)], color: "#f0abfc" },
   { tag: [tags.operator, tags.punctuation, tags.bracket], color: "var(--fg-muted)" },
 ]);

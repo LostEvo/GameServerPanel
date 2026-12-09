@@ -61,19 +61,19 @@ REST-Routen sind nur dünne Hüllen darum.
 ## 3. Design-System
 
 Übernommen aus `Gmod-Gamemode/WebPanelV2` (`DESIGN.md`, `globals.css`, `tailwind.config.ts`), die
-selbst dem DRM-Panel folgen. **Einzige Änderung: Indigo wird zu dunklem Lila.**
+selbst dem DRM-Panel folgen. **Änderung: Indigo wird zum Orange des Caracal-Logos.**
 
-| Token                                        | Wert                                          | Verwendung                                      |
-| -------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
-| `bg`                                         | `#0c0d10`                                     | Seite                                           |
-| `panel`                                      | `#14161b`                                     | Karten                                          |
-| `sunken`                                     | `#101216`                                     | Eingabefelder, Konsole                          |
-| `overlay`                                    | `#1a1d23`                                     | Menüs, Dialoge                                  |
-| `line` / `line-strong`                       | `#23272f` / `#30353f`                         | Haarlinien                                      |
-| `fg` / `fg-muted` / `fg-faint`               | `#ececf0` / `#a3a8b3` / `#868c96`             | Text (alle ≥ 4,5:1)                             |
-| **`accent`**                                 | **`#b197fc`**                                 | Links, aktive Symbole, Graph-Linie              |
-| **`accent-fill`**                            | **`#6d28d9`**                                 | Primärknöpfe, Fortschritt (weiße Schrift ≈ 7:1) |
-| `positive` / `negative` / `warning` / `info` | `#3fcf8e` / `#f0616d` / `#f2b84b` / `#5aa9ff` | Nur für Status                                  |
+| Token                                        | Wert                                          | Verwendung                                       |
+| -------------------------------------------- | --------------------------------------------- | ------------------------------------------------ |
+| `bg`                                         | `#0c0d10`                                     | Seite                                            |
+| `panel`                                      | `#14161b`                                     | Karten                                           |
+| `sunken`                                     | `#101216`                                     | Eingabefelder, Konsole                           |
+| `overlay`                                    | `#1a1d23`                                     | Menüs, Dialoge                                   |
+| `line` / `line-strong`                       | `#23272f` / `#30353f`                         | Haarlinien                                       |
+| `fg` / `fg-muted` / `fg-faint`               | `#ececf0` / `#a3a8b3` / `#868c96`             | Text (alle ≥ 4,5:1)                              |
+| **`accent`**                                 | **`#f2a36b`**                                 | Links, aktive Symbole, Graph-Linie               |
+| **`accent-fill`**                            | **`#e8843f`**                                 | Primärknöpfe, Fortschritt (dunkle Schrift ≈ 7:1) |
+| `positive` / `negative` / `warning` / `info` | `#3fcf8e` / `#f0616d` / `#f5d04a` / `#5aa9ff` | Nur für Status                                   |
 
 - **Schrift:** Inter 400/500/600 für alles, JetBrains Mono für IDs, IP:Port, Zahlen und die Konsole.
   Typo-Skala 11/12/13/14/16/18/22/28 px.

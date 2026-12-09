@@ -97,7 +97,7 @@ export function ServerTerminal({
       if (state.disposed) {
         return;
       }
-      const accent = cssVariable("--accent", "#b197fc");
+      const accent = cssVariable("--accent", "#f2a36b");
       const terminal = new Terminal({
         convertEol: false,
         disableStdin: true,
@@ -115,7 +115,7 @@ export function ServerTerminal({
           background: cssVariable("--sunken", "#101216"),
           foreground: cssVariable("--fg", "#ececf0"),
           cursor: cssVariable("--sunken", "#101216"),
-          selectionBackground: "rgba(109, 40, 217, 0.45)",
+          selectionBackground: "rgba(232, 132, 63, 0.35)",
           selectionForeground: "#ffffff",
           brightMagenta: accent,
         },
