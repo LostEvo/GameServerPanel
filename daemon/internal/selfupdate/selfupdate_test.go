@@ -64,6 +64,21 @@ func waitFor(t *testing.T, u *Updater, state string) Status {
 	return Status{}
 }
 
+// waitStaged wartet, bis das Update vollständig vorbereitet ist: Der Status "staged" steht vor der Datei
+// ready (sie startet die Installation), beides zusammen heißt, dass Start fertig ist.
+func waitStaged(t *testing.T, u *Updater) {
+	t.Helper()
+	waitFor(t, u, StateStaged)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(filepath.Join(u.Dir, readyFile)); err == nil {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("Datei ready wurde nicht angelegt")
+}
+
 func TestStageDownloadsAndVerifies(t *testing.T) {
 	binary := []byte("2.0.0")
 	unit := []byte("[Unit]\nDescription=neu\n")
@@ -77,7 +92,7 @@ func TestStageDownloadsAndVerifies(t *testing.T) {
 	if _, err := u.Start(manifest); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, u, StateStaged)
+	waitStaged(t, u)
 	if _, err := os.Stat(filepath.Join(u.Dir, readyFile)); err != nil {
 		t.Errorf("Auslöser fehlt: %v", err)
 	}
@@ -162,7 +177,7 @@ func stagedSetup(t *testing.T, withUnit bool) (*Updater, ApplyOptions) {
 	if _, err := u.Start(manifest); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, u, StateStaged)
+	waitStaged(t, u)
 	root := t.TempDir()
 	options := ApplyOptions{
 		Dir:        u.Dir,
