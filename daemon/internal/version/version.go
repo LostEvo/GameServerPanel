@@ -21,7 +21,8 @@ func String() string {
 //	3: GitHub-Repositories in der Server-Konfiguration ("git") und POST /api/remote/servers/{uuid}/git
 //	4: Update des Daemons per Panel (GET/POST /api/update, GET /api/remote/daemon/files/{name})
 //	5: Ordner im Repository für GitHub-Repositories ("source" in "git")
-const APIVersion = 5
+//	6: SFTP-Import (POST /api/servers/{uuid}/files/sftp-import), Import aus Pterodactyl-Volumes
+const APIVersion = 6
 
 // APIVersionHeader trägt APIVersion in jeder Antwort, damit das Panel auch bei unerwarteten Antworten
 // erkennt, ob der Daemon zu alt ist.

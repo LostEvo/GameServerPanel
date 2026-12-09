@@ -34,6 +34,7 @@ import {
   PackageOpenIcon,
   PencilIcon,
   RefreshCwIcon,
+  ServerIcon,
   ShieldIcon,
   Trash2Icon,
   UploadIcon,
@@ -46,6 +47,7 @@ import {
   type DaemonFileEntry,
   type DaemonFileJob,
   type DaemonFileList,
+  type FileSftpImportRequest,
 } from "@gsp/shared";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -72,6 +74,7 @@ import { startDownload } from "./download-button";
 import { collectDropped, collectInput, type DroppedFile } from "./drop";
 import { FileClient, joinPath, parentPath, type FileResponse } from "./file-client";
 import { FileActionDialog, type FileDialog, type FileDialogResult } from "./file-dialogs";
+import { SftpImportDialog } from "./sftp-import-dialog";
 import { useFileError } from "./file-errors";
 import { JobsPanel, UploadPanel } from "./transfer-panels";
 import { Uploader, type UploadItem } from "./uploader";
@@ -157,6 +160,7 @@ export function FileManager({
     [directory],
   );
   const [dialog, setDialog] = useState<FileDialog | null>(null);
+  const [sftpImportOpen, setSftpImportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [jobs, setJobs] = useState<DaemonFileJob[]>([]);
@@ -323,6 +327,22 @@ export function FileManager({
       toast.warning(t("uploads.truncated", { count: files.length }));
     }
     startUpload(files);
+  };
+
+  const startSftpImport = async (request: FileSftpImportRequest) => {
+    setBusy(true);
+    try {
+      const response = await client.sftpImport(request);
+      if (!response.ok) {
+        toast.error(errorMessage(response.code));
+        return;
+      }
+      setJobs((previous) => [response.data, ...previous.filter((job) => job.id !== response.data.id)]);
+      toast.success(t("messages.jobStarted"));
+      setSftpImportOpen(false);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submitDialog = async (result: FileDialogResult) => {
@@ -593,6 +613,10 @@ export function FileManager({
             <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: "pull" })}>
               <CloudDownloadIcon />
               {t("pull")}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setSftpImportOpen(true)}>
+              <ServerIcon />
+              {t("sftpImport")}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -937,6 +961,15 @@ export function FileManager({
             void pollJobs();
           });
         }}
+      />
+
+      <SftpImportDialog
+        key={sftpImportOpen ? "open" : "closed"}
+        open={sftpImportOpen}
+        directory={directory}
+        busy={busy}
+        onClose={() => setSftpImportOpen(false)}
+        onSubmit={(request) => void startSftpImport(request)}
       />
 
       <FileActionDialog

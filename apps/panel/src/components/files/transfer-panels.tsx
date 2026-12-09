@@ -6,6 +6,7 @@ import {
   CloudDownloadIcon,
   PackageOpenIcon,
   RotateCcwIcon,
+  ServerIcon,
   UploadIcon,
   XIcon,
 } from "lucide-react";
@@ -115,7 +116,12 @@ export function UploadPanel({
   );
 }
 
-const JOB_ICON = { compress: ArchiveIcon, decompress: PackageOpenIcon, pull: CloudDownloadIcon } as const;
+const JOB_ICON = {
+  compress: ArchiveIcon,
+  decompress: PackageOpenIcon,
+  pull: CloudDownloadIcon,
+  sftp: ServerIcon,
+} as const;
 
 export function JobsPanel({
   jobs,
@@ -143,7 +149,7 @@ export function JobsPanel({
       <ul className="max-h-64 divide-y divide-line overflow-auto border-t border-line" aria-live="polite">
         {jobs.map((job) => {
           const Icon = JOB_ICON[job.kind];
-          const bytes = job.kind === "pull";
+          const bytes = job.kind === "pull" || job.kind === "sftp";
           const progress =
             job.total > 0
               ? `${bytes ? formatBytes(job.done, locale) : job.done} / ${bytes ? formatBytes(job.total, locale) : job.total}`

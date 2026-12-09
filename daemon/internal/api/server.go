@@ -148,6 +148,7 @@ func (s *Server) Handler() http.Handler {
 	routes(mux, "/api/servers/{uuid}/files/compress", methods{http.MethodPost: auth(s.handleCompressFiles)})
 	routes(mux, "/api/servers/{uuid}/files/decompress", methods{http.MethodPost: auth(s.handleDecompressFile)})
 	routes(mux, "/api/servers/{uuid}/files/pull", methods{http.MethodPost: auth(s.handlePullFile)})
+	routes(mux, "/api/servers/{uuid}/files/sftp-import", methods{http.MethodPost: auth(s.handleSFTPImport)})
 	routes(mux, "/api/servers/{uuid}/files/jobs", methods{http.MethodGet: auth(s.handleListFileJobs)})
 	routes(mux, "/api/servers/{uuid}/files/jobs/{id}", methods{http.MethodDelete: auth(s.handleCancelFileJob)})
 	// Browser laden direkt hoch und herunter, mit einem Token des Panels statt des Node-Tokens.

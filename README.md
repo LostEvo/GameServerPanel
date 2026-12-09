@@ -68,7 +68,7 @@ Das Panel läuft unter http://localhost:3000, der Health-Check unter http://loca
 Der Seed legt außerdem die mitgelieferten Eggs an (Minecraft Paper und Vanilla, Garry's Mod, FiveM mit txAdmin).
 Weitere Eggs importierst du unter Admin → Eggs aus Pterodactyl- oder Pelican-Dateien.
 
-Umzug aus einem bestehenden Pelican-Panel (Nutzer, Eggs, Server mit Dateien): [`docs/IMPORT.md`](docs/IMPORT.md).
+Umzug aus Pelican oder Pterodactyl (Nutzer, Eggs, Server mit Dateien) sowie aus PufferPanel oder von beliebigen Servern per SFTP: [`docs/IMPORT.md`](docs/IMPORT.md).
 
 REST-API mit API-Schlüsseln für Skripte und Bots: [`docs/API.md`](docs/API.md).
 

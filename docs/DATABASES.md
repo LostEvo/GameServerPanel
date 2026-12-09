@@ -64,5 +64,5 @@ IP der Node.
 
 ## Aus Pelican übernommene Server
 
-Der Pelican-Import übernimmt die Datenbanken nicht ins Panel; sie bleiben auf ihrem bisherigen Host und
+Der Import aus Pelican oder Pterodactyl übernimmt die Datenbanken nicht ins Panel; sie bleiben auf ihrem bisherigen Host und
 funktionieren unverändert weiter, weil die Zugangsdaten in den Dateien des Servers stehen.

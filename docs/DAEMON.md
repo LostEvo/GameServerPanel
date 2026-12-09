@@ -113,46 +113,47 @@ sudo gsp-daemon check-config
 
 ## Was der Daemon bisher kann
 
-| Endpunkt                                            | Token | Inhalt                                                     |
-| --------------------------------------------------- | ----- | ---------------------------------------------------------- |
-| `GET /api/health`                                   | nein  | `{"status":"ok"}` für Proxy- und Monitoring-Checks         |
-| `GET /api/system`                                   | ja    | Version, Betriebssystem, Kernel, CPU, RAM, Disk, Docker    |
-| `GET /api/metrics?since`                            | ja    | Minutenwerte der letzten 24 h (CPU, RAM, Disk, Netzwerk)   |
-| `GET /api/servers`                                  | ja    | Zustand aller Server der Node                              |
-| `PUT /api/servers/{uuid}`                           | ja    | Konfiguration vom Panel übernehmen (201 neu, 200 geändert) |
-| `GET /api/servers/{uuid}`                           | ja    | Zustand und die letzten 500 Konsolenzeilen                 |
-| `DELETE /api/servers/{uuid}`                        | ja    | Container, Dateien, Protokolle und Konfiguration löschen   |
-| `POST /api/servers/{uuid}/install`                  | ja    | `{"reinstall":bool}` – Install-Skript im Install-Container |
-| `GET /api/servers/{uuid}/install-log`               | ja    | `{"running":bool,"lines":[…]}`                             |
-| `POST /api/servers/{uuid}/power`                    | ja    | `{"action":"start"\|"stop"\|"restart"\|"kill"}` → 202      |
-| `POST /api/servers/{uuid}/commands`                 | ja    | `{"command":"…"}` an die Konsole → 204                     |
-| `GET /api/servers/{uuid}/logs`                      | ja    | Tage mit Konsolen-Log (Datum, Größe, komprimiert)          |
-| `GET /api/servers/{uuid}/logs/{date}`               | ja    | `?q=&system=1&limit=` – Zeilen eines Tages, höchstens 5000 |
-| `GET /api/servers/{uuid}/logs/{date}/download`      | ja    | Log eines Tages als Textdatei                              |
-| `POST /api/servers/{uuid}/ws/revoke`                | ja    | `{"users":[…]}` – offene Konsolen dieser Nutzer trennen    |
-| `GET /api/metrics/servers?since`                    | ja    | Minutenwerte aller Server (CPU, RAM, Disk, Netzwerk)       |
-| `GET /api/servers/{uuid}/ws`                        | JWT   | WebSocket der Browser-Konsole, siehe unten                 |
-| `GET /api/servers/{uuid}/files/list?path`           | ja    | Ordnerinhalt (höchstens 10.000 Einträge)                   |
-| `GET /api/servers/{uuid}/files/contents?path`       | ja    | Textdatei bis 5 MiB, Rechte und Änderungszeit im Header    |
-| `POST /api/servers/{uuid}/files/write?path`         | ja    | Rumpf = neuer Inhalt (atomar, Rechte bleiben)              |
-| `POST /api/servers/{uuid}/files/create-folder`      | ja    | `{"path"}` → 201                                           |
-| `POST /api/servers/{uuid}/files/rename`             | ja    | `{"items":[{"from","to"}]}` – auch Verschieben             |
-| `POST /api/servers/{uuid}/files/copy`               | ja    | `{"from","to"}` – nur Dateien                              |
-| `POST /api/servers/{uuid}/files/delete`             | ja    | `{"paths":[…]}`                                            |
-| `POST /api/servers/{uuid}/files/chmod`              | ja    | `{"items":[{"path","mode":"644"}]}`                        |
-| `POST /api/servers/{uuid}/files/compress`           | ja    | `{"root","files","format":"zip"\|"tar.gz"}` → 202 Auftrag  |
-| `POST /api/servers/{uuid}/files/decompress`         | ja    | `{"path","destination"}` → 202 Auftrag                     |
-| `POST /api/servers/{uuid}/files/pull`               | ja    | `{"url","directory","name"}` → 202 Auftrag                 |
-| `GET /api/servers/{uuid}/files/jobs`                | ja    | Laufende und kürzlich beendete Aufträge                    |
-| `DELETE /api/servers/{uuid}/files/jobs/{id}`        | ja    | Auftrag abbrechen                                          |
-| `POST /api/servers/{uuid}/uploads`                  | JWT   | Upload anlegen `{"name","size"}`, siehe unten              |
-| `GET\|PUT\|DELETE /api/servers/{uuid}/uploads/{id}` | JWT   | Stand, Teilstück `?offset=`, Abbruch                       |
-| `GET /api/servers/{uuid}/download?token`            | JWT   | Datei herunterladen (Einmal-Link)                          |
-| `GET /api/servers/{uuid}/transfer`                  | ja    | Transfer-Stand (Richtung, Zustand, Fortschritt)            |
-| `POST /api/servers/{uuid}/transfer`                 | ja    | `{"url","token","backups"}` – an Ziel senden → 202         |
-| `DELETE /api/servers/{uuid}/transfer`               | ja    | Transfer abbrechen, Server wieder freigeben                |
-| `POST /api/transfers`                               | ja    | Server als leeres Transfer-Ziel anlegen → 201              |
-| `POST /api/transfers/{uuid}/archive`                | JWT   | Daten von der Quell-Node empfangen, siehe `TRANSFERS.md`   |
+| Endpunkt                                            | Token | Inhalt                                                                                                                  |
+| --------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                   | nein  | `{"status":"ok"}` für Proxy- und Monitoring-Checks                                                                      |
+| `GET /api/system`                                   | ja    | Version, Betriebssystem, Kernel, CPU, RAM, Disk, Docker                                                                 |
+| `GET /api/metrics?since`                            | ja    | Minutenwerte der letzten 24 h (CPU, RAM, Disk, Netzwerk)                                                                |
+| `GET /api/servers`                                  | ja    | Zustand aller Server der Node                                                                                           |
+| `PUT /api/servers/{uuid}`                           | ja    | Konfiguration vom Panel übernehmen (201 neu, 200 geändert)                                                              |
+| `GET /api/servers/{uuid}`                           | ja    | Zustand und die letzten 500 Konsolenzeilen                                                                              |
+| `DELETE /api/servers/{uuid}`                        | ja    | Container, Dateien, Protokolle und Konfiguration löschen                                                                |
+| `POST /api/servers/{uuid}/install`                  | ja    | `{"reinstall":bool}` – Install-Skript im Install-Container                                                              |
+| `GET /api/servers/{uuid}/install-log`               | ja    | `{"running":bool,"lines":[…]}`                                                                                          |
+| `POST /api/servers/{uuid}/power`                    | ja    | `{"action":"start"\|"stop"\|"restart"\|"kill"}` → 202                                                                   |
+| `POST /api/servers/{uuid}/commands`                 | ja    | `{"command":"…"}` an die Konsole → 204                                                                                  |
+| `GET /api/servers/{uuid}/logs`                      | ja    | Tage mit Konsolen-Log (Datum, Größe, komprimiert)                                                                       |
+| `GET /api/servers/{uuid}/logs/{date}`               | ja    | `?q=&system=1&limit=` – Zeilen eines Tages, höchstens 5000                                                              |
+| `GET /api/servers/{uuid}/logs/{date}/download`      | ja    | Log eines Tages als Textdatei                                                                                           |
+| `POST /api/servers/{uuid}/ws/revoke`                | ja    | `{"users":[…]}` – offene Konsolen dieser Nutzer trennen                                                                 |
+| `GET /api/metrics/servers?since`                    | ja    | Minutenwerte aller Server (CPU, RAM, Disk, Netzwerk)                                                                    |
+| `GET /api/servers/{uuid}/ws`                        | JWT   | WebSocket der Browser-Konsole, siehe unten                                                                              |
+| `GET /api/servers/{uuid}/files/list?path`           | ja    | Ordnerinhalt (höchstens 10.000 Einträge)                                                                                |
+| `GET /api/servers/{uuid}/files/contents?path`       | ja    | Textdatei bis 5 MiB, Rechte und Änderungszeit im Header                                                                 |
+| `POST /api/servers/{uuid}/files/write?path`         | ja    | Rumpf = neuer Inhalt (atomar, Rechte bleiben)                                                                           |
+| `POST /api/servers/{uuid}/files/create-folder`      | ja    | `{"path"}` → 201                                                                                                        |
+| `POST /api/servers/{uuid}/files/rename`             | ja    | `{"items":[{"from","to"}]}` – auch Verschieben                                                                          |
+| `POST /api/servers/{uuid}/files/copy`               | ja    | `{"from","to"}` – nur Dateien                                                                                           |
+| `POST /api/servers/{uuid}/files/delete`             | ja    | `{"paths":[…]}`                                                                                                         |
+| `POST /api/servers/{uuid}/files/chmod`              | ja    | `{"items":[{"path","mode":"644"}]}`                                                                                     |
+| `POST /api/servers/{uuid}/files/compress`           | ja    | `{"root","files","format":"zip"\|"tar.gz"}` → 202 Auftrag                                                               |
+| `POST /api/servers/{uuid}/files/decompress`         | ja    | `{"path","destination"}` → 202 Auftrag                                                                                  |
+| `POST /api/servers/{uuid}/files/pull`               | ja    | `{"url","directory","name"}` → 202 Auftrag                                                                              |
+| `POST /api/servers/{uuid}/files/sftp-import`        | ja    | `{"host","port","username","password","privateKey","path","hostKey","allowPrivate","directory"}` → 202 Auftrag (`sftp`) |
+| `GET /api/servers/{uuid}/files/jobs`                | ja    | Laufende und kürzlich beendete Aufträge                                                                                 |
+| `DELETE /api/servers/{uuid}/files/jobs/{id}`        | ja    | Auftrag abbrechen                                                                                                       |
+| `POST /api/servers/{uuid}/uploads`                  | JWT   | Upload anlegen `{"name","size"}`, siehe unten                                                                           |
+| `GET\|PUT\|DELETE /api/servers/{uuid}/uploads/{id}` | JWT   | Stand, Teilstück `?offset=`, Abbruch                                                                                    |
+| `GET /api/servers/{uuid}/download?token`            | JWT   | Datei herunterladen (Einmal-Link)                                                                                       |
+| `GET /api/servers/{uuid}/transfer`                  | ja    | Transfer-Stand (Richtung, Zustand, Fortschritt)                                                                         |
+| `POST /api/servers/{uuid}/transfer`                 | ja    | `{"url","token","backups"}` – an Ziel senden → 202                                                                      |
+| `DELETE /api/servers/{uuid}/transfer`               | ja    | Transfer abbrechen, Server wieder freigeben                                                                             |
+| `POST /api/transfers`                               | ja    | Server als leeres Transfer-Ziel anlegen → 201                                                                           |
+| `POST /api/transfers/{uuid}/archive`                | JWT   | Daten von der Quell-Node empfangen, siehe `TRANSFERS.md`                                                                |
 
 Der Token steht als `Authorization: Bearer <token_id>.<token>` im Header. Fehler kommen als
 `{"error":"<code>","message":"…"}`, z. B. `server_not_found` (404), `server_installing`,

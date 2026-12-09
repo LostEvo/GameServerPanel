@@ -9,6 +9,7 @@ import {
   type DaemonFileEntry,
   type DaemonFileJob,
   type DaemonFileList,
+  type FileSftpImportRequest,
   type FileTransferToken,
 } from "@gsp/shared";
 import { z } from "zod";
@@ -113,6 +114,10 @@ export class FileClient {
 
   pull(url: string, directory: string, name: string): Promise<FileResponse<DaemonFileJob>> {
     return this.request("POST", "pull", { json: { url, directory, name }, schema: daemonFileJobSchema });
+  }
+
+  sftpImport(request: FileSftpImportRequest): Promise<FileResponse<DaemonFileJob>> {
+    return this.request("POST", "sftp-import", { json: request, schema: daemonFileJobSchema });
   }
 
   jobs(): Promise<FileResponse<DaemonFileJob[]>> {

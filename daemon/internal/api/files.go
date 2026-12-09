@@ -357,6 +357,29 @@ func (s *Server) handlePullFile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
+type sftpImportRequest struct {
+	files.SFTPSource
+	Directory string `json:"directory"`
+}
+
+// POST /api/servers/{uuid}/files/sftp-import holt Dateien von einem anderen Server per SFTP.
+func (s *Server) handleSFTPImport(w http.ResponseWriter, r *http.Request) {
+	instance, ok := s.fileServer(w, r, true)
+	if !ok {
+		return
+	}
+	var body sftpImportRequest
+	if !readJSON(w, r, maxFileRequestBytes, &body) {
+		return
+	}
+	job, err := instance.Files().StartSFTPImport(body.SFTPSource, body.Directory)
+	if err != nil {
+		s.writeFileError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, job)
+}
+
 func (s *Server) handleListFileJobs(w http.ResponseWriter, r *http.Request) {
 	instance, ok := s.lookupServer(w, r)
 	if !ok {

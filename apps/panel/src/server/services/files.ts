@@ -1,5 +1,11 @@
 import "server-only";
-import type { ArchiveFormat, DaemonFileJob, FileTransferToken, ServerPermission } from "@gsp/shared";
+import type {
+  ArchiveFormat,
+  DaemonFileJob,
+  FileSftpImportRequest,
+  FileTransferToken,
+  ServerPermission,
+} from "@gsp/shared";
 import {
   cancelDaemonFileJob,
   chmodDaemonFiles,
@@ -12,6 +18,7 @@ import {
   listDaemonFileJobs,
   listDaemonFiles,
   pullDaemonFile,
+  sftpImportDaemonFiles,
   readDaemonFile,
   renameDaemonFiles,
   signDaemonToken,
@@ -203,6 +210,24 @@ export const pullFile = (access: ServerAccess, url: string, directory: string, n
     event: "server:file.pull",
     properties: { url, directory: display(directory) },
   });
+
+/** Admins (servers.manage) dürfen auch Ziele im lokalen Netz angeben, z. B. ein altes Panel nebenan. */
+export const sftpImportFiles = (access: ServerAccess, request: FileSftpImportRequest) =>
+  run(
+    access,
+    (server) =>
+      sftpImportDaemonFiles(server.target, server.uuid, {
+        ...request,
+        allowPrivate: access.current.adminPermissions.includes("servers.manage"),
+      }),
+    {
+      event: "server:file.sftp-import",
+      properties: {
+        source: `${request.username}@${request.host}:${request.port}${request.path ? `/${request.path.replace(/^\/+/, "")}` : ""}`,
+        directory: display(request.directory),
+      },
+    },
+  );
 
 export const listFileJobs = (access: ServerAccess): Promise<FileResult<DaemonFileJob[]>> =>
   run(access, (server) => listDaemonFileJobs(server.target, server.uuid));

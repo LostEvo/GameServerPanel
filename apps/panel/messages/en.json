@@ -1613,7 +1613,7 @@
         "complete": "Complete the import, then remove the old panel and Wings."
       },
       "form": {
-        "title": "New import",
+        "title": "Pelican or Pterodactyl",
         "description": "The API key is only used for reading and is not stored.",
         "url": "Address of the old panel",
         "urlHint": "The address of Pelican or Pterodactyl, e.g. https://panel.example.com.",
@@ -1797,6 +1797,15 @@
         "complete": "Complete import",
         "completeConfirm": "The way back to {panel} is closed. This cannot be undone.",
         "completed": "The import is complete."
+      },
+      "other": {
+        "title": "PufferPanel or any server",
+        "description": "For PufferPanel, root servers and other panels, the file manager fetches the files via SFTP straight into a server of this panel.",
+        "step1": "Create the server here with the matching egg, ports and storage.",
+        "step2": "Stop the server in the old panel.",
+        "step3": "In the new server, open Files → “Fetch from server”, choose the source (PufferPanel, Wings or any server), enter the credentials and start the import.",
+        "step4": "Follow the progress under Jobs, then start the server.",
+        "action": "Create server"
       }
     },
     "notifications": {
@@ -2294,7 +2303,8 @@
         "kind": {
           "compress": "Compress",
           "decompress": "Extract",
-          "pull": "Download"
+          "pull": "Download",
+          "sftp": "SFTP import"
         },
         "status": {
           "running": "Running",
@@ -2368,6 +2378,49 @@
           "description": "{count, plural, one {# item is} other {# items are}} deleted permanently, folders including all their contents.",
           "confirm": "Delete permanently",
           "more": "… and {count} more"
+        },
+        "sftpImport": {
+          "title": "Fetch from another server (SFTP)",
+          "description": "The server downloads a folder from another server via SFTP into {directory}. The credentials are not stored.",
+          "preset": "Source",
+          "presets": {
+            "generic": "Any server (SSH/SFTP)",
+            "pufferpanel": "PufferPanel",
+            "wings": "Pterodactyl or Pelican (Wings)"
+          },
+          "presetHints": {
+            "generic": "A root or virtual server, a host with SFTP access or another panel. Usually port 22.",
+            "pufferpanel": "PufferPanel's SFTP runs on port 5657. Log in with the email address and password of the PufferPanel account; the server ID is in the server's address in PufferPanel.",
+            "wings": "Wings' SFTP runs on port 2022. Log in with the panel account's username and password; the server ID is the first eight characters of the UUID."
+          },
+          "host": "Host",
+          "port": "Port",
+          "userLabel": {
+            "generic": "Username",
+            "pufferpanel": "Email address",
+            "wings": "Username"
+          },
+          "serverId": "Server ID",
+          "usernamePreview": "Logging in as",
+          "auth": "Authentication",
+          "authPassword": "Password",
+          "authKey": "Private SSH key",
+          "password": "Password",
+          "privateKey": "Private key (OpenSSH or PEM, without passphrase)",
+          "path": "Folder on the other server",
+          "pathPlaceholder": "Empty = home folder after login",
+          "hostKey": "Host key fingerprint (optional)",
+          "hostKeyHint": "If given, the import stops when the server presents a different key (protects against eavesdropping).",
+          "overwrite": "Files with the same name are overwritten. Ideally stop the server first.",
+          "cancel": "Cancel",
+          "confirm": "Start import",
+          "errors": {
+            "host": "Please enter a valid host.",
+            "port": "The port must be between 1 and 65535.",
+            "user": "Please enter user and server ID.",
+            "secret": "Please enter a password or key.",
+            "hostKey": "The fingerprint starts with SHA256: followed by 43 characters."
+          }
         }
       },
       "editor": {
@@ -2461,8 +2514,10 @@
         "pull_failed": "The file could not be downloaded.",
         "canceled": "Canceled.",
         "server_importing": "The server is being imported from the old panel. Files become available once they have arrived here.",
-        "server_transferring": "The server is moving to another node. Files are available again afterwards."
-      }
+        "server_transferring": "The server is moving to another node. Files are available again afterwards.",
+        "sftp_failed": "The other server cannot be reached or rejected the login."
+      },
+      "sftpImport": "Fetch from server"
     },
     "users": {
       "title": "Users",
@@ -3083,7 +3138,8 @@
       "admin_notification_tested": "Test message sent to {name}",
       "admin_update_panel": "Panel update started: {from} → {to}",
       "admin_update_node": "Daemon update for {name} started: {from} → {to}",
-      "admin_update_auto": "Automatic node updates turned {state, select, on {on} other {off}}"
+      "admin_update_auto": "Automatic node updates turned {state, select, on {on} other {off}}",
+      "server_file_sftp-import": "Fetched files via SFTP from {source} into {directory}"
     },
     "properties": {
       "path": "Path",

@@ -1121,3 +1121,25 @@ deleted`. Neue Repositories werden abgelehnt, wenn die Node einen Daemon mit API
   heißt HTTPS über Port 443 hinter Caddy (`behindProxy`), sonst 8443. Vorbelegt mit `SETUP_NODE_FQDN`.
   Danach geht es auf der Konfigurationsseite mit dem Installationsbefehl weiter. Hat ein Root-Admin noch
   keine Node, verweist die Serverliste auf `/setup/node`.
+
+## 36. Import aus Pterodactyl, PufferPanel und per SFTP
+
+- **Pterodactyl** nutzt denselben Import wie Pelican (§25). `fetchPelicanSnapshot` erkennt das Panel:
+  `GET /api/application/eggs` gibt es nur bei Pelican; antwortet dort 404 und `/api/application/nests` mit 200,
+  ist es Pterodactyl. Dann kommen die Eggs aus `/nests/{id}/eggs?include=variables`, und
+  `pterodactylEggExport` baut daraus eine PTDL_v2-Datei; leere Felder werden über `config.extends` bzw.
+  `script.extends` vom Eltern-Egg aufgefüllt (Kreise enden nach 10 Schritten). `ImportRun.source` ist
+  `pelican` oder `pterodactyl`; Vorschau, Übersicht und die Kategorie übernommener Eggs nennen das Panel.
+  Der Daemon sucht die Dateien eines Servers erst unter `import.pelican_volumes`, dann unter
+  `import.pterodactyl_volumes` und merkt sich den Ordner (`sourceDir`) für das Zurückgeben.
+- **SFTP-Import** (API-Version 6) ist ein Dateiauftrag (`kind: "sftp"`) wie Packen oder Download: Das Panel
+  reicht Host, Port, Benutzer, Passwort bzw. Schlüssel, Ordner und optional den Host-Fingerabdruck an
+  `POST /api/servers/{uuid}/files/sftp-import`, ohne etwas zu speichern. Der Daemon prüft die Zieladresse
+  nach der Namensauflösung wie bei Downloads (private Netze nur mit `allowPrivate`, das das Panel nur für
+  Admins mit `servers.manage` setzt), listet den entfernten Ordner, prüft den Speicherplatz und kopiert
+  Datei für Datei über `writeAtomic` (Denylist, Quota, Besitzer). Symlinks und Sonderdateien werden
+  übersprungen. Abbrechen schließt die SSH-Verbindung.
+- **PufferPanel** hat Vorlagen statt Eggs; eine automatische Übersetzung wäre unzuverlässig. Der Weg ist
+  deshalb: Server hier anlegen, dann SFTP-Import mit der Vorlage „PufferPanel“ (Port 5657, Benutzer
+  `E-Mail#Server-ID`). Die Vorlage „Wings“ (Port 2022, `Benutzer.Server-ID`) holt Dateien aus Pterodactyl
+  oder Pelican auf einem anderen Rechner, ohne den Daemon dort zu installieren.

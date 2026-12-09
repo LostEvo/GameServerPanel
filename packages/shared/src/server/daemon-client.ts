@@ -30,6 +30,7 @@ import {
   type DaemonFileBatch,
   type DaemonFileEntry,
   type DaemonFileJob,
+  type FileSftpImportRequest,
   type DaemonFileList,
 } from "../daemon/files";
 import {
@@ -752,6 +753,26 @@ export async function pullDaemonFile(
     "POST",
     filesPath(uuid, "pull"),
     { url, directory, name },
+    daemonFileJobSchema,
+    options,
+  )) as DaemonFileJob;
+}
+
+/**
+ * Holt einen Ordner per SFTP von einem anderen Server. allowPrivate erlaubt Ziele im lokalen Netz (nur für
+ * Admins setzen: sonst erreichen Nutzer über die Node Dienste im internen Netz).
+ */
+export async function sftpImportDaemonFiles(
+  target: DaemonTarget,
+  uuid: string,
+  request: FileSftpImportRequest & { allowPrivate: boolean },
+  options?: DaemonRequestOptions,
+): Promise<DaemonFileJob> {
+  return (await daemonSend(
+    target,
+    "POST",
+    filesPath(uuid, "sftp-import"),
+    request,
     daemonFileJobSchema,
     options,
   )) as DaemonFileJob;

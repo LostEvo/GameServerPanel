@@ -26,7 +26,7 @@ export type ArchiveFormat = (typeof ARCHIVE_FORMATS)[number];
 /** Endungen, die der Daemon entpacken kann. */
 export const EXTRACTABLE_EXTENSIONS = [".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2"] as const;
 
-export const FILE_JOB_KINDS = ["compress", "decompress", "pull"] as const;
+export const FILE_JOB_KINDS = ["compress", "decompress", "pull", "sftp"] as const;
 export const FILE_JOB_STATUSES = ["running", "completed", "failed", "canceled"] as const;
 export type FileJobStatus = (typeof FILE_JOB_STATUSES)[number];
 
@@ -49,6 +49,7 @@ export const FILE_ERROR_CODES = [
   "job_not_found",
   "invalid_mode",
   "invalid_url",
+  "sftp_failed",
 ] as const;
 export type FileErrorCode = (typeof FILE_ERROR_CODES)[number];
 
@@ -165,6 +166,37 @@ export const filePullRequestSchema = z.object({
   /** Leer: Name aus der Antwort oder der Adresse */
   name: z.union([fileNameSchema, z.literal("")]),
 });
+
+/** Standard-Port von SFTP bei PufferPanel (bei Pterodactyl/Pelican/Wings: 2022). */
+export const PUFFERPANEL_SFTP_PORT = 5657;
+
+/**
+ * POST /api/servers/{shortId}/files/sftp-import (Panel) bzw. /files/sftp-import (Daemon): holt einen Ordner
+ * von einem anderen Server per SFTP. Zugangsdaten gehen nur an den Daemon und werden nicht gespeichert.
+ */
+export const fileSftpImportRequestSchema = z
+  .object({
+    host: z
+      .string()
+      .trim()
+      .min(1)
+      .max(253)
+      .regex(/^[A-Za-z0-9._:-]+$/),
+    port: z.number().int().min(1).max(65_535),
+    username: z.string().min(1).max(255),
+    password: z.string().max(1024),
+    privateKey: z.string().max(16_384),
+    /** Ordner auf dem entfernten Server; leer = Startordner der Anmeldung */
+    path: z
+      .string()
+      .max(FILE_PATH_MAX_LENGTH)
+      .refine((value) => !value.includes("\0")),
+    /** Erwarteter Host-Schlüssel ("SHA256:…"), leer = jeder */
+    hostKey: z.union([z.literal(""), z.string().regex(/^SHA256:[A-Za-z0-9+/]{43}=?$/)]),
+    directory: filePathSchema,
+  })
+  .refine((value) => value.password !== "" || value.privateKey !== "", { path: ["password"] });
+export type FileSftpImportRequest = z.infer<typeof fileSftpImportRequestSchema>;
 
 /** POST /api/servers/{shortId}/files/upload-token und /download-token im Panel */
 export const fileUploadTokenRequestSchema = z.object({ directory: filePathSchema });

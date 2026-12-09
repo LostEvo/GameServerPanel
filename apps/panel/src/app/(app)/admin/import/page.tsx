@@ -1,9 +1,10 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ImportIcon } from "lucide-react";
+import { ImportIcon, ServerIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
@@ -40,6 +41,30 @@ export default async function AdminImportPage() {
           </ol>
         </Notice>
         <NewImportForm />
+        <Card>
+          <CardHeader>
+            <div className="space-y-0.5">
+              <CardTitle>{t("other.title")}</CardTitle>
+              <CardDescription>{t("other.description")}</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
+              <li>{t("other.step1")}</li>
+              <li>{t("other.step2")}</li>
+              <li>{t("other.step3")}</li>
+              <li>{t("other.step4")}</li>
+            </ol>
+          </CardContent>
+          <CardFooter>
+            <Button variant="secondary" asChild>
+              <Link href="/admin/servers/new">
+                <ServerIcon />
+                {t("other.action")}
+              </Link>
+            </Button>
+          </CardFooter>
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle>{t("runs")}</CardTitle>

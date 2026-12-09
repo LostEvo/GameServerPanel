@@ -11,6 +11,7 @@ import {
   fileDownloadTokenRequestSchema,
   filePathSchema,
   filePullRequestSchema,
+  fileSftpImportRequestSchema,
   fileRenameRequestSchema,
   fileUploadTokenRequestSchema,
   type ServerPermission,
@@ -35,6 +36,7 @@ import {
   pullFile,
   readFile,
   renameFiles,
+  sftpImportFiles,
   writeFile,
 } from "@/server/services/files";
 
@@ -202,6 +204,13 @@ export async function POST(request: NextRequest, context: Params) {
       return body instanceof NextResponse
         ? body
         : respond(await pullFile(access, body.url, body.directory, body.name), 202);
+    }
+    case "sftp-import": {
+      if (!allowed(access, "file.create")) {
+        return jsonError(403, "forbidden");
+      }
+      const body = await readJson(request, fileSftpImportRequestSchema);
+      return body instanceof NextResponse ? body : respond(await sftpImportFiles(access, body), 202);
     }
     case "cancel-job": {
       if (!allowed(access, "file.archive", "file.create")) {

@@ -1613,7 +1613,7 @@
         "complete": "Import abschließen und danach das alte Panel und Wings entfernen."
       },
       "form": {
-        "title": "Neuer Import",
+        "title": "Pelican oder Pterodactyl",
         "description": "Der API-Schlüssel wird nur zum Auslesen benutzt und nicht gespeichert.",
         "url": "Adresse des alten Panels",
         "urlHint": "Die Adresse, unter der Pelican oder Pterodactyl erreichbar ist, z. B. https://panel.example.com.",
@@ -1797,6 +1797,15 @@
         "complete": "Import abschließen",
         "completeConfirm": "Der Rückweg zu {panel} wird geschlossen. Das lässt sich nicht rückgängig machen.",
         "completed": "Der Import ist abgeschlossen."
+      },
+      "other": {
+        "title": "PufferPanel oder beliebiger Server",
+        "description": "Für PufferPanel, Root-Server und andere Panels holt der Dateimanager die Dateien per SFTP direkt in einen Server dieses Panels.",
+        "step1": "Server hier anlegen, mit passendem Egg, Ports und Speicher.",
+        "step2": "Den Server im alten Panel stoppen.",
+        "step3": "Im neuen Server unter Dateien → „Von Server holen“ die Herkunft wählen (PufferPanel, Wings oder beliebiger Server), Zugangsdaten eingeben und den Import starten.",
+        "step4": "Fortschritt unter Aufträge verfolgen, danach den Server starten.",
+        "action": "Server anlegen"
       }
     },
     "notifications": {
@@ -2294,7 +2303,8 @@
         "kind": {
           "compress": "Packen",
           "decompress": "Entpacken",
-          "pull": "Download"
+          "pull": "Download",
+          "sftp": "SFTP-Import"
         },
         "status": {
           "running": "Läuft",
@@ -2368,6 +2378,49 @@
           "description": "{count, plural, one {# Eintrag wird} other {# Einträge werden}} endgültig gelöscht, Ordner mit ihrem gesamten Inhalt.",
           "confirm": "Endgültig löschen",
           "more": "… und {count} weitere"
+        },
+        "sftpImport": {
+          "title": "Von anderem Server holen (SFTP)",
+          "description": "Der Server lädt einen Ordner von einem anderen Server per SFTP nach {directory}. Die Zugangsdaten werden nicht gespeichert.",
+          "preset": "Herkunft",
+          "presets": {
+            "generic": "Beliebiger Server (SSH/SFTP)",
+            "pufferpanel": "PufferPanel",
+            "wings": "Pterodactyl oder Pelican (Wings)"
+          },
+          "presetHints": {
+            "generic": "Ein Root- oder V-Server, ein Hoster mit SFTP-Zugang oder ein anderes Panel. Port meist 22.",
+            "pufferpanel": "SFTP von PufferPanel läuft auf Port 5657. Anmeldung mit E-Mail-Adresse und Passwort des PufferPanel-Kontos; die Server-ID steht in der Adresse des Servers in PufferPanel.",
+            "wings": "SFTP von Wings läuft auf Port 2022. Anmeldung mit Benutzername und Passwort des Panel-Kontos; die Server-ID sind die ersten acht Zeichen der UUID."
+          },
+          "host": "Host",
+          "port": "Port",
+          "userLabel": {
+            "generic": "Benutzername",
+            "pufferpanel": "E-Mail-Adresse",
+            "wings": "Benutzername"
+          },
+          "serverId": "Server-ID",
+          "usernamePreview": "Anmeldung als",
+          "auth": "Anmeldung",
+          "authPassword": "Passwort",
+          "authKey": "Privater SSH-Schlüssel",
+          "password": "Passwort",
+          "privateKey": "Privater Schlüssel (OpenSSH oder PEM, ohne Passphrase)",
+          "path": "Ordner auf dem anderen Server",
+          "pathPlaceholder": "Leer = Startordner nach der Anmeldung",
+          "hostKey": "Fingerabdruck des Host-Schlüssels (optional)",
+          "hostKeyHint": "Wenn angegeben, bricht der Import ab, falls der Server einen anderen Schlüssel zeigt (Schutz vor Abhören).",
+          "overwrite": "Dateien mit gleichem Namen werden überschrieben. Am besten den Server vorher stoppen.",
+          "cancel": "Abbrechen",
+          "confirm": "Import starten",
+          "errors": {
+            "host": "Bitte einen gültigen Host angeben.",
+            "port": "Der Port muss zwischen 1 und 65535 liegen.",
+            "user": "Bitte Benutzer und Server-ID angeben.",
+            "secret": "Bitte Passwort oder Schlüssel angeben.",
+            "hostKey": "Der Fingerabdruck beginnt mit SHA256: und hat 43 Zeichen danach."
+          }
         }
       },
       "editor": {
@@ -2461,8 +2514,10 @@
         "pull_failed": "Die Datei konnte nicht geladen werden.",
         "canceled": "Abgebrochen.",
         "server_importing": "Der Server wird gerade aus dem alten Panel übernommen. Dateien sind verfügbar, sobald sie hier angekommen sind.",
-        "server_transferring": "Der Server zieht gerade auf eine andere Node um. Dateien sind danach wieder verfügbar."
-      }
+        "server_transferring": "Der Server zieht gerade auf eine andere Node um. Dateien sind danach wieder verfügbar.",
+        "sftp_failed": "Der andere Server ist nicht erreichbar oder hat die Anmeldung abgelehnt."
+      },
+      "sftpImport": "Von Server holen"
     },
     "users": {
       "title": "Nutzer",
@@ -3083,7 +3138,8 @@
       "admin_notification_tested": "Testnachricht an {name} gesendet",
       "admin_update_panel": "Panel-Update gestartet: {from} → {to}",
       "admin_update_node": "Daemon-Update für {name} gestartet: {from} → {to}",
-      "admin_update_auto": "Automatische Node-Updates {state, select, on {eingeschaltet} other {ausgeschaltet}}"
+      "admin_update_auto": "Automatische Node-Updates {state, select, on {eingeschaltet} other {ausgeschaltet}}",
+      "server_file_sftp-import": "Dateien per SFTP von {source} nach {directory} geholt"
     },
     "properties": {
       "path": "Pfad",
