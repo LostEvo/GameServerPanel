@@ -221,7 +221,8 @@
         "closed": "Registration is closed.",
         "invite_required": "Registration is invite-only.",
         "invite_invalid": "The invite is invalid, expired or already used.",
-        "invite_email_mismatch": "This invite is for a different email address."
+        "invite_email_mismatch": "This invite is for a different email address.",
+        "setup_code": "The first account needs the setup code (/setup)."
       }
     },
     "forgot": {
@@ -2896,7 +2897,10 @@
       "sourcePlaceholder": "empty = whole repository",
       "sourceHint": "Optional. Only this folder is copied, e.g. /gmod-server-files. Its contents go straight into the target folder.",
       "fromSource": "from {source} →"
-    }
+    },
+    "setupTitle": "No node set up yet",
+    "setupDescription": "Game servers run on nodes. Set up the first node, then you can create servers.",
+    "setupAction": "Set up the first node"
   },
   "activity": {
     "title": "Activity",
@@ -3228,6 +3232,49 @@
       "webhook_required": "Required.",
       "unreadable": "The stored URL cannot be decrypted (APP_KEY changed?). Enter it again.",
       "forbidden": "You don't have permission to do that."
+    }
+  },
+  "setup": {
+    "title": "Set up Caracal",
+    "description": "Create the administrator account. Then you'll set up the first node.",
+    "steps": {
+      "label": "Setup steps",
+      "account": "Account",
+      "node": "Node",
+      "install": "Install"
+    },
+    "setupCode": "Setup code",
+    "setupCodeHint": "Printed by the installer at the end (also stored as SETUP_TOKEN in deploy/.env).",
+    "panelName": "Panel name",
+    "panelNameHint": "Shown in the navigation, the browser tab and emails. You can change it later under Admin → Settings.",
+    "createAdmin": "Create account and continue",
+    "errors": {
+      "setupCode": "The setup code is wrong.",
+      "emailTaken": "This email address is already registered.",
+      "usernameTaken": "This username is taken.",
+      "rateLimited": "Too many attempts from this address. Please try again later.",
+      "denied": "Setup is already complete. Please sign in."
+    },
+    "node": {
+      "title": "First node",
+      "description": "A node is a server that runs the game servers. It can be the same server as the panel.",
+      "name": "Name",
+      "sameHost": "On this server",
+      "sameHostOn": "Game servers run on the same server as the panel. Caddy forwards the node's domain to the daemon.",
+      "sameHostOff": "Game servers run on a separate server. Ports 8443 and 2022 must be reachable there.",
+      "fqdn": "Node domain",
+      "fqdnHint": "An A record for this domain points to the node's server, e.g. node1.example.com.",
+      "memory": "Memory (GiB)",
+      "disk": "Disk space (GiB)",
+      "resourcesHint": "How much all game servers on this node may use together. Leave some for the system.",
+      "submit": "Create node and continue",
+      "later": "Set up later",
+      "done": "Go to the panel",
+      "locationDescription": "Default location",
+      "errors": {
+        "nameTaken": "A node with this name already exists.",
+        "location": "The node could not be created."
+      }
     }
   }
 }

@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
-import { ServerIcon } from "lucide-react";
+import { ArrowRightIcon, ServerIcon } from "lucide-react";
 import { formatAddress } from "@gsp/shared";
 import { LiveStateBadge } from "@/components/servers/live-state-badge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { listUserServers } from "@/server/auth/server-access";
 import { requireUser } from "@/server/auth/guards";
+import { db } from "@/server/db";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("servers");
@@ -19,11 +22,26 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ServersPage() {
   const current = await requireUser();
-  const [t, servers] = await Promise.all([getTranslations("servers"), listUserServers(current.user.id)]);
+  const [t, servers, nodes] = await Promise.all([
+    getTranslations("servers"),
+    listUserServers(current.user.id),
+    current.user.rootAdmin ? db().node.count() : Promise.resolve(null),
+  ]);
 
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
+      {nodes === 0 ? (
+        <Notice tone="info" title={t("setupTitle")} className="mb-4">
+          <p className="mb-2">{t("setupDescription")}</p>
+          <Button asChild size="sm">
+            <Link href="/setup/node">
+              {t("setupAction")}
+              <ArrowRightIcon aria-hidden />
+            </Link>
+          </Button>
+        </Notice>
+      ) : null}
       {servers.length === 0 ? (
         <Card>
           <EmptyState icon={ServerIcon} title={t("empty")} description={t("emptyDescription")} />

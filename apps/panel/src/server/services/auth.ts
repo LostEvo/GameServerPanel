@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import type { User } from "@gsp/db";
-import { decryptSecret, verifyTotp } from "@gsp/shared/server";
+import { decryptSecret, safeEqual, verifyTotp } from "@gsp/shared/server";
 import { hashPassword, verifyPassword } from "@gsp/shared/password";
 import { setLocaleCookie } from "@/i18n/cookie";
 import { LOCALE_COOKIE, isLocale } from "@/i18n/locale";
@@ -122,15 +122,38 @@ export async function verifyTwoFactorLogin(input: string): Promise<TwoFactorResu
   return "invalid";
 }
 
+export type RegistrationDenial = "closed" | "invite_required" | "invite_invalid" | "setup_code";
+
 export type RegistrationAccess =
   | { allowed: true; firstUser: boolean; inviteId: string | null; inviteEmail: string | null }
-  | { allowed: false; reason: "closed" | "invite_required" | "invite_invalid" };
+  | { allowed: false; reason: RegistrationDenial };
 
-/** Darf sich jemand registrieren? Solange es keinen Root-Admin gibt, wird der erste Nutzer Root-Admin. */
-export async function checkRegistrationAccess(inviteCode: string | null): Promise<RegistrationAccess> {
-  const rootAdmins = await db().user.count({ where: { rootAdmin: true } });
-  if (rootAdmins === 0) {
-    return { allowed: true, firstUser: true, inviteId: null, inviteEmail: null };
+/** Gibt es noch keinen Root-Admin? Dann führt /setup durch die Einrichtung. */
+export async function needsSetup(): Promise<boolean> {
+  return (await db().user.count({ where: { rootAdmin: true } })) === 0;
+}
+
+/** Stimmt der Einrichtungscode (SETUP_TOKEN)? Ohne gesetzten Code ist jede Eingabe recht. */
+export function setupCodeValid(code: string | null): boolean {
+  const expected = env().SETUP_TOKEN;
+  if (!expected) {
+    return true;
+  }
+  return safeEqual((code ?? "").trim().toLowerCase(), expected.toLowerCase());
+}
+
+/**
+ * Darf sich jemand registrieren? Solange es keinen Root-Admin gibt, wird der erste Nutzer Root-Admin –
+ * mit gesetztem SETUP_TOKEN nur mit dem Einrichtungscode.
+ */
+export async function checkRegistrationAccess(
+  inviteCode: string | null,
+  setupCode: string | null = null,
+): Promise<RegistrationAccess> {
+  if (await needsSetup()) {
+    return setupCodeValid(setupCode)
+      ? { allowed: true, firstUser: true, inviteId: null, inviteEmail: null }
+      : { allowed: false, reason: "setup_code" };
   }
   const settings = await getAllSettings();
   if (inviteCode) {
@@ -151,7 +174,7 @@ export async function checkRegistrationAccess(inviteCode: string | null): Promis
 
 export type RegisterResult =
   | { status: "ok"; verificationSent: boolean }
-  | { status: "denied"; reason: "closed" | "invite_required" | "invite_invalid" | "invite_email_mismatch" }
+  | { status: "denied"; reason: RegistrationDenial | "invite_email_mismatch" }
   | { status: "taken"; field: "email" | "username" }
   | { status: "rate_limited" };
 
@@ -160,13 +183,14 @@ export async function registerWithPassword(input: {
   email: string;
   password: string;
   inviteCode: string | null;
+  setupCode?: string | null;
 }): Promise<RegisterResult> {
   const meta = await getRequestMeta();
   const limit = await rateLimit(`register:ip:${meta.ip ?? "unknown"}`, 5, 60 * 60);
   if (!limit.allowed) {
     return { status: "rate_limited" };
   }
-  const access = await checkRegistrationAccess(input.inviteCode);
+  const access = await checkRegistrationAccess(input.inviteCode, input.setupCode ?? null);
   if (!access.allowed) {
     return { status: "denied", reason: access.reason };
   }

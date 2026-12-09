@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Notice } from "@/components/ui/notice";
 import { redirectIfAuthenticated } from "@/server/auth/guards";
 import { isDiscordConfigured } from "@/server/env";
-import { checkRegistrationAccess } from "@/server/services/auth";
+import { checkRegistrationAccess, needsSetup } from "@/server/services/auth";
 import { getAllSettings } from "@/server/settings";
 import { AuthCard } from "../auth-card";
 import { DiscordButton, OrDivider } from "../discord-button";
@@ -17,6 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
   await redirectIfAuthenticated();
+  if (await needsSetup()) {
+    redirect("/setup");
+  }
   const params = await searchParams;
   const invite = params.invite?.slice(0, 128) ?? null;
   const [t, access, settings] = await Promise.all([

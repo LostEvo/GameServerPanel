@@ -1104,3 +1104,20 @@ deleted`. Neue Repositories werden abgelehnt, wenn die Node einen Daemon mit API
   also aus `deploy/update/daemon`. Ohne Manifest zeigt die Seite einen Hinweis statt des Befehls.
 - Tests: `server/install/*.test.ts` (Syntax mit `bash -n`, Zitieren), E2E „Node per Installationsbefehl
   einrichten“ in `e2e/tests/updates.spec.ts`.
+
+## 35. Installer und Einrichtung im Browser
+
+- **`deploy/install.sh`:** läuft per `curl … | sudo bash` (klont nach `/opt/gsp`) oder aus einem Checkout.
+  Fragt Domain, E-Mail und eine optionale Node-Domain auf demselben Host (oder `--domain`, `--email`,
+  `--node-domain`, `--yes`), installiert fehlende Pakete und Docker, legt `deploy/.env` mit neuen Schlüsseln an
+  (nur beim ersten Lauf), bei Node-Domain `deploy/caddy/sites/node.caddy`, startet Compose, wartet auf
+  `/api/health` und ruft `deploy/update.sh install` (Update-Dienst, Daemon-Binaries für §34). Zum Schluss
+  stehen `https://<Domain>/setup` und der Einrichtungscode im Terminal.
+- **`SETUP_TOKEN`:** Solange es keinen Root-Admin gibt, leiten `/login` und `/register` nach `/setup`; das
+  erste Konto entsteht dort nur mit diesem Code (`setupCodeValid`, Vergleich ohne Groß/Klein). Ohne Wert gilt
+  wie bisher: Wer zuerst kommt, wird Root-Admin.
+- **`/setup`** (Schritt 1, öffentlich): Code, Panel-Name, Konto → `registerWithPassword` + `general.panelName`.
+  **`/setup/node`** (Root-Admins): legt bei Bedarf den Standort `main` und die Node an; „Auf diesem Server“
+  heißt HTTPS über Port 443 hinter Caddy (`behindProxy`), sonst 8443. Vorbelegt mit `SETUP_NODE_FQDN`.
+  Danach geht es auf der Konfigurationsseite mit dem Installationsbefehl weiter. Hat ein Root-Admin noch
+  keine Node, verweist die Serverliste auf `/setup/node`.

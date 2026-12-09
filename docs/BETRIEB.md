@@ -41,6 +41,55 @@ mit schreibgeschütztem Dateisystem, ohne Linux-Capabilities und mit `no-new-pri
 
 ## Installation
 
+### Mit dem Installer (empfohlen)
+
+1. Per SSH als Nutzer mit sudo-Rechten auf dem Server anmelden und ausführen:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/LostEvo/GameServerPanel/main/deploy/install.sh | sudo bash
+   ```
+
+   Der Installer fragt nach
+   - der **Domain des Panels** (z. B. `panel.example.com`),
+   - der **E-Mail-Adresse** für Let's Encrypt,
+   - ob auf diesem Server **auch Game-Server laufen** sollen, und wenn ja, nach der **Domain der Node**
+     (z. B. `node1.example.com`, eigener A-Record auf denselben Server).
+
+   Danach installiert er Docker (falls nötig), klont Caracal nach `/opt/gsp`, erzeugt `deploy/.env` mit neuen
+   Schlüsseln, startet alle Dienste, richtet den Update-Dienst ein und baut den Daemon für die Nodes. Der
+   erste Lauf dauert einige Minuten. Bei aktivem ufw gibt er die Ports 80, 443 (und 2022 für die Node) frei.
+
+2. Am Ende stehen die Adresse und ein **Einrichtungscode** im Terminal:
+
+   ```text
+    Weiter im Browser:  https://panel.example.com/setup
+    Einrichtungscode:   3f9a1c-7be204
+   ```
+
+3. Im Browser `https://<Domain>/setup` öffnen:
+   - **Konto:** Einrichtungscode, Name des Panels und das Administrator-Konto. Ohne den Code kann niemand
+     sonst das erste Konto anlegen (der Code steht auch als `SETUP_TOKEN` in `deploy/.env`).
+   - **Node:** Name, Domain, Arbeitsspeicher und Speicherplatz für Game-Server. „Auf diesem Server“ ist
+     vorausgewählt, wenn du das im Installer angegeben hast.
+   - **Installation:** **Installationsbefehl erzeugen**, kopieren und auf dem Server der Node ausführen
+     (bei „Auf diesem Server“ also auf demselben Server). Nach etwa einer Minute ist die Node online.
+
+4. Unter **Nodes → Node → Allocations** die Ports für Game-Server anlegen. Unter **Admin → Einstellungen**
+   lassen sich Registrierung und E-Mail-Versand (SMTP) einrichten, Discord-Login: [DISCORD.md](DISCORD.md).
+
+Optionen für Skripte und Sonderfälle (`sudo deploy/install.sh --help`):
+
+| Option                       | Wirkung                                                    |
+| ---------------------------- | ---------------------------------------------------------- |
+| `--domain`, `--email`        | Antworten vorgeben; mit `--yes` ganz ohne Rückfragen       |
+| `--node-domain`, `--no-node` | Node auf diesem Server mit dieser Domain bzw. keine        |
+| `--no-caddy`                 | 80/443 gehören schon einem Webserver (Apache, siehe unten) |
+| `--dir`, `--branch`          | Zielordner (Standard `/opt/gsp`) und Branch beim Klonen    |
+
+Ein zweiter Lauf auf demselben Server ändert keine Schlüssel; er baut und startet das Panel nur neu.
+
+### Von Hand
+
 1. Repository holen:
 
    ```bash
@@ -74,9 +123,12 @@ mit schreibgeschütztem Dateisystem, ohne Linux-Capabilities und mit `no-new-pri
    > Nach dem ersten Start darf er sich **nie** ändern. Bewahre `deploy/.env` zusätzlich an einem
    > sicheren Ort auf (z. B. im Passwort-Manager).
 
-4. Optional den ersten Admin vorgeben (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_USERNAME`,
-   `SEED_ADMIN_PASSWORD`). Ohne diese Werte wird der erste Nutzer, der sich unter `/register`
-   registriert, Root-Admin. Dann direkt nach dem Start registrieren.
+4. Den ersten Admin festlegen, eine der Varianten:
+   - `SETUP_TOKEN` setzen (z. B. `openssl rand -hex 6`): Das erste Konto legt im Browser unter `/setup` an,
+     wer diesen Code kennt.
+   - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`: Das Konto entsteht beim Start.
+   - Nichts davon: Der erste Nutzer, der `/setup` aufruft, wird Root-Admin. Dann direkt nach dem Start
+     einrichten.
 
 5. Bauen und starten:
 
@@ -92,11 +144,14 @@ mit schreibgeschütztem Dateisystem, ohne Linux-Capabilities und mit `no-new-pri
 
    `migrate` steht danach auf „Exited (0)“, alle anderen Dienste auf „healthy“ bzw. „running“.
 
-6. `https://<PANEL_DOMAIN>` öffnen und anmelden. Caddy holt das Zertifikat beim ersten Aufruf;
-   das kann einige Sekunden dauern.
+6. Update-Dienst einrichten (Updates per Klick, Daemon-Dateien für den Installationsbefehl der Nodes):
 
-7. Unter **Admin → Einstellungen** Name, Registrierungsmodus und optional SMTP eintragen.
-   Discord-Login: [DISCORD.md](DISCORD.md).
+   ```bash
+   sudo deploy/update.sh install
+   ```
+
+7. `https://<PANEL_DOMAIN>/setup` öffnen. Caddy holt das Zertifikat beim ersten Aufruf; das kann einige
+   Sekunden dauern.
 
 Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
 `required variable APP_KEY is missing a value` ab. Startet das Panel mit ungültigen Werten (z. B.
@@ -177,7 +232,9 @@ sudo /opt/gsp/deploy/update.sh install
 
 ### Node auf demselben Server wie das Panel
 
-Caddy belegt bereits 80 und 443. Der Daemon lauscht deshalb lokal und Caddy leitet weiter:
+Caddy belegt bereits 80 und 443. Der Daemon lauscht deshalb lokal und Caddy leitet weiter. Hast du die
+Node-Domain im Installer angegeben, sind beide Schritte schon erledigt (`deploy/caddy/sites/node.caddy` und im
+Assistenten „Auf diesem Server“). Sonst:
 
 1. Im Panel für die Node Protokoll **HTTPS**, Daemon-Port **443** und **Hinter einem Reverse-Proxy**
    wählen. Die erzeugte Konfiguration lässt den Daemon dann nur unter `127.0.0.1:8443` ohne eigenes

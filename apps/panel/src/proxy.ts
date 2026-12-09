@@ -11,6 +11,7 @@ const PUBLIC_PREFIXES = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/setup",
   "/api/auth",
   "/api/health",
 ];

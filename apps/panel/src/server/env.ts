@@ -20,9 +20,16 @@ const panelEnvSchema = z.object({
   /** Discord-Login ist nur verfügbar, wenn beide Werte gesetzt sind. */
   DISCORD_CLIENT_ID: optionalSecret,
   DISCORD_CLIENT_SECRET: optionalSecret,
-  /** Hinter Caddy/Reverse Proxy: Client-IP aus X-Forwarded-For übernehmen. */
+  /**
+   * Einrichtungscode aus deploy/install.sh: Solange es keinen Root-Admin gibt, legt nur an, wer ihn kennt,
+   * unter /setup das erste Konto an. Ohne den Wert genügt wie bisher die erste Registrierung.
+   */
+  SETUP_TOKEN: optionalSecret,
+  /** Domain einer Node auf demselben Host (deploy/install.sh); füllt den Assistenten vor */
+  SETUP_NODE_FQDN: optionalSecret,
   /** Ordner von deploy/update.sh (Admin → Updates); fehlt er, ist der Update-Dienst nicht eingerichtet */
   UPDATE_DIR: z.string().min(1).default("/update"),
+  /** Hinter Caddy/Reverse Proxy: Client-IP aus X-Forwarded-For übernehmen. */
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("true")

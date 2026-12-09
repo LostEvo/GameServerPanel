@@ -85,6 +85,9 @@ services:
       <<: *app-env
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      # Einrichtung im Browser (/setup), von deploy/install.sh gesetzt
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      SETUP_NODE_FQDN: ${SETUP_NODE_FQDN:-}
     # Nur lokal erreichbar; von außen kommt man ausschließlich über Caddy herein.
     ports:
       - "127.0.0.1:${PANEL_PORT:-3000}:3000"

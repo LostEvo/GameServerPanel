@@ -221,7 +221,8 @@
         "closed": "Die Registrierung ist geschlossen.",
         "invite_required": "Die Registrierung ist nur mit Einladung möglich.",
         "invite_invalid": "Die Einladung ist ungültig, abgelaufen oder schon benutzt.",
-        "invite_email_mismatch": "Diese Einladung gilt für eine andere E-Mail-Adresse."
+        "invite_email_mismatch": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
+        "setup_code": "Für das erste Konto ist der Einrichtungscode nötig (/setup)."
       }
     },
     "forgot": {
@@ -2896,7 +2897,10 @@
       "sourcePlaceholder": "leer = ganzes Repository",
       "sourceHint": "Optional. Nur dieser Ordner wird übernommen, z. B. /gmod-server-files. Sein Inhalt landet direkt im Zielordner.",
       "fromSource": "aus {source} →"
-    }
+    },
+    "setupTitle": "Noch keine Node eingerichtet",
+    "setupDescription": "Game-Server laufen auf Nodes. Richte die erste Node ein, danach kannst du Server anlegen.",
+    "setupAction": "Erste Node einrichten"
   },
   "activity": {
     "title": "Aktivität",
@@ -3228,6 +3232,49 @@
       "webhook_required": "Pflichtfeld.",
       "unreadable": "Die gespeicherte Adresse lässt sich nicht entschlüsseln (APP_KEY geändert?). Trag sie neu ein.",
       "forbidden": "Dafür fehlt dir die Berechtigung."
+    }
+  },
+  "setup": {
+    "title": "Caracal einrichten",
+    "description": "Lege das Administrator-Konto an. Danach richtest du die erste Node ein.",
+    "steps": {
+      "label": "Schritte der Einrichtung",
+      "account": "Konto",
+      "node": "Node",
+      "install": "Installation"
+    },
+    "setupCode": "Einrichtungscode",
+    "setupCodeHint": "Hat der Installer am Ende ausgegeben (steht auch als SETUP_TOKEN in deploy/.env).",
+    "panelName": "Name des Panels",
+    "panelNameHint": "Erscheint in der Navigation, im Browser-Tab und in E-Mails. Später unter Admin → Einstellungen änderbar.",
+    "createAdmin": "Konto anlegen und weiter",
+    "errors": {
+      "setupCode": "Der Einrichtungscode stimmt nicht.",
+      "emailTaken": "Diese E-Mail-Adresse ist bereits registriert.",
+      "usernameTaken": "Dieser Benutzername ist vergeben.",
+      "rateLimited": "Zu viele Versuche von dieser Adresse. Bitte versuche es später erneut.",
+      "denied": "Die Einrichtung ist schon abgeschlossen. Melde dich an."
+    },
+    "node": {
+      "title": "Erste Node",
+      "description": "Eine Node ist ein Server, auf dem die Game-Server laufen. Das kann derselbe Server wie das Panel sein.",
+      "name": "Name",
+      "sameHost": "Auf diesem Server",
+      "sameHostOn": "Die Game-Server laufen auf demselben Server wie das Panel. Caddy leitet die Domain der Node an den Daemon weiter.",
+      "sameHostOff": "Die Game-Server laufen auf einem eigenen Server. Dort müssen die Ports 8443 und 2022 erreichbar sein.",
+      "fqdn": "Domain der Node",
+      "fqdnHint": "Ein A-Record dieser Domain zeigt auf den Server der Node, z. B. node1.example.com.",
+      "memory": "Arbeitsspeicher (GiB)",
+      "disk": "Speicherplatz (GiB)",
+      "resourcesHint": "So viel dürfen alle Game-Server auf dieser Node zusammen belegen. Lass etwas für das System übrig.",
+      "submit": "Node anlegen und weiter",
+      "later": "Später einrichten",
+      "done": "Zum Panel",
+      "locationDescription": "Standard-Standort",
+      "errors": {
+        "nameTaken": "Eine Node mit diesem Namen gibt es schon.",
+        "location": "Die Node konnte nicht angelegt werden."
+      }
     }
   }
 }

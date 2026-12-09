@@ -9,6 +9,17 @@ die Docker-Container steuert.
 Architektur und Ausbauplan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Design-System: [`docs/DESIGN.md`](docs/DESIGN.md) ·
 Betrieb auf einem eigenen Server: [`docs/BETRIEB.md`](docs/BETRIEB.md)
 
+## Schnellstart
+
+Auf einem frischen Ubuntu- oder Debian-Server, dessen Domain per A-Record auf ihn zeigt:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/LostEvo/GameServerPanel/main/deploy/install.sh | sudo bash
+```
+
+Der Installer fragt nach Domain und E-Mail-Adresse, installiert Docker und startet das Panel. Alles Weitere
+(Admin-Konto, erste Node, Installation des Daemons) läuft danach im Browser unter `https://<Domain>/setup`.
+
 ## Aufbau
 
 | Pfad              | Inhalt                                                                               |
