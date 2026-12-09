@@ -1089,3 +1089,18 @@ deleted`. Neue Repositories werden abgelehnt, wenn die Node einen Daemon mit API
   - `packages/shared/src/server/daemon-updates.test.ts`
   - `apps/worker/src/jobs/daemon-updates.test.ts`
   - der E2E-Test `e2e/tests/updates.spec.ts`
+
+## 34. Node-Einrichtung per Befehl
+
+- **Einmal-Token:** `Node.installTokenHash` (SHA-256) und `installTokenExpiresAt` (1 Stunde). Erzeugt unter
+  Nodes → Node → Konfiguration (`createNodeInstallCommand`, Aktivität `admin:node.install-command`); ein neuer
+  Befehl ersetzt den alten. Das Token (`gspi_` + 32 Zeichen) steht nur im angezeigten Befehl.
+- **`GET /api/install/node`:** Bash-Skript ohne Geheimnisse (`server/install/node-script.ts`), Panel-Adresse
+  aus `APP_URL`. Alles läuft in `main`, das erst nach dem vollständigen Lesen startet (`curl | bash`). Die
+  Units des Selbstupdates sind eingebettet (`daemon-units.ts`, ein Test vergleicht sie mit `deploy/daemon`).
+- **`GET /api/install/node/config`:** liefert `config.yml` gegen `Authorization: Bearer gspi_…` und verbraucht
+  das Token atomar (Aktivität `admin:node.installed`); Fehlversuche 20 je IP und 15 Minuten. Binary und
+  `gsp-daemon.service` lädt das Skript danach mit dem Node-Token über `/api/remote/daemon/files/{name}` (§33),
+  also aus `deploy/update/daemon`. Ohne Manifest zeigt die Seite einen Hinweis statt des Befehls.
+- Tests: `server/install/*.test.ts` (Syntax mit `bash -n`, Zitieren), E2E „Node per Installationsbefehl
+  einrichten“ in `e2e/tests/updates.spec.ts`.

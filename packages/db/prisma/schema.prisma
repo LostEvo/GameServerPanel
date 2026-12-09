@@ -276,6 +276,9 @@ model Node {
   daemonUpdateRequestedAt DateTime?
   /// Fehler des letzten Updates; null nach Erfolg
   daemonUpdateError       String?    @db.Text
+  /// SHA-256 des Einmal-Tokens für den Installationsbefehl (Konfiguration → Automatisch einrichten)
+  installTokenHash        String?    @unique @db.Char(64)
+  installTokenExpiresAt   DateTime?
   lastSeenAt              DateTime?
   /// Seit wann die Node als nicht erreichbar gilt (gesetzt nach mehreren fehlgeschlagenen Abfragen)
   offlineSince            DateTime?

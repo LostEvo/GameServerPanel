@@ -10,7 +10,9 @@ import { Notice } from "@/components/ui/notice";
 import { requireAdminPermission } from "@/server/auth/guards";
 import { NODE_CONFIG_PATH } from "@/server/services/node-config";
 import { getNode, nodeConfigFor } from "@/server/services/nodes";
+import { offeredDaemonVersion } from "@/server/services/updates";
 import { resetNodeTokenAction } from "../../actions";
+import { InstallCommand } from "./install-command";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("admin.nodes.config");
@@ -30,7 +32,12 @@ export default async function NodeConfigurationPage({
   if (!node) {
     notFound();
   }
-  const [t, tc] = await Promise.all([getTranslations("admin.nodes.config"), getTranslations("common")]);
+  const [t, ti, tc, daemonVersion] = await Promise.all([
+    getTranslations("admin.nodes.config"),
+    getTranslations("admin.nodes.install"),
+    getTranslations("common"),
+    offeredDaemonVersion(),
+  ]);
   return (
     <div className="grid gap-5">
       {created ? (
@@ -41,7 +48,29 @@ export default async function NodeConfigurationPage({
       <Card>
         <CardHeader>
           <div className="space-y-0.5">
-            <CardTitle>{t("title")}</CardTitle>
+            <CardTitle>{ti("title")}</CardTitle>
+            <CardDescription>{ti("description")}</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <ol className="grid list-decimal gap-1 pl-5 text-sm text-fg-muted">
+            <li>{ti("step1")}</li>
+            <li>{ti("step2")}</li>
+            <li>{ti("step3")}</li>
+          </ol>
+          {daemonVersion ? (
+            <InstallCommand nodeId={node.id} />
+          ) : (
+            <Notice tone="warning" title={ti("noFilesTitle")}>
+              {ti("noFilesDescription")}
+            </Notice>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <div className="space-y-0.5">
+            <CardTitle>{t("manualTitle")}</CardTitle>
             <CardDescription>{t("description", { path: NODE_CONFIG_PATH })}</CardDescription>
           </div>
         </CardHeader>

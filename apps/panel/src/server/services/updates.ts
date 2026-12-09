@@ -266,3 +266,9 @@ export async function daemonUpdateFile(name: string): Promise<{ path: string; si
     return null;
   }
 }
+
+/** Versionen der Daemon-Binaries, die das Panel gerade für Installation und Updates anbietet (null: keine). */
+export async function offeredDaemonVersion(): Promise<string | null> {
+  const manifest = await readDaemonManifest(updateDir());
+  return manifest?.version ?? null;
+}

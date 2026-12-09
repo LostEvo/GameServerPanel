@@ -947,13 +947,27 @@
         "title": "Konfiguration",
         "description": "Speichere diesen Inhalt auf der Node unter {path} und starte den Daemon danach neu.",
         "createdTitle": "Node angelegt",
-        "createdDescription": "Installiere den Daemon auf dem Host und übernimm die Konfiguration unten. Danach meldet sich die Node innerhalb einer Minute.",
+        "createdDescription": "Erzeuge unten den Installationsbefehl und führe ihn auf dem Host aus. Danach meldet sich die Node innerhalb einer Minute.",
         "secretTitle": "Enthält den geheimen Token",
         "secretDescription": "Wer diese Datei hat, kann den Daemon steuern. Gib sie nicht weiter und setze den Token zurück, falls sie in falsche Hände gerät.",
         "resetTitle": "Token zurücksetzen",
         "resetDescription": "Erzeugt einen neuen Token. Der alte gilt sofort nicht mehr, bis die Node die neue Konfiguration hat.",
         "resetConfirm": "Der Daemon verliert die Verbindung zum Panel, bis du die neue Konfiguration auf der Node eingespielt hast.",
-        "reset": "Token zurücksetzen"
+        "reset": "Token zurücksetzen",
+        "manualTitle": "Von Hand einrichten"
+      },
+      "install": {
+        "title": "Automatisch einrichten",
+        "description": "Ein Befehl auf dem Host installiert Docker (falls nötig), den Daemon und diese Konfiguration und startet alles.",
+        "step1": "Befehl erzeugen und kopieren.",
+        "step2": "Per SSH auf dem Host der Node einfügen und ausführen (Ubuntu oder Debian mit systemd).",
+        "step3": "Nach etwa einer Minute steht die Node hier auf „Online“. Danach unter Allocations die Ports für Game-Server anlegen.",
+        "generate": "Installationsbefehl erzeugen",
+        "regenerate": "Neuen Befehl erzeugen",
+        "command": "Installationsbefehl",
+        "expires": "Gültig bis {time} und nur einmal verwendbar. Er enthält ein Einmal-Token, nicht den Token der Node.",
+        "noFilesTitle": "Noch keine Daemon-Dateien",
+        "noFilesDescription": "Das Panel bietet noch keine Daemon-Binaries an. Auf dem Panel-Server einmal „sudo deploy/update.sh install“ ausführen (richtet auch Updates per Klick ein), dann diese Seite neu laden. Alternativ die Node von Hand einrichten (unten)."
       },
       "deleteTitle": "Node löschen",
       "deleteDescription": "Entfernt die Node mit allen Allocations und Messwerten aus dem Panel. Auf dem Host selbst ändert sich nichts.",
@@ -2395,7 +2409,9 @@
         "description": "Für große Dateien und Programme wie FileZilla oder WinSCP.",
         "address": "Adresse",
         "username": "Benutzername",
-        "passwordHint": "Passwort: dein Panel-Passwort. Alternativ meldest du dich mit einem <keys>SSH-Schlüssel</keys> an."
+        "passwordHint": "Passwort: dein Panel-Passwort. Alternativ meldest du dich mit einem <keys>SSH-Schlüssel</keys> an.",
+        "connect": "Mit SFTP verbinden",
+        "connectHint": "„Mit SFTP verbinden“ öffnet dein SFTP-Programm (z. B. WinSCP oder Cyberduck), sofern es für sftp://-Links eingerichtet ist. Sonst die Daten unten in FileZilla eintragen (Port {port})."
       },
       "errors": {
         "unknown": "Unbekannter Fehler ({code}).",
@@ -2963,6 +2979,8 @@
       "admin_node_updated": "Node {name} geändert",
       "admin_node_deleted": "Node {name} gelöscht",
       "admin_node_token_reset": "Token der Node {node} neu erzeugt",
+      "admin_node_install-command": "Installationsbefehl für Node {node} erzeugt",
+      "admin_node_installed": "Node {node} per Installationsbefehl eingerichtet",
       "admin_allocations_created": "{created, plural, one {# Port} other {# Ports}} auf {node} angelegt",
       "admin_allocations_deleted": "{deleted, plural, one {# Port} other {# Ports}} auf {node} gelöscht",
       "admin_allocation_updated": "Port auf {node} geändert",

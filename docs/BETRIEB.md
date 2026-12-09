@@ -104,8 +104,38 @@ Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
 
 ## Node einrichten
 
+### Automatisch (empfohlen)
+
 1. Im Panel unter **Admin → Standorte** einen Standort und unter **Admin → Nodes** die Node anlegen.
    Welche Einstellungen passen, steht in [DAEMON.md](DAEMON.md#welche-einstellungen-passen).
+2. Danach öffnet sich **Konfiguration**. Dort **Installationsbefehl erzeugen** klicken und den Befehl kopieren,
+   z. B.:
+
+   ```bash
+   curl -fsSL 'https://panel.example.com/api/install/node' | sudo bash -s -- gspi_…
+   ```
+
+3. Den Befehl per SSH auf dem Host der Node ausführen (Ubuntu oder Debian mit systemd). Er
+   - installiert Docker, falls es fehlt (`--no-docker` am Ende verhindert das),
+   - lädt Daemon und Konfiguration vom Panel und legt sie unter `/usr/local/bin/gsp-daemon` und
+     `/etc/gsp/config.yml` ab (eine vorhandene Konfiguration wird gesichert),
+   - richtet `gsp-daemon` und den Update-Dienst ein und startet den Daemon,
+   - gibt bei aktivem ufw die Ports von Daemon und SFTP frei (`--no-firewall` verhindert das).
+4. Innerhalb einer Minute steht die Node im Panel auf **Online**. Unter **Allocations** die Ports für
+   Game-Server hinzufügen (z. B. `25565-25600`) und in der Firewall freigeben.
+
+Der Befehl gilt eine Stunde und nur einmal; er enthält ein Einmal-Token, nicht den Token der Node. Ein neu
+erzeugter Befehl macht den vorherigen ungültig. Die Daemon-Dateien kommen vom Panel selbst. Meldet die Seite
+„Noch keine Daemon-Dateien“, auf dem Panel-Server einmal den Update-Dienst einrichten (der Installer des
+Panels macht das automatisch):
+
+```bash
+sudo /opt/gsp/deploy/update.sh install
+```
+
+### Von Hand
+
+1. Node im Panel anlegen (wie oben).
 2. Die Daemon-Binary herunterladen. Jedes Release enthält Binaries für amd64 und arm64, das
    Installationsskript, die systemd-Units (Daemon und Selbstupdate) und `SHA256SUMS`:
 
@@ -127,7 +157,7 @@ Fehlt ein Pflichtwert in `deploy/.env`, bricht Compose mit einer Meldung wie
 
    Alle Zeilen müssen `OK` melden. Auf arm64-Hosts `gsp-daemon-linux-arm64` laden.
 
-3. Installieren und die Konfiguration aus **Nodes → Node → Konfiguration** nach
+3. Installieren und die Konfiguration aus **Nodes → Node → Konfiguration** („Von Hand einrichten“) nach
    `/etc/gsp/config.yml` kopieren:
 
    ```bash

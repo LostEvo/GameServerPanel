@@ -9,6 +9,7 @@ import { fqdnSchema, ipAddressSchema, parsePortList } from "@gsp/shared";
 import { formBoolean, formString, formStrings, type ActionState } from "@/lib/action-state";
 import { requireAdminPermission } from "@/server/auth/guards";
 import { createAllocations, deleteAllocations, updateAllocation } from "@/server/services/allocations";
+import { createNodeInstallCommand } from "@/server/services/node-install";
 import { createNode, deleteNode, resetNodeToken, updateNode, type NodeError } from "@/server/services/nodes";
 import { parseInput } from "@/server/validation";
 
@@ -122,6 +123,19 @@ export async function resetNodeTokenAction(_state: ActionState, formData: FormDa
   }
   revalidatePath(`/admin/nodes/${id}`, "layout");
   return { status: "success", message: t("tokenReset") };
+}
+
+export async function createNodeInstallCommandAction(
+  _state: ActionState<{ command: string; expiresAt: string }>,
+  formData: FormData,
+): Promise<ActionState<{ command: string; expiresAt: string }>> {
+  const actor = await requireAdminPermission("nodes.manage");
+  const t = await getTranslations("admin.nodes");
+  const result = await createNodeInstallCommand(actor, formString(formData, "id"));
+  if (!result) {
+    return { status: "error", message: t("errors.not_found") };
+  }
+  return { status: "success", data: { command: result.command, expiresAt: result.expiresAt.toISOString() } };
 }
 
 const allocationSchema = z.object({

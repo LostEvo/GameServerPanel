@@ -947,13 +947,27 @@
         "title": "Configuration",
         "description": "Save this content on the node as {path}, then restart the daemon.",
         "createdTitle": "Node created",
-        "createdDescription": "Install the daemon on the host and copy the configuration below. The node then reports in within a minute.",
+        "createdDescription": "Generate the install command below and run it on the host. The node then reports in within a minute.",
         "secretTitle": "Contains the secret token",
         "secretDescription": "Anyone with this file can control the daemon. Keep it private, and reset the token if it leaks.",
         "resetTitle": "Reset token",
         "resetDescription": "Creates a new token. The old one stops working at once, until the node has the new configuration.",
         "resetConfirm": "The daemon loses its connection to the panel until you install the new configuration on the node.",
-        "reset": "Reset token"
+        "reset": "Reset token",
+        "manualTitle": "Manual setup"
+      },
+      "install": {
+        "title": "Automatic setup",
+        "description": "One command on the host installs Docker (if needed), the daemon and this configuration, and starts everything.",
+        "step1": "Generate the command and copy it.",
+        "step2": "Paste and run it on the node's host over SSH (Ubuntu or Debian with systemd).",
+        "step3": "After about a minute the node shows as “Online” here. Then add game server ports under Allocations.",
+        "generate": "Generate install command",
+        "regenerate": "Generate a new command",
+        "command": "Install command",
+        "expires": "Valid until {time} and usable once. It contains a one-time token, not the node's token.",
+        "noFilesTitle": "No daemon files yet",
+        "noFilesDescription": "The panel doesn't offer daemon binaries yet. Run “sudo deploy/update.sh install” once on the panel server (this also sets up one-click updates), then reload this page. Or set up the node by hand (below)."
       },
       "deleteTitle": "Delete node",
       "deleteDescription": "Removes the node with all its allocations and readings from the panel. Nothing changes on the host itself.",
@@ -2395,7 +2409,9 @@
         "description": "For large files and programs like FileZilla or WinSCP.",
         "address": "Address",
         "username": "Username",
-        "passwordHint": "Password: your panel password. You can also log in with an <keys>SSH key</keys>."
+        "passwordHint": "Password: your panel password. You can also log in with an <keys>SSH key</keys>.",
+        "connect": "Connect via SFTP",
+        "connectHint": "“Connect via SFTP” opens your SFTP client (e.g. WinSCP or Cyberduck) if it handles sftp:// links. Otherwise enter the details below in FileZilla (port {port})."
       },
       "errors": {
         "unknown": "Unknown error ({code}).",
@@ -2963,6 +2979,8 @@
       "admin_node_updated": "Updated node {name}",
       "admin_node_deleted": "Deleted node {name}",
       "admin_node_token_reset": "Regenerated the token of node {node}",
+      "admin_node_install-command": "Created an install command for node {node}",
+      "admin_node_installed": "Set up node {node} with the install command",
       "admin_allocations_created": "Created {created, plural, one {# port} other {# ports}} on {node}",
       "admin_allocations_deleted": "Deleted {deleted, plural, one {# port} other {# ports}} on {node}",
       "admin_allocation_updated": "Updated a port on {node}",
