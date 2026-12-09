@@ -405,7 +405,13 @@ func TestInstallerSpecAndScript(t *testing.T) {
 
 func TestInstallFailureStopsRunningServerFirst(t *testing.T) {
 	f := newFixture(t)
-	f.runtime.Programs["installer"] = func(*servertest.Container, *bufio.Scanner, io.Writer) int { return 3 }
+	// Der Installer läuft, bis der Test ihn freigibt; sonst wäre die erste Installation vor der zweiten
+	// Anfrage womöglich schon vorbei.
+	release := make(chan struct{})
+	f.runtime.Programs["installer"] = func(*servertest.Container, *bufio.Scanner, io.Writer) int {
+		<-release
+		return 3
+	}
 	instance := f.put(t, testConfig())
 	if err := instance.Start(); err != nil {
 		t.Fatal(err)
@@ -417,6 +423,7 @@ func TestInstallFailureStopsRunningServerFirst(t *testing.T) {
 	if err := instance.Install(true); !errors.Is(err, server.ErrInstalling) {
 		t.Errorf("zweite Installation: %v", err)
 	}
+	close(release)
 	report := <-f.reporter.Done
 	if report != testUUID+" successful=false reinstall=true" {
 		t.Errorf("Meldung: %s", report)
