@@ -378,7 +378,10 @@ func writeMessage(ctx context.Context, conn *websocket.Conn, message any) error 
 	if err != nil {
 		return err
 	}
-	writeCtx, cancel := context.WithTimeout(ctx, wsWriteTimeout)
+	// Das Herunterfahren bricht ein Write nicht ab: coder/websocket trennt sonst die Verbindung hart, wenn der
+	// Kontext endet, während ein Write gerade abgeschlossen wird, und der Close-Code käme nicht mehr an. Das
+	// Ende erkennt wsServe am Kontext; jedes Write bleibt durch wsWriteTimeout begrenzt.
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), wsWriteTimeout)
 	defer cancel()
 	return conn.Write(writeCtx, websocket.MessageText, data)
 }
