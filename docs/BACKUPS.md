@@ -93,7 +93,7 @@ Einmalig wird eine kostenlose App-Registrierung in Microsoft Entra gebraucht. Da
 Microsoft-Konto, auch einem privaten.
 
 1. <https://entra.microsoft.com> öffnen, dann **Anwendungen → App-Registrierungen → Neue Registrierung**.
-   - Name: z. B. `GameServerPanel Backups`.
+   - Name: z. B. `Caracal Backups`.
    - Unterstützte Kontotypen:
      - Privates OneDrive: **„Konten in einem beliebigen Organisationsverzeichnis und persönliche
        Microsoft-Konten“**.

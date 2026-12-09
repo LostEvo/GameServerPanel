@@ -1,4 +1,4 @@
-# GameServerPanel – Architektur (Entwurf zur Freigabe)
+# Caracal – Architektur (Entwurf zur Freigabe)
 
 Stand: 2026-12-08 · Status: **freigegeben**, Phase 1 abgeschlossen (Schritte 0–9 inkl. Nachträge zu Schritt 5 und 8), Phase 2 Schritt 10 (Backups) umgesetzt
 

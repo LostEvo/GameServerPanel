@@ -32,7 +32,7 @@ export async function sendDiscordWebhook(
   try {
     response = await fetchImpl(discordWebhookEndpoint(webhook), {
       method: "POST",
-      headers: { "content-type": "application/json", "user-agent": "GameServerPanel (notifications)" },
+      headers: { "content-type": "application/json", "user-agent": "Caracal (notifications)" },
       body: JSON.stringify(payload),
       redirect: "error",
       signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),

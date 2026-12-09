@@ -1,5 +1,5 @@
 [Unit]
-Description=Vom Panel vorbereitetes Update des GameServerPanel-Daemons erkennen
+Description=Vom Panel vorbereitetes Update des Caracal-Daemons erkennen
 Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
 
 [Path]

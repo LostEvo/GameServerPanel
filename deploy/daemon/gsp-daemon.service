@@ -1,5 +1,5 @@
 [Unit]
-Description=GameServerPanel-Daemon
+Description=Caracal-Daemon (Game-Server-Panel)
 Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/DAEMON.md
 After=network-online.target docker.service
 Wants=network-online.target docker.service

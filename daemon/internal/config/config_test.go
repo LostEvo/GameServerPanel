@@ -8,7 +8,7 @@ import (
 )
 
 // Entspricht der Ausgabe von renderNodeConfig im Panel (apps/panel/src/server/services/node-config.ts).
-const panelConfig = `# GameServerPanel-Daemon – /etc/gsp/config.yml
+const panelConfig = `# Caracal-Daemon – /etc/gsp/config.yml
 # Node: node1
 uuid: "760d1212-33de-4874-a780-0842a062804b"
 token_id: "2emqy4qc2an8c8ua"

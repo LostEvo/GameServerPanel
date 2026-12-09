@@ -1,5 +1,5 @@
 [Unit]
-Description=Update-Aufträge aus dem GameServerPanel erkennen
+Description=Update-Aufträge aus dem Caracal-Panel erkennen
 Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
 
 [Path]

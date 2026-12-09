@@ -1,5 +1,5 @@
 [Unit]
-Description=GameServerPanel: täglich nach Updates suchen
+Description=Caracal: täglich nach Updates suchen
 Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
 
 [Timer]

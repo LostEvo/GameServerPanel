@@ -1,5 +1,5 @@
 [Unit]
-Description=Update des GameServerPanel-Daemons installieren
+Description=Update des Caracal-Daemons installieren
 Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
 After=gsp-daemon.service
 

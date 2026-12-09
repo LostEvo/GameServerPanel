@@ -41,7 +41,7 @@ export function renderNodeConfig(input: NodeConfigInput): string {
   const tls = nodeTlsMode(input);
   const listen = input.behindProxy ? DAEMON_PROXY_LISTEN : { host: "0.0.0.0", port: input.daemonPort };
   return [
-    `# GameServerPanel-Daemon – ${NODE_CONFIG_PATH}`,
+    `# Caracal-Daemon – ${NODE_CONFIG_PATH}`,
     `# Node: ${input.name.replace(/[\r\n]/g, " ")}`,
     "# Enthält den Zugangstoken der Node: nur für root lesbar ablegen (chmod 600).",
     `uuid: ${quote(input.uuid)}`,

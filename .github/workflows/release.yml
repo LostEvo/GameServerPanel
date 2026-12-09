@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "GameServerPanel $GITHUB_REF_NAME" \
+            --title "Caracal $GITHUB_REF_NAME" \
             --notes "Installation und Update: docs/BETRIEB.md. Prüfsummen in SHA256SUMS." \
             --verify-tag
 

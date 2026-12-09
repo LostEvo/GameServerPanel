@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installiert oder aktualisiert den GameServerPanel-Daemon auf einer Node (Ubuntu/Debian mit systemd).
+# Installiert oder aktualisiert den Caracal-Daemon auf einer Node (Ubuntu/Debian mit systemd).
 #
 #   sudo ./install-daemon.sh /pfad/zu/gsp-daemon-linux-amd64
 #

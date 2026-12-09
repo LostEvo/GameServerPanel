@@ -1,5 +1,5 @@
 [Unit]
-Description=GameServerPanel aktualisieren (Auftrag aus dem Panel)
+Description=Caracal aktualisieren (Auftrag aus dem Panel)
 Documentation=https://github.com/LostEvo/GameServerPanel/blob/main/docs/UPDATES.md
 After=docker.service network-online.target
 Wants=network-online.target

@@ -200,7 +200,7 @@ const TEXTS: Record<Locale, Texts> = {
       "node.online": "Node wieder erreichbar",
       test: "Testnachricht",
     },
-    testDescription: "Dieser Webhook ist im GameServerPanel eingerichtet und funktioniert.",
+    testDescription: "Dieser Webhook ist in Caracal eingerichtet und funktioniert.",
     server: "Server",
     node: "Node",
     reason: "Grund",
@@ -231,7 +231,7 @@ const TEXTS: Record<Locale, Texts> = {
       "node.online": "Node reachable again",
       test: "Test message",
     },
-    testDescription: "This webhook is set up in GameServerPanel and works.",
+    testDescription: "This webhook is set up in Caracal and works.",
     server: "Server",
     node: "Node",
     reason: "Reason",
@@ -357,7 +357,7 @@ export function buildDiscordMessage(
     fields.push({ name: texts.error, value: escapeDiscordText(data.error, 1000) });
   }
   const base = options.appUrl.replace(/\/+$/, "");
-  const panelName = options.panelName?.trim() || "GameServerPanel";
+  const panelName = options.panelName?.trim() || "Caracal";
   return {
     username: panelName.slice(0, 80),
     allowed_mentions: { parse: [] },

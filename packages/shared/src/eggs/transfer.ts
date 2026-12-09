@@ -214,7 +214,7 @@ export function parseEggFile(text: string): EggImportResult {
   return { ok: true, egg: egg.data, format };
 }
 
-const EXPORT_COMMENT = "Exportiert aus GameServerPanel – kompatibel mit Pterodactyl und Pelican";
+const EXPORT_COMMENT = "Exportiert aus Caracal – kompatibel mit Pterodactyl und Pelican";
 
 /** Export im Pterodactyl-Format PTDL_v2 (config.* als JSON-Text, Regeln als Text). */
 export function toPterodactylEgg(egg: EggDefinition, exportedAt: Date): Record<string, unknown> {

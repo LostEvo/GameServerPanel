@@ -1,4 +1,4 @@
-// Datenmodell des GameServerPanels (MariaDB).
+// Datenmodell von Caracal (MariaDB).
 // Konventionen:
 // - IDs sind cuid2 (VarChar 32). Server und Nodes haben zusätzlich eine UUID für den Daemon.
 // - Ressourcen in MiB bzw. Prozent; 0 bedeutet unbegrenzt.

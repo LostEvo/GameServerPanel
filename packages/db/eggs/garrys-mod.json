@@ -1,5 +1,5 @@
 {
-    "_comment": "Standard-Egg von GameServerPanel; kompatibel mit Pterodactyl und Pelican",
+    "_comment": "Standard-Egg von Caracal; kompatibel mit Pterodactyl und Pelican",
     "meta": {
         "version": "PTDL_v2",
         "update_url": null

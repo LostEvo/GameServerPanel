@@ -1,4 +1,6 @@
-# GameServerPanel
+<p align="center"><img src="docs/assets/caracal-logo.png" alt="Caracal" width="360"></p>
+
+# Caracal
 
 Panel zur Verwaltung von Game-Servern (Garry's Mod, Minecraft, FiveM u. a.) auf eigenen Linux-Hosts.
 Es besteht aus einem Next.js-Panel, einem Hintergrund-Worker und einem Go-Daemon auf jeder Node, der

@@ -11,7 +11,7 @@ export const DEFAULT_LOCALE: Locale = "de";
 export const localeSchema = z.enum(SUPPORTED_LOCALES);
 
 export const generalSettingsSchema = z.object({
-  panelName: z.string().trim().min(1).max(64).default("GameServerPanel"),
+  panelName: z.string().trim().min(1).max(64).default("Caracal"),
   logoUrl: z.url().max(512).nullable().default(null),
   defaultLocale: localeSchema.default(DEFAULT_LOCALE),
 });
