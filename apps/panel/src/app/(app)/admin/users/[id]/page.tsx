@@ -7,6 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/description-list";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  ACTIVITY_EVENTS,
+  activityMessageKey,
+  activityValues,
+  type ActivityEvent,
+} from "@/lib/activity-events";
 import { summarizeUserAgent } from "@/lib/user-agent";
 import { hasAdminPermission, requireAdminPermission } from "@/server/auth/guards";
 import { listRoles } from "@/server/services/admin-roles";
@@ -24,9 +30,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function AdminUserPage({ params }: { params: Promise<{ id: string }> }) {
   const current = await requireAdminPermission("users.read");
   const { id } = await params;
-  const [t, tc, format, user, roles] = await Promise.all([
+  const [t, tc, tActivity, format, user, roles] = await Promise.all([
     getTranslations("admin.users"),
     getTranslations("common"),
+    getTranslations("activity"),
     getFormatter(),
     getUserDetail(id),
     listRoles(),
@@ -35,6 +42,19 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
     notFound();
   }
   const name = user.displayName ?? user.username;
+  // Wie im Aktivitätsprotokoll: Text zum Ereignis, unbekannte Ereignisse als Rohwert
+  type ActivityKey = Parameters<typeof tActivity>[0];
+  const activityText = (event: string, properties: unknown): string => {
+    if (!(ACTIVITY_EVENTS as readonly string[]).includes(event)) {
+      return event;
+    }
+    const key = `events.${activityMessageKey(event as ActivityEvent)}` as ActivityKey;
+    const values =
+      properties !== null && typeof properties === "object" && !Array.isArray(properties)
+        ? (properties as Record<string, unknown>)
+        : {};
+    return tActivity.has(key) ? tActivity(key, activityValues(event as ActivityEvent, values)) : event;
+  };
   const isSelf = user.id === current.user.id;
   // Nicht-Root-Admins dürfen keine Admins bearbeiten (gleiche Regel wie im Service).
   const targetIsAdmin = user.rootAdmin || user.adminRoleId !== null;
@@ -117,7 +137,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
               ) : (
                 user.activities.map((entry) => (
                   <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span className="data text-fg-muted">{entry.event}</span>
+                    <span className="text-fg-muted">{activityText(entry.event, entry.properties)}</span>
                     <span className="text-fg-faint">
                       {format.dateTime(entry.createdAt, { dateStyle: "short", timeStyle: "short" })}
                       {entry.ip ? <span className="data ml-2">{entry.ip}</span> : null}
@@ -133,7 +153,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
             <CardHeader>
               <CardTitle>{t("overview")}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0">
               <DescriptionList
                 items={[
                   { key: "id", label: "ID", value: <span className="data">{user.id}</span> },
