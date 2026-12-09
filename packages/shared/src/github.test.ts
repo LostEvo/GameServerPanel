@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gitRepoInputSchema, normalizeGitPath, parseGitHubRepository } from "./github";
+import { gitRepoInputSchema, normalizeGitPath, normalizeGitSource, parseGitHubRepository } from "./github";
 
 describe("parseGitHubRepository", () => {
   it("erkennt die üblichen Schreibweisen", () => {
@@ -53,6 +53,7 @@ describe("gitRepoInputSchema", () => {
       repository: "https://github.com/lostevo/addon/tree/dev",
       branch: "",
       path: "/addons/x",
+      source: "",
       token: "",
       clean: false,
     });
@@ -60,6 +61,7 @@ describe("gitRepoInputSchema", () => {
       repository: "lostevo/addon",
       branch: "dev",
       path: "addons/x",
+      source: "",
       token: "",
       clean: false,
     });
@@ -70,10 +72,39 @@ describe("gitRepoInputSchema", () => {
       repository: "lostevo/addon",
       branch: "",
       path: "../etc",
+      source: "",
       token: "",
       clean: true,
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]).toMatchObject({ path: ["path"], message: "validation.githubPath" });
+  });
+
+  it("übernimmt nur einen Ordner des Repositories", () => {
+    const input = {
+      repository: "LostEvo/Gmod-Gamemode",
+      branch: "",
+      path: "/garrysmod",
+      token: "",
+      clean: false,
+    };
+    expect(gitRepoInputSchema.parse({ ...input, source: "/gmod-server-files/" })).toMatchObject({
+      path: "garrysmod",
+      source: "gmod-server-files",
+    });
+    const result = gitRepoInputSchema.safeParse({ ...input, source: "../x" });
+    expect(result.error?.issues[0]).toMatchObject({ path: ["source"], message: "validation.githubSource" });
+  });
+});
+
+describe("normalizeGitSource", () => {
+  it("leer oder Wurzel heißt das ganze Repository", () => {
+    for (const input of ["", " ", "/", ".", "//"]) {
+      expect(normalizeGitSource(input), input).toBe("");
+    }
+    expect(normalizeGitSource("gmod-server-files/addons")).toBe("gmod-server-files/addons");
+    expect(normalizeGitSource("a\\b")).toBe("a/b");
+    expect(normalizeGitSource("..")).toBeNull();
+    expect(normalizeGitSource("x/../y")).toBeNull();
   });
 });

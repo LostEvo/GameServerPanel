@@ -151,6 +151,53 @@ func TestGitSyncBeforeStart(t *testing.T) {
 	}
 }
 
+func TestGitSyncTakesSourceFolder(t *testing.T) {
+	f := newFixture(t)
+	git := &fakeGit{}
+	f.env.Git = git
+	f.env.GitStateDir = filepath.Join(f.dir, "git")
+	git.set("4444444444444444444444444444444444444444", map[string]string{
+		"README.md": "nicht kopieren",
+		"gmod-server-files/addons/a/lua/init.lua": "print(1)",
+		"gmod-server-files/gamemodes/gm/gm.txt":   "gm",
+	}, nil)
+
+	cfg := testConfig()
+	cfg.Git = []gitsync.Repo{{ID: "repo1", Repository: "owner/repo", Source: "gmod-server-files", Path: "garrysmod"}}
+	instance := f.put(t, cfg)
+	root := filepath.Join(instance.VolumePath(), "garrysmod")
+	if err := os.MkdirAll(filepath.Join(root, "cfg"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "cfg/server.cfg"), []byte("bleibt"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := instance.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, instance, server.StateRunning)
+	results := <-f.reporter.Git
+	if err := instance.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, instance, server.StateOffline)
+
+	if len(results) != 1 || !results[0].Changed || results[0].Error != "" {
+		t.Fatalf("Ergebnis: %+v", results)
+	}
+	for name, want := range map[string]string{"addons/a/lua/init.lua": "print(1)", "gamemodes/gm/gm.txt": "gm", "cfg/server.cfg": "bleibt"} {
+		if data, err := os.ReadFile(filepath.Join(root, name)); err != nil || string(data) != want {
+			t.Errorf("%s: %q %v", name, data, err)
+		}
+	}
+	for _, name := range []string{"README.md", "gmod-server-files"} {
+		if _, err := os.Stat(filepath.Join(root, name)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s sollte fehlen: %v", name, err)
+		}
+	}
+}
+
 func TestParseConfigValidatesGit(t *testing.T) {
 	cfg := testConfig()
 	cfg.Git = []gitsync.Repo{{ID: "a", Repository: "owner/repo", Path: "/"}}

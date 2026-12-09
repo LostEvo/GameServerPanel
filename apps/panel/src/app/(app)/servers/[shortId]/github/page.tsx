@@ -93,7 +93,14 @@ export default async function ServerGitHubPage({ params }: { params: Promise<{ s
                       {repo.clean ? <Badge tone="info">{t("mirror")}</Badge> : null}
                     </span>
                   </TableCell>
-                  <TableCell className="data text-sm text-fg-muted">/{repo.path}</TableCell>
+                  <TableCell className="data text-sm text-fg-muted">
+                    {repo.source ? (
+                      <span className="block text-xs text-fg-faint">
+                        {t("fromSource", { source: `/${repo.source}` })}
+                      </span>
+                    ) : null}
+                    /{repo.path}
+                  </TableCell>
                   <TableCell>
                     {repo.lastError ? (
                       <Badge tone="negative">{t("state.failed")}</Badge>
@@ -126,6 +133,7 @@ export default async function ServerGitHubPage({ params }: { params: Promise<{ s
                         repository: repo.repository,
                         branch: repo.branch,
                         path: repo.path,
+                        source: repo.source,
                         hasToken: repo.hasToken,
                         clean: repo.clean,
                       }}

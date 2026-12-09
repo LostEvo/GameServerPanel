@@ -13,9 +13,12 @@ Servers übernommen, z. B. über einen Zeitplan mit der Power-Aktion „Neu star
 2. **Repository:** `owner/name` oder die Adresse aus dem Browser
    (`https://github.com/owner/name`, auch mit `/tree/<branch>`).
 3. **Branch oder Tag:** leer lassen für den Standard-Branch.
-4. **Zielordner:** z. B. `/garrysmod/addons/mein-addon`. Die Wurzel des Servers ist nicht erlaubt.
-5. **Zugangstoken:** nur für private Repositories (siehe unten).
-6. **Ordner spiegelt das Repository:**
+4. **Ordner im Repository:** leer lassen, um das ganze Repository zu übernehmen. Sonst z. B.
+   `/gmod-server-files`: Dann wird nur der _Inhalt_ dieses Ordners kopiert, alles andere im Repository
+   (README, andere Ordner) bleibt draußen.
+5. **Zielordner:** z. B. `/garrysmod/addons/mein-addon`. Die Wurzel des Servers ist nicht erlaubt.
+6. **Zugangstoken:** nur für private Repositories (siehe unten).
+7. **Ordner spiegelt das Repository:**
    - **An:** Der Ordner enthält danach genau das Repository. Dateien, die dort sonst liegen (auch
      Konfigurationen, die der Server selbst schreibt), werden beim Abgleich gelöscht.
    - **Aus (Standard):** Dateien aus dem Repository werden überschrieben bzw. neu angelegt, alles andere
@@ -23,6 +26,23 @@ Servers übernommen, z. B. über einen Zeitplan mit der Power-Aktion „Neu star
 
 Das Repository wird beim nächsten Start geholt. Die Spalte **Stand** zeigt danach den Commit, den Zeitpunkt
 und gegebenenfalls den Fehler.
+
+### Beispiel: Garry's-Mod-Dateien in einem Unterordner
+
+Das Repository `LostEvo/Gmod-Gamemode` enthält einen Ordner `gmod-server-files` mit `addons`,
+`gamemodes` usw., die nach `garrysmod/` gehören:
+
+| Feld                 | Wert                    |
+| -------------------- | ----------------------- |
+| Repository           | `LostEvo/Gmod-Gamemode` |
+| Ordner im Repository | `/gmod-server-files`    |
+| Zielordner           | `/garrysmod`            |
+| Ordner spiegelt …    | **Aus**                 |
+
+`gmod-server-files/addons/x/…` landet dann in `garrysmod/addons/x/…`. Spiegeln muss aus bleiben, weil
+`garrysmod/` auch Dateien des Servers enthält (`cfg`, `data`, `cache`), die sonst gelöscht würden. Gibt es
+den Ordner im Repository nicht (Tippfehler, anderer Branch), meldet der Tab einen Fehler und der Zielordner
+bleibt unverändert.
 
 ## Private Repositories
 
@@ -50,8 +70,8 @@ Aktivitätsprotokoll.
 
 ## Voraussetzungen
 
-- Daemon mit API-Version 3 oder neuer. Ist der Daemon älter, zeigt der Tab einen Hinweis und das Panel
-  nimmt keine neuen Repositories an. Aktualisieren: siehe [`BETRIEB.md`](BETRIEB.md).
+- Daemon mit API-Version 3 oder neuer, für „Ordner im Repository“ API-Version 5. Ist der Daemon älter, zeigt der Tab einen Hinweis und das Panel
+  nimmt keine neuen Repositories (bzw. keinen Ordner im Repository) an. Aktualisieren: siehe [`BETRIEB.md`](BETRIEB.md).
 - Die Node muss `github.com` und `api.github.com` per HTTPS erreichen.
 
 ## Rechte für Sub-User

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -79,7 +80,7 @@ func TestExtractTarGzStripsAndReplaces(t *testing.T) {
 		"empty/.gitkeep":  "",
 		"materials/a.vmt": "m",
 	})
-	result, err := f.ExtractTarGz(context.Background(), archive, "/addons/mod", 1, true)
+	result, err := f.ExtractTarGz(context.Background(), archive, "/addons/mod", 1, "", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +116,7 @@ func TestExtractTarGzStripsAndReplaces(t *testing.T) {
 func TestExtractTarGzOverlayKeepsOtherFiles(t *testing.T) {
 	f, dir := newTestFS(t, nil)
 	writeFile(t, dir, "garrysmod/data/save.txt", "spielstand")
-	if _, err := f.ExtractTarGz(context.Background(), repoArchive(t, map[string]string{"lua/a.lua": "a"}), "garrysmod", 1, false); err != nil {
+	if _, err := f.ExtractTarGz(context.Background(), repoArchive(t, map[string]string{"lua/a.lua": "a"}), "garrysmod", 1, "", false); err != nil {
 		t.Fatal(err)
 	}
 	got := readTree(t, filepath.Join(dir, "garrysmod"))
@@ -126,15 +127,63 @@ func TestExtractTarGzOverlayKeepsOtherFiles(t *testing.T) {
 
 func TestExtractTarGzRejectsRootAndRespectsQuota(t *testing.T) {
 	f, _ := newTestFS(t, nil)
-	if _, err := f.ExtractTarGz(context.Background(), repoArchive(t, nil), "/", 1, true); !errors.Is(err, ErrRootChange) {
+	if _, err := f.ExtractTarGz(context.Background(), repoArchive(t, nil), "/", 1, "", true); !errors.Is(err, ErrRootChange) {
 		t.Errorf("Wurzel: %v", err)
 	}
 	limited, _ := newTestFS(t, &testQuota{limit: 10})
 	big := repoArchive(t, map[string]string{"big.bin": string(bytes.Repeat([]byte("x"), 100))})
-	if _, err := limited.ExtractTarGz(context.Background(), big, "repo", 1, true); !errors.Is(err, ErrDiskFull) {
+	if _, err := limited.ExtractTarGz(context.Background(), big, "repo", 1, "", true); !errors.Is(err, ErrDiskFull) {
 		t.Errorf("Quota: %v", err)
 	}
-	if _, err := f.ExtractTarGz(context.Background(), bytes.NewBufferString("kein gzip"), "repo", 1, true); !errors.Is(err, ErrArchive) {
+	if _, err := f.ExtractTarGz(context.Background(), bytes.NewBufferString("kein gzip"), "repo", 1, "", true); !errors.Is(err, ErrArchive) {
 		t.Errorf("kein Archiv: %v", err)
+	}
+}
+
+func TestExtractTarGzTakesOnlySubdir(t *testing.T) {
+	f, dir := newTestFS(t, nil)
+	writeFile(t, dir, "garrysmod/cfg/server.cfg", "eigene Konfiguration")
+	archive := repoArchive(t, map[string]string{
+		"README.md":    "nicht übernehmen",
+		"docs/plan.md": "nicht übernehmen",
+		"gmod-server-files/addons/a/lua/init.lua":  "addon",
+		"gmod-server-files/gamemodes/gm/gm.txt":    "gamemode",
+		"gmod-server-files-alt/addons/x/x.lua":     "ähnlicher Name, nicht übernehmen",
+		"gmod-server-files/../escape.txt":          "nie",
+		"gmod-server-files/gamemodes/gm/../ok.txt": "nie",
+	})
+	if _, err := f.ExtractTarGz(context.Background(), archive, "/garrysmod", 1, "/gmod-server-files/", false); err != nil {
+		t.Fatal(err)
+	}
+	got := readTree(t, filepath.Join(dir, "garrysmod"))
+	want := map[string]string{
+		"cfg/server.cfg":        "eigene Konfiguration",
+		"addons/a/lua/init.lua": "addon",
+		"gamemodes/gm/gm.txt":   "gamemode",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Inhalt %v, erwartet %v", got, want)
+	}
+	for name, content := range want {
+		if got[name] != content {
+			t.Errorf("%s = %q, erwartet %q", name, got[name], content)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "escape.txt")); !errors.Is(err, os.ErrNotExist) {
+		t.Error("Pfad außerhalb des Ziels geschrieben")
+	}
+}
+
+func TestExtractTarGzMissingSubdirKeepsTarget(t *testing.T) {
+	f, dir := newTestFS(t, nil)
+	writeFile(t, dir, "garrysmod/cfg/server.cfg", "eigene Konfiguration")
+	archive := repoArchive(t, map[string]string{"anderer-ordner/a.lua": "a"})
+	// Auch mit "Spiegeln" darf ein fehlender Ordner den Zielordner nicht leeren.
+	_, err := f.ExtractTarGz(context.Background(), archive, "garrysmod", 1, "gmod-server-files", true)
+	if err == nil || !strings.Contains(err.Error(), "gmod-server-files") {
+		t.Fatalf("Fehler erwartet: %v", err)
+	}
+	if got := readTree(t, filepath.Join(dir, "garrysmod")); got["cfg/server.cfg"] != "eigene Konfiguration" || len(got) != 1 {
+		t.Errorf("Ziel verändert: %v", got)
 	}
 }

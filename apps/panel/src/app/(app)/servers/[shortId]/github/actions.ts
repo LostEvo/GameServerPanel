@@ -44,6 +44,7 @@ export async function saveGitRepoAction(_state: ActionState, formData: FormData)
     repository: formString(formData, "repository"),
     branch: formString(formData, "branch"),
     path: formString(formData, "path"),
+    source: formString(formData, "source"),
     token: formString(formData, "token"),
     clean: formBoolean(formData, "clean"),
   });

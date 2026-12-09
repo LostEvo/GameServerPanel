@@ -13,9 +13,10 @@ import { z } from "zod";
  * Daemon nicht versteht; das Panel meldet einen Daemon mit anderer Version als veraltet bzw. zu neu.
  * 1: Schritte 0–9 · 2: Backups, Wiederherstellung, Transfers, Absturzmeldungen ·
  * 3: GitHub-Repositories ("git" in der Server-Konfiguration, Meldung an /api/remote/servers/{uuid}/git) ·
- * 4: Update des Daemons per Panel (GET/POST /api/update, GET /api/remote/daemon/files/{name})
+ * 4: Update des Daemons per Panel (GET/POST /api/update, GET /api/remote/daemon/files/{name}) ·
+ * 5: Ordner im Repository für GitHub-Repositories ("source" in "git")
  */
-export const DAEMON_API_VERSION = 4;
+export const DAEMON_API_VERSION = 5;
 /** Antwort-Header des Daemons mit seiner API-Version; ältere Daemons (Version 1) senden ihn nicht. */
 export const DAEMON_API_VERSION_HEADER = "X-GSP-API-Version";
 

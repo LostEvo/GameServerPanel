@@ -92,13 +92,17 @@ func (s *Server) syncRepo(ctx context.Context, repo gitsync.Repo, previous strin
 		result.At = s.env.Now()
 		return result
 	}
-	s.systemLine("GitHub %s: hole %s nach %s …", repo.Repository, shortSHA(sha), displayPath(repo.Path))
+	if repo.Source != "" {
+		s.systemLine("GitHub %s: hole %s aus %s nach %s …", repo.Repository, shortSHA(sha), displayPath(repo.Source), displayPath(repo.Path))
+	} else {
+		s.systemLine("GitHub %s: hole %s nach %s …", repo.Repository, shortSHA(sha), displayPath(repo.Path))
+	}
 	body, err := s.env.Git.Download(ctx, repo, sha)
 	if err != nil {
 		return fail(err)
 	}
 	defer body.Close()
-	extracted, err := s.files.ExtractTarGz(ctx, body, repo.Path, 1, repo.Clean)
+	extracted, err := s.files.ExtractTarGz(ctx, body, repo.Path, 1, repo.Source, repo.Clean)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			err = errors.New("Zeitlimit beim Herunterladen überschritten")

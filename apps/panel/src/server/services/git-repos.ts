@@ -3,6 +3,7 @@ import type { ServerGitRepo } from "@gsp/db";
 import {
   DAEMON_API_VERSION,
   GIT_REPOS_MAX,
+  GIT_SOURCE_DAEMON_API_VERSION,
   type DaemonGitRepo,
   type GitRepoInput,
   type RemoteGitSync,
@@ -28,6 +29,8 @@ export interface GitRepoRow {
   repository: string;
   branch: string;
   path: string;
+  /** Ordner im Repository; leer = das ganze Repository */
+  source: string;
   hasToken: boolean;
   clean: boolean;
   lastCommit: string | null;
@@ -43,7 +46,7 @@ export interface GitRepoOverview {
   daemonOutdated: boolean;
 }
 
-export type GitRepoError = "not_found" | "limit" | "daemon_outdated";
+export type GitRepoError = "not_found" | "limit" | "daemon_outdated" | "source_unsupported";
 
 export type GitRepoResult =
   { status: "ok"; daemon: DaemonFailure | null } | { status: "error"; error: GitRepoError };
@@ -54,6 +57,7 @@ function toRow(row: ServerGitRepo): GitRepoRow {
     repository: row.repository,
     branch: row.branch,
     path: row.path,
+    source: row.source,
     hasToken: row.token !== null,
     clean: row.clean,
     lastCommit: row.lastCommit,
@@ -79,6 +83,8 @@ export function daemonGitRepos(rows: readonly ServerGitRepo[]): DaemonGitRepo[] 
       repository: row.repository,
       branch: row.branch,
       path: row.path,
+      // Nur mitschicken, wenn gesetzt: ältere Daemons lehnen unbekannte Felder ab
+      ...(row.source ? { source: row.source } : {}),
       token,
       clean: row.clean,
     };
@@ -88,6 +94,11 @@ export function daemonGitRepos(rows: readonly ServerGitRepo[]): DaemonGitRepo[] 
 function daemonOutdated(apiVersion: number | null): boolean {
   // Unbekannt (noch keine Telemetrie) blockiert nicht; der Daemon lehnt eine Konfiguration notfalls selbst ab.
   return apiVersion !== null && apiVersion < Math.min(GIT_DAEMON_API_VERSION, DAEMON_API_VERSION);
+}
+
+/** Ein Ordner im Repository braucht API-Version 5; ein älterer Daemon würde die Konfiguration ablehnen. */
+function sourceUnsupported(source: string, apiVersion: number | null): boolean {
+  return source !== "" && apiVersion !== null && apiVersion < GIT_SOURCE_DAEMON_API_VERSION;
 }
 
 async function nodeApiVersion(serverId: string): Promise<number | null> {
@@ -127,8 +138,12 @@ export async function getGitRepo(access: ServerAccess, id: string): Promise<GitR
 }
 
 export async function createGitRepo(access: ServerAccess, input: GitRepoInput): Promise<GitRepoResult> {
-  if (daemonOutdated(await nodeApiVersion(access.server.id))) {
+  const apiVersion = await nodeApiVersion(access.server.id);
+  if (daemonOutdated(apiVersion)) {
     return { status: "error", error: "daemon_outdated" };
+  }
+  if (sourceUnsupported(input.source, apiVersion)) {
+    return { status: "error", error: "source_unsupported" };
   }
   const row = await db().$transaction(async (tx) => {
     const count = await tx.serverGitRepo.count({ where: { serverId: access.server.id } });
@@ -141,6 +156,7 @@ export async function createGitRepo(access: ServerAccess, input: GitRepoInput): 
         repository: input.repository,
         branch: input.branch,
         path: input.path,
+        source: input.source,
         token: input.token ? encryptSecret(input.token, env().APP_KEY) : null,
         clean: input.clean,
       },
@@ -155,7 +171,7 @@ export async function createGitRepo(access: ServerAccess, input: GitRepoInput): 
 
 /**
  * Ändert ein Repository. Leeres Token behält das gespeicherte, removeToken entfernt es. Ein anderes
- * Repository, ein anderer Branch oder Ordner setzt den gemeldeten Stand zurück.
+ * Repository, ein anderer Branch, Ziel- oder Quellordner setzt den gemeldeten Stand zurück.
  */
 export async function updateGitRepo(
   access: ServerAccess,
@@ -167,10 +183,17 @@ export async function updateGitRepo(
   if (!existing) {
     return { status: "error", error: "not_found" };
   }
+  if (
+    input.source !== existing.source &&
+    sourceUnsupported(input.source, await nodeApiVersion(access.server.id))
+  ) {
+    return { status: "error", error: "source_unsupported" };
+  }
   const moved =
     existing.repository !== input.repository ||
     existing.branch !== input.branch ||
-    existing.path !== input.path;
+    existing.path !== input.path ||
+    existing.source !== input.source;
   const token = input.token ? encryptSecret(input.token, env().APP_KEY) : removeToken ? null : existing.token;
   const row = await db().serverGitRepo.update({
     where: { id: existing.id },
@@ -178,6 +201,7 @@ export async function updateGitRepo(
       repository: input.repository,
       branch: input.branch,
       path: input.path,
+      source: input.source,
       token,
       clean: input.clean,
       ...(moved ? { lastCommit: null, lastSyncedAt: null, lastError: null } : {}),

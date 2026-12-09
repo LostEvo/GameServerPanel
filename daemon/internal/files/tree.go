@@ -3,18 +3,22 @@ package files
 import (
 	"compress/gzip"
 	"context"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"sort"
+	"strings"
 	"time"
 )
 
 // ExtractTarGz entpackt ein tar.gz aus einem Stream in den Ordner rawDest (nicht die Wurzel), mit denselben
-// Schutzregeln wie Decompress. strip entfernt führende Pfadteile je Eintrag. Mit replace enthält der Ordner
+// Schutzregeln wie Decompress. strip entfernt führende Pfadteile je Eintrag; ist subdir gesetzt, wird danach nur
+// dieser Ordner des Archivs übernommen (ohne den Ordner selbst). Fehlt er im Archiv, bleibt das Ziel unverändert.
+// Mit replace enthält der Ordner
 // danach genau den Inhalt des Archivs: Was nicht darin vorkommt, wird gelöscht – außer gesperrten Pfaden
 // (Denylist), die weder geschrieben noch gelöscht werden. Bei einem Fehler bleibt Fremdes stehen.
-func (f *Filesystem) ExtractTarGz(ctx context.Context, reader io.Reader, rawDest string, strip int, replace bool) (ArchiveResult, error) {
+func (f *Filesystem) ExtractTarGz(ctx context.Context, reader io.Reader, rawDest string, strip int, subdir string, replace bool) (ArchiveResult, error) {
 	dest, err := Clean(rawDest)
 	if err != nil {
 		return ArchiveResult{}, err
@@ -38,12 +42,17 @@ func (f *Filesystem) ExtractTarGz(ctx context.Context, reader io.Reader, rawDest
 		return ArchiveResult{}, ErrArchive
 	}
 	defer gz.Close()
-	x := &extractor{fs: f, root: root, dest: dest, limit: f.extractLimit(), modTimes: map[string]time.Time{}, strip: strip}
+	subdir = strings.Trim(strings.ReplaceAll(subdir, "\\", "/"), "/")
+	x := &extractor{fs: f, root: root, dest: dest, limit: f.extractLimit(), modTimes: map[string]time.Time{}, strip: strip, subdir: subdir}
 	if replace {
 		x.seen = map[string]bool{}
 	}
 	err = x.tar(ctx, gz)
 	f.quota.Adjust(x.written)
+	if err == nil && subdir != "" && x.matched == 0 {
+		// Ohne diese Prüfung würde replace den ganzen Zielordner leeren.
+		err = failure(ErrNotFound, fmt.Sprintf("Den Ordner %q gibt es im Repository nicht.", subdir))
+	}
 	if err == nil && replace {
 		err = f.removeUnseen(root, dest, x.seen)
 	}

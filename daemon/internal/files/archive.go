@@ -366,6 +366,9 @@ type extractor struct {
 	modTimes map[string]time.Time
 	// strip entfernt so viele führende Pfadteile je Eintrag (GitHub-Archive: "<owner>-<repo>-<sha>/").
 	strip int
+	// subdir: nur Einträge unter diesem Ordner (nach strip) übernehmen, ohne den Ordner selbst; matched zählt sie.
+	subdir  string
+	matched int
 	// seen sammelt geschriebene Pfade samt Elternordnern, wenn Fremdes danach entfernt werden soll.
 	seen map[string]bool
 }
@@ -532,6 +535,19 @@ func (x *extractor) target(name string) (string, error) {
 			return "", nil
 		}
 		name = parts[x.strip]
+	}
+	if x.subdir != "" {
+		trimmed := strings.TrimPrefix(name, "./")
+		if trimmed == x.subdir || trimmed == x.subdir+"/" {
+			x.matched++
+			return "", nil
+		}
+		if !strings.HasPrefix(trimmed, x.subdir+"/") {
+			// Anderer Teil des Repositories: bewusst nicht übernommen, also nicht "übergangen"
+			return "", nil
+		}
+		x.matched++
+		name = strings.TrimPrefix(trimmed, x.subdir+"/")
 	}
 	if name == "" || strings.HasPrefix(name, "/") || strings.ContainsRune(name, 0) || (len(name) > 1 && name[1] == ':') {
 		x.skipped++

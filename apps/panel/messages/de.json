@@ -146,7 +146,8 @@
     "githubRepository": "GitHub-Repository als owner/name oder github.com-Adresse angeben.",
     "githubBranch": "Ungültiger Branch- oder Tag-Name.",
     "githubPath": "Unterordner angeben, z. B. /addons/mein-addon (ohne „..“, nicht die Wurzel).",
-    "githubToken": "Das Token darf keine Leerzeichen enthalten."
+    "githubToken": "Das Token darf keine Leerzeichen enthalten.",
+    "githubSource": "Ungültiger Ordner im Repository: ohne „..“, höchstens 255 Zeichen."
   },
   "auth": {
     "login": {
@@ -2872,8 +2873,13 @@
         "forbidden": "Dazu fehlt dir die Berechtigung.",
         "not_found": "Das Repository ist nicht mehr verbunden.",
         "limit": "Es sind bereits alle erlaubten Repositories verbunden.",
-        "daemon_outdated": "Der Daemon auf der Node ist zu alt für den GitHub-Abgleich. Aktualisiere ihn zuerst."
-      }
+        "daemon_outdated": "Der Daemon auf der Node ist zu alt für den GitHub-Abgleich. Aktualisiere ihn zuerst.",
+        "source_unsupported": "Der Daemon auf der Node kann noch keinen einzelnen Ordner übernehmen. Aktualisiere ihn unter Admin → Updates."
+      },
+      "source": "Ordner im Repository",
+      "sourcePlaceholder": "leer = ganzes Repository",
+      "sourceHint": "Optional. Nur dieser Ordner wird übernommen, z. B. /gmod-server-files. Sein Inhalt landet direkt im Zielordner.",
+      "fromSource": "aus {source} →"
     }
   },
   "activity": {

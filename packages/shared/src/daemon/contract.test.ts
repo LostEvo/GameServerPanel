@@ -71,7 +71,11 @@ describe("Vertrag mit dem Go-Daemon", () => {
     const config = daemonServerConfigSchema.parse(contract("server-config"));
     expect(config.fileDenylist).toEqual(["*.secret", "/config/locked.cfg"]);
     expect(config.stop).toEqual({ type: "command", value: "stop" });
-    expect(config.git?.[0]).toMatchObject({ repository: "lostevo/mein-addon", clean: true });
+    expect(config.git?.[0]).toMatchObject({
+      repository: "lostevo/mein-addon",
+      source: "gmod-server-files",
+      clean: true,
+    });
   });
 
   it("Server-Antworten passen zu den Schemas", () => {

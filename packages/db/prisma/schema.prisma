@@ -704,6 +704,8 @@ model ServerGitRepo {
   branch       String    @default("") @db.VarChar(255)
   /// Zielordner relativ zum Server-Verzeichnis
   path         String    @db.VarChar(255)
+  /// Ordner im Repository, der übernommen wird; leer = das ganze Repository
+  source       String    @default("") @db.VarChar(255)
   /// verschlüsselt; null = öffentliches Repository
   token        String?   @db.Text
   /// Der Ordner spiegelt das Repository (andere Dateien darin werden entfernt)

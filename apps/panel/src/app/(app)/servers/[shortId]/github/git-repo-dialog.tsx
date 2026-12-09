@@ -26,6 +26,7 @@ export interface GitRepoFormValues {
   repository: string;
   branch: string;
   path: string;
+  source: string;
   hasToken: boolean;
   clean: boolean;
 }
@@ -89,6 +90,17 @@ export function GitRepoDialog({
               className="font-mono"
               defaultValue={repo?.branch}
               placeholder="main"
+              maxLength={255}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+          <Field name="source" label={t("source")} hint={t("sourceHint")} error={err("source")}>
+            <Input
+              {...fieldAria("source", err("source"), true)}
+              className="font-mono"
+              defaultValue={repo?.source ? `/${repo.source}` : undefined}
+              placeholder={t("sourcePlaceholder")}
               maxLength={255}
               autoComplete="off"
               spellCheck={false}

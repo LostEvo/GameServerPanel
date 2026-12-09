@@ -141,6 +141,10 @@ func TestDownloadLimitAndValidation(t *testing.T) {
 		repo("acme/x", "../main", ""),
 		{ID: "r1", Repository: "acme/x", Path: "/"},
 		{ID: "r1", Repository: "acme/x", Path: "a", Token: "zwei teile"},
+		{ID: "r1", Repository: "acme/x", Path: "a", Source: "/abs"},
+		{ID: "r1", Repository: "acme/x", Path: "a", Source: "a/../b"},
+		{ID: "r1", Repository: "acme/x", Path: "a", Source: "a//b"},
+		{ID: "r1", Repository: "acme/x", Path: "a", Source: "a\\b"},
 	} {
 		if _, err := client.Resolve(ctx, invalid); err == nil {
 			t.Errorf("%+v angenommen", invalid)

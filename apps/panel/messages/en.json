@@ -146,7 +146,8 @@
     "githubRepository": "Enter the GitHub repository as owner/name or a github.com address.",
     "githubBranch": "Invalid branch or tag name.",
     "githubPath": "Enter a subfolder, e.g. /addons/my-addon (no “..”, not the root).",
-    "githubToken": "The token must not contain spaces."
+    "githubToken": "The token must not contain spaces.",
+    "githubSource": "Invalid folder in repository: no “..”, at most 255 characters."
   },
   "auth": {
     "login": {
@@ -2872,8 +2873,13 @@
         "forbidden": "You lack the permission for this.",
         "not_found": "The repository is no longer connected.",
         "limit": "All allowed repositories are already connected.",
-        "daemon_outdated": "The daemon on the node is too old for GitHub sync. Update it first."
-      }
+        "daemon_outdated": "The daemon on the node is too old for GitHub sync. Update it first.",
+        "source_unsupported": "The daemon on this node cannot copy a single folder yet. Update it under Admin → Updates."
+      },
+      "source": "Folder in repository",
+      "sourcePlaceholder": "empty = whole repository",
+      "sourceHint": "Optional. Only this folder is copied, e.g. /gmod-server-files. Its contents go straight into the target folder.",
+      "fromSource": "from {source} →"
     }
   },
   "activity": {

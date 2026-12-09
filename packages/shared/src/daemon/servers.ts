@@ -46,6 +46,11 @@ export const daemonGitRepoSchema = z.object({
   branch: z.string().max(255),
   /** Unterordner im Server-Verzeichnis, nie die Wurzel */
   path: z.string().min(1).max(255),
+  /**
+   * Nur dieser Ordner des Repositories wird übernommen (ab API-Version 5). Fehlt bei einem ganzen Repository,
+   * damit ältere Daemons die Konfiguration weiter annehmen.
+   */
+  source: z.string().min(1).max(255).optional(),
   /** Leer = öffentliches Repository */
   token: z.string().max(512),
   /** Der Ordner spiegelt das Repository; andere Dateien darin werden entfernt */

@@ -78,12 +78,31 @@ export function normalizeGitPath(input: string): string | null {
   return path;
 }
 
+/**
+ * Ordner im Repository, der übernommen wird (leer = das ganze Repository). Gleiche Regeln wie der Zielordner,
+ * aber leer erlaubt. Liefert null bei ungültiger Eingabe.
+ */
+export function normalizeGitSource(input: string): string | null {
+  const value = input
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\/+|\/+$/g, "");
+  if (value === "" || value === ".") {
+    return "";
+  }
+  return normalizeGitPath(value);
+}
+
+/** Erste API-Version des Daemons, die nur einen Ordner des Repositories übernehmen kann */
+export const GIT_SOURCE_DAEMON_API_VERSION = 5;
+
 /** Eingabe im Formular; token leer beim Bearbeiten = gespeichertes Token behalten */
 export const gitRepoInputSchema = z
   .object({
     repository: z.string().trim().min(1, { error: "validation.required" }).max(300),
     branch: z.string().trim().max(255),
     path: z.string().trim().min(1, { error: "validation.required" }).max(255),
+    source: z.string().trim().max(255),
     token: z
       .string()
       .trim()
@@ -107,6 +126,11 @@ export const gitRepoInputSchema = z
       context.addIssue({ code: "custom", path: ["path"], message: "validation.githubPath" });
       return z.NEVER;
     }
-    return { repository: parsed.repository, branch, path, token: input.token, clean: input.clean };
+    const source = normalizeGitSource(input.source);
+    if (source === null) {
+      context.addIssue({ code: "custom", path: ["source"], message: "validation.githubSource" });
+      return z.NEVER;
+    }
+    return { repository: parsed.repository, branch, path, source, token: input.token, clean: input.clean };
   });
 export type GitRepoInput = z.output<typeof gitRepoInputSchema>;

@@ -52,6 +52,7 @@
     {
       "id": "cmgit0000000000000000001",
       "repository": "lostevo/mein-addon",
+      "source": "gmod-server-files",
       "branch": "main",
       "path": "garrysmod/addons/mein-addon",
       "token": "github_pat_test",

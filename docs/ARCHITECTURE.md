@@ -1026,7 +1026,11 @@ die Version `dev`.
   Node), Reihenfolge Branch → Tag; das Archiv aus `api.github.com/repos/{repo}/tarball/{sha}` (höchstens
   2 GiB gepackt, Entpacken über `os.Root` mit Denylist, Quota und ohne Symlinks). Heruntergeladen wird nur,
   wenn sich der Commit gegenüber `<data>/git/<uuid>.json` geändert hat oder der Ordner fehlt. „Spiegeln“
-  entfernt danach alles im Ordner, was nicht im Archiv war (gesperrte Pfade bleiben). Fehler halten den
+  entfernt danach alles im Ordner, was nicht im Archiv war (gesperrte Pfade bleiben). Mit `source`
+  („Ordner im Repository“, API-Version 5) werden nur Einträge unter diesem Ordner entpackt und das Präfix
+  abgeschnitten; fehlt der Ordner im Archiv, bleibt das Ziel unverändert und der Abgleich meldet einen
+  Fehler. Das Panel schickt `source` nur, wenn es gesetzt ist, und lehnt es bei Daemons < 5 ab
+  (`DisallowUnknownFields`). Fehler halten den
   Start nicht auf: Der Server startet mit dem bisherigen Stand, Konsole und Panel bekommen die Ursache.
 - **Meldung:** `POST /api/remote/servers/{uuid}/git` mit `{results: [{id, commit, changed, error, at}]}`
   (Vertrag `daemon/testdata/contract/server-git.json`, bis zu 5 Versuche im Hintergrund). Das Panel

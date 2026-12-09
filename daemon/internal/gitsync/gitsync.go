@@ -25,6 +25,8 @@ type Repo struct {
 	Branch string `json:"branch"`
 	// Path ist der Zielordner im Server-Verzeichnis (nie die Wurzel)
 	Path string `json:"path"`
+	// Source ist der Ordner im Repository, der übernommen wird; leer = das ganze Repository
+	Source string `json:"source,omitempty"`
 	// Token für private Repos (Fine-grained Token mit Lesezugriff); leer = öffentlich
 	Token string `json:"token"`
 	// Clean: Der Ordner spiegelt das Repo, andere Dateien darin werden entfernt
@@ -48,6 +50,8 @@ func (r Repo) Validate() error {
 		return fmt.Errorf("branch: ungültig %q", r.Branch)
 	case strings.TrimSpace(r.Path) == "" || strings.Trim(r.Path, "/") == "" || len(r.Path) > 255:
 		return errors.New("path: Unterordner erwartet")
+	case !validSource(r.Source):
+		return fmt.Errorf("source: ungültiger Ordner %q", r.Source)
 	case len(r.Token) > 512 || strings.ContainsAny(r.Token, " \r\n"):
 		return errors.New("token: ungültig")
 	}
@@ -240,3 +244,24 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 }
 
 func (b *limitedBody) Close() error { return b.closer.Close() }
+
+// validSource prüft den Ordner im Repository: leer oder ein relativer Pfad ohne "."/".."-Teile und Steuerzeichen.
+func validSource(source string) bool {
+	if source == "" {
+		return true
+	}
+	if len(source) > 255 || strings.HasPrefix(source, "/") || strings.HasSuffix(source, "/") {
+		return false
+	}
+	for _, part := range strings.Split(source, "/") {
+		if part == "" || part == "." || part == ".." {
+			return false
+		}
+	}
+	for _, r := range source {
+		if r < 0x20 || r == 0x7f || r == '\\' {
+			return false
+		}
+	}
+	return true
+}

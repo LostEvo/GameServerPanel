@@ -399,9 +399,11 @@ test.describe("Import aus Pelican", () => {
       dialog = page.getByRole("dialog");
       await expect(dialog.getByText("Ein Token ist gespeichert.", { exact: false })).toBeVisible();
       await dialog.locator("#branch").fill("");
+      await dialog.locator("#source").fill("/gmod-server-files/");
       await dialog.getByRole("switch", { name: "Ordner spiegelt das Repository" }).click();
       await dialog.getByRole("button", { name: "Speichern" }).click();
       await expect(page.getByText("Repository gespeichert.", { exact: false }).first()).toBeVisible();
+      await expect(row).toContainText("aus /gmod-server-files");
       await expect(row).toContainText("Standard-Branch");
       await expect(row).toContainText("Spiegeln");
       await expect(row).toContainText("Privat");

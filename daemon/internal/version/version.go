@@ -20,7 +20,8 @@ func String() string {
 //	2: Backups, Wiederherstellung, Transfers, Absturzmeldungen (Phase 2)
 //	3: GitHub-Repositories in der Server-Konfiguration ("git") und POST /api/remote/servers/{uuid}/git
 //	4: Update des Daemons per Panel (GET/POST /api/update, GET /api/remote/daemon/files/{name})
-const APIVersion = 4
+//	5: Ordner im Repository für GitHub-Repositories ("source" in "git")
+const APIVersion = 5
 
 // APIVersionHeader trägt APIVersion in jeder Antwort, damit das Panel auch bei unerwarteten Antworten
 // erkennt, ob der Daemon zu alt ist.
