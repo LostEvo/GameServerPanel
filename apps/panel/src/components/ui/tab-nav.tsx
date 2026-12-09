@@ -5,7 +5,7 @@ import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Segmentierte Tab-Leiste aus Links (Unterseiten statt clientseitiger Tabs). */
+/** Segmentierte Tab-Leiste aus Links (Unterseiten statt clientseitiger Tabs); bricht bei Platzmangel um. */
 export function TabNav({
   items,
   className,
@@ -16,8 +16,8 @@ export function TabNav({
 }) {
   const pathname = usePathname();
   return (
-    <nav className={cn("mb-6 overflow-x-auto", className)}>
-      <div className="inline-flex h-9 items-center gap-0.5 rounded-md border border-line bg-sunken p-0.5">
+    <nav className={cn("mb-6", className)}>
+      <div className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-md border border-line bg-sunken p-0.5">
         {items.map((item) => {
           const active =
             pathname === item.href || (item.prefix === true && pathname.startsWith(`${item.href}/`));
@@ -27,7 +27,7 @@ export function TabNav({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-full items-center rounded-[5px] px-3 text-sm font-medium whitespace-nowrap transition",
+                "inline-flex h-8 items-center rounded-[5px] px-3 text-sm font-medium whitespace-nowrap transition",
                 active ? "bg-surface-hover text-fg" : "text-fg-muted hover:text-fg",
               )}
             >

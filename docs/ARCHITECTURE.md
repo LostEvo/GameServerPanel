@@ -81,7 +81,7 @@ selbst dem DRM-Panel folgen. **Änderung: Indigo wird zum Orange des Caracal-Log
 - **Regeln:** flache Flächen, kein Glas, keine Verläufe. Pro Bereich genau ein gefüllter
   Akzent-Knopf. Status-Farben nur für Status. Satzanfang groß, außer bei den kleinen
   Abschnittslabels in der Seitenleiste.
-- **Layout:** feste Seitenleiste (248 px, einklappbar) mit Abschnitten, Inhaltsbreite max. 1120 px.
+- **Layout:** feste Seitenleiste (248 px, einklappbar) mit Abschnitten, Inhaltsbreite max. 1280 px.
   Die Server-Ansicht hat Tabs (Konsole, Dateien, Datenbanken, Zeitpläne, Benutzer, Backups,
   Netzwerk, Startparameter, Einstellungen, Aktivität, Logs).
 - **shadcn/ui:** Die Komponenten werden in `components/ui` erzeugt und auf diese Tokens umgestellt

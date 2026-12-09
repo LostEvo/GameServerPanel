@@ -65,6 +65,6 @@ aus der shadcn-CLI müssen angepasst werden: `bg-primary` → `bg-accent-fill`, 
 
 ## Layout
 
-Feste Seitenleiste 248 px (eingeklappt 64 px, Zustand im Cookie `gsp_sidebar`), Inhalt max. 1120 px.
+Feste Seitenleiste 248 px (eingeklappt 64 px, Zustand im Cookie `gsp_sidebar`), Inhalt max. 1280 px.
 Unter 1024 px Kopfzeile mit ausfahrbarer Navigation. Neue Seiten werden in
 `components/layout/nav-config.ts` eingetragen.

@@ -124,7 +124,7 @@ export function ShellFrame({
           collapsed ? "lg:pl-(--sidebar-width-collapsed)" : "lg:pl-(--sidebar-width)",
         )}
       >
-        <div className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-20 sm:px-6 lg:px-8 lg:pt-8">
+        <div className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-20 sm:px-6 lg:px-8 lg:pt-8">
           {children}
         </div>
       </main>
