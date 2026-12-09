@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireAdminPermission } from "@/server/auth/guards";
 import { listImportRuns } from "@/server/services/pelican-import";
 import { NewImportForm } from "./new-import-form";
+import { PANEL_LABELS } from "./panel-label";
 import { RUN_STATUS_TONE } from "./status";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -66,6 +67,7 @@ export default async function AdminImportPage() {
                       >
                         {run.sourceUrl}
                       </Link>
+                      <span className="ml-2 text-xs text-fg-muted">{PANEL_LABELS[run.panel]}</span>
                     </TableCell>
                     <TableCell>
                       <Badge tone={RUN_STATUS_TONE[run.status]}>{t(`runStatus.${run.status}`)}</Badge>

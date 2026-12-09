@@ -78,6 +78,53 @@ export const pelicanEggSchema = z.object({
 });
 export type PelicanEgg = z.infer<typeof pelicanEggSchema>;
 
+/** Nest aus Pterodactyl (GET /api/application/nests). */
+export const pterodactylNestSchema = z.object({ id, name: z.string() });
+
+const pterodactylEggVariableSchema = z.object({
+  name: z.string(),
+  description: z.string().nullish(),
+  env_variable: z.string(),
+  default_value: z.union([z.string(), z.number()]).nullish(),
+  user_viewable: z.union([z.boolean(), z.number()]).nullish(),
+  user_editable: z.union([z.boolean(), z.number()]).nullish(),
+  rules: z.string().nullish(),
+});
+
+/** Ziel einer Vererbung ("extends"): Pterodactyl liefert die ID eines anderen Eggs oder null. */
+const extendsId = z.union([id, z.string().regex(/^\d+$/).transform(Number)]).nullish();
+
+/**
+ * Egg aus Pterodactyl (GET /api/application/nests/{nest}/eggs?include=variables). Einen Export wie bei
+ * Pelican gibt es dort nicht; die Datei im Format PTDL_v2 baut pterodactylEggExport daraus.
+ */
+export const pterodactylEggSchema = pelicanEggSchema.extend({
+  description: z.string().nullish(),
+  docker_image: z.string().nullish(),
+  docker_images: z.record(z.string(), z.string()).nullish(),
+  startup: z.string().nullish(),
+  config: z
+    .object({
+      files: z.unknown().optional(),
+      startup: z.unknown().optional(),
+      logs: z.unknown().optional(),
+      stop: z.string().nullish(),
+      file_denylist: z.array(z.string()).nullish(),
+      extends: extendsId,
+    })
+    .nullish(),
+  script: z
+    .object({
+      install: z.string().nullish(),
+      entry: z.string().nullish(),
+      container: z.string().nullish(),
+      extends: extendsId,
+    })
+    .nullish(),
+  relationships: z.object({ variables: pelicanList(pterodactylEggVariableSchema).optional() }).optional(),
+});
+export type PterodactylEgg = z.infer<typeof pterodactylEggSchema>;
+
 const pelicanServerVariableSchema = z.object({
   env_variable: z.string(),
   server_value: z.string().nullish(),
@@ -150,8 +197,13 @@ export interface PelicanEggExport extends PelicanEgg {
   exportError: string | null;
 }
 
-/** Alles, was das Panel beim Lesen aus Pelican holt; wird im ImportRun gespeichert. */
+/** Welches Panel geantwortet hat; Pterodactyl hat dieselbe API, aber Eggs nur unter /nests. */
+export type ImportSourcePanel = "pelican" | "pterodactyl";
+
+/** Alles, was das Panel beim Lesen aus Pelican bzw. Pterodactyl holt; wird im ImportRun gespeichert. */
 export interface PelicanSnapshot {
+  /** Fehlt bei Läufen, die vor der Pterodactyl-Unterstützung gespeichert wurden (= Pelican) */
+  source?: ImportSourcePanel;
   url: string;
   fetchedAt: string;
   users: PelicanUser[];
@@ -161,6 +213,7 @@ export interface PelicanSnapshot {
 }
 
 export const pelicanSnapshotSchema: z.ZodType<PelicanSnapshot> = z.object({
+  source: z.enum(["pelican", "pterodactyl"]).optional(),
   url: z.string(),
   fetchedAt: z.string(),
   users: z.array(pelicanUserSchema),

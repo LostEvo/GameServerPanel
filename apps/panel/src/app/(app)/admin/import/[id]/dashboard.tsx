@@ -15,8 +15,9 @@ import { Notice } from "@/components/ui/notice";
 import { Progress } from "@/components/ui/progress";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { ImportDashboard, ImportDashboardRow } from "@/server/services/pelican-import";
+import type { ImportDashboard, ImportDashboardRow, ImportPanel } from "@/server/services/pelican-import";
 import { completeImportAction, moveFilesAction } from "../actions";
+import { withPanelValues } from "../panel-label";
 
 /** Während Dateien verschoben werden, fragt die Seite häufiger nach. */
 const BUSY_REFRESH_MS = 2000;
@@ -56,8 +57,18 @@ const FILE_STATE_TONE: Record<FileState, "neutral" | "info" | "positive" | "warn
   done: "positive",
 };
 
-function RowActions({ runId, row, running }: { runId: string; row: ImportDashboardRow; running: boolean }) {
-  const t = useTranslations("admin.import.dashboard");
+function RowActions({
+  runId,
+  row,
+  running,
+  panel,
+}: {
+  runId: string;
+  row: ImportDashboardRow;
+  running: boolean;
+  panel: ImportPanel;
+}) {
+  const t = withPanelValues(useTranslations("admin.import.dashboard"), panel);
   const tc = useTranslations("common");
   if (!running || !row.serverId || !row.daemon) {
     return null;
@@ -110,7 +121,7 @@ function RowActions({ runId, row, running }: { runId: string; row: ImportDashboa
 
 /** Übersicht nach dem Übernehmen: Dateien je Server aus Pelican holen, zurückgeben, Lauf abschließen. */
 export function ImportDashboardView({ dashboard }: { dashboard: ImportDashboard }) {
-  const t = useTranslations("admin.import.dashboard");
+  const t = withPanelValues(useTranslations("admin.import.dashboard"), dashboard.panel);
   const tc = useTranslations("common");
   const tStatus = useTranslations("servers.states");
   const format = useFormatter();
@@ -292,7 +303,7 @@ export function ImportDashboardView({ dashboard }: { dashboard: ImportDashboard 
                     )}
                   </TableCell>
                   <TableCell className="align-top">
-                    <RowActions runId={dashboard.id} row={row} running={running} />
+                    <RowActions runId={dashboard.id} row={row} running={running} panel={dashboard.panel} />
                   </TableCell>
                 </TableRow>
               );

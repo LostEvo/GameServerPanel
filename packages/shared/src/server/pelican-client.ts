@@ -5,13 +5,20 @@ import {
   pelicanNodeSchema,
   pelicanServerSchema,
   pelicanUserSchema,
+  pterodactylEggSchema,
+  pterodactylNestSchema,
+  type ImportSourcePanel,
+  type PelicanEgg,
   type PelicanEggExport,
   type PelicanSnapshot,
+  type PterodactylEgg,
 } from "../pelican/api";
+import { pterodactylEggExport } from "../pelican/pterodactyl";
 
 /**
- * Liest eine Pelican-Installation über die Application-API (nur lesend: GET). Nutzer, Nodes, Eggs
- * (mit Export im PLCN-Format) und Server mit Allocations, Variablen und Sub-Usern.
+ * Liest eine Pelican- oder Pterodactyl-Installation über die Application-API (nur lesend: GET). Nutzer,
+ * Nodes, Eggs (mit Export im PLCN- bzw. PTDL_v2-Format) und Server mit Allocations, Variablen und
+ * Sub-Usern. Beide Panels haben dieselbe API; nur Eggs liegen bei Pterodactyl unter /nests.
  */
 
 export type PelicanErrorKind =
@@ -192,6 +199,35 @@ class PelicanClient {
 }
 
 /**
+ * Pelican kennt /api/application/eggs, Pterodactyl nicht (dort 404, Eggs nur je Nest). Ein Key ohne
+ * Rechte fällt schon hier mit 401/403 auf.
+ */
+async function detectPanel(client: PelicanClient): Promise<ImportSourcePanel> {
+  const { status } = await client.get("/api/application/eggs?per_page=1", true);
+  if (status === 404) {
+    const nests = await client.get("/api/application/nests?per_page=1", true);
+    if (nests.status === 200) {
+      return "pterodactyl";
+    }
+  }
+  return "pelican";
+}
+
+/** Alle Eggs aus Pterodactyl, je Nest, mit Variablen. */
+async function pterodactylEggs(client: PelicanClient): Promise<PterodactylEgg[]> {
+  const nests = await client.list("nests", pterodactylNestSchema);
+  const eggs: PterodactylEgg[] = [];
+  for (const nest of nests) {
+    eggs.push(...(await client.list(`nests/${nest.id}/eggs`, pterodactylEggSchema, "variables")));
+  }
+  return eggs;
+}
+
+function eggSummary(egg: PelicanEgg): PelicanEgg {
+  return { id: egg.id, uuid: egg.uuid, name: egg.name, author: egg.author };
+}
+
+/**
  * Liest alles, was der Import braucht. Egg-Exporte werden nur für Eggs geholt, die ein Server nutzt.
  * `baseUrl` ist die Adresse des Panels ohne /api (siehe pelicanUrlSchema).
  */
@@ -201,22 +237,33 @@ export async function fetchPelicanSnapshot(
   options: PelicanClientOptions = {},
 ): Promise<PelicanSnapshot> {
   const client = new PelicanClient(baseUrl, apiKey, options);
-  // Nacheinander: Pelican drosselt die API (Standard 240 Anfragen pro Minute)
+  // Nacheinander: Pelican und Pterodactyl drosseln die API (Standard 240 Anfragen pro Minute)
+  const source = await detectPanel(client);
   const users = await client.list("users", pelicanUserSchema);
   const nodes = await client.list("nodes", pelicanNodeSchema);
-  const eggList = await client.list("eggs", pelicanEggSchema);
   const servers = await client.list("servers", pelicanServerSchema, "allocations,variables,subusers");
   const used = new Set(servers.map((server) => server.egg));
   const eggs: PelicanEggExport[] = [];
-  for (const egg of eggList) {
-    if (used.has(egg.id)) {
-      const exported = await client.eggExport(egg.id);
-      eggs.push({ ...egg, exportText: exported.text, exportError: exported.error });
-    } else {
-      eggs.push({ ...egg, exportText: null, exportError: null });
+  if (source === "pterodactyl") {
+    const eggList = await pterodactylEggs(client);
+    const byId = new Map(eggList.map((egg) => [egg.id, egg]));
+    for (const egg of eggList) {
+      const exportText = used.has(egg.id) ? pterodactylEggExport(egg, byId) : null;
+      eggs.push({ ...eggSummary(egg), exportText, exportError: null });
+    }
+  } else {
+    const eggList = await client.list("eggs", pelicanEggSchema);
+    for (const egg of eggList) {
+      if (used.has(egg.id)) {
+        const exported = await client.eggExport(egg.id);
+        eggs.push({ ...egg, exportText: exported.text, exportError: exported.error });
+      } else {
+        eggs.push({ ...egg, exportText: null, exportError: null });
+      }
     }
   }
   return {
+    source,
     url: baseUrl,
     fetchedAt: (options.now?.() ?? new Date()).toISOString(),
     users,

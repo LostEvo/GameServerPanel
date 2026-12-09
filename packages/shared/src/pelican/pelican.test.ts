@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { fetchPelicanSnapshot, PelicanError } from "../server/pelican-client";
 import type { PelicanSnapshot } from "./api";
 import { pelicanUrlSchema } from "./api";
-import { PELICAN_FIXTURE_KEY, PELICAN_FIXTURE_SERVERS, pelicanFixtureResponse } from "./fixture";
+import { parseEggFile } from "../eggs/transfer";
+import {
+  PELICAN_FIXTURE_KEY,
+  PELICAN_FIXTURE_SERVERS,
+  pelicanFixtureResponse,
+  type FixturePanel,
+} from "./fixture";
 import { mapPelicanPermissions } from "./permissions";
 import {
   buildImportPlan,
@@ -17,7 +23,11 @@ import {
 const BASE = "https://pelican.example";
 
 /** fetch gegen die Fixture-Installation; zählt die Anfragen. */
-function fixtureFetch(key = PELICAN_FIXTURE_KEY, log: string[] = []): typeof fetch {
+function fixtureFetch(
+  key = PELICAN_FIXTURE_KEY,
+  log: string[] = [],
+  panel: FixturePanel = "pelican",
+): typeof fetch {
   return (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const headers = new Headers(init?.headers);
@@ -27,6 +37,7 @@ function fixtureFetch(key = PELICAN_FIXTURE_KEY, log: string[] = []): typeof fet
       `${url.pathname}${url.search}`,
       headers.get("authorization"),
       key,
+      panel,
     );
     return Promise.resolve(
       new Response(response.body, {
@@ -104,6 +115,47 @@ describe("Pelican-Client", () => {
     expect(log).toContain(
       "/api/application/servers?page=1&per_page=100&include=allocations%2Cvariables%2Csubusers",
     );
+  });
+
+  it("erkennt Pterodactyl und baut Egg-Dateien mit aufgelöster Vererbung", async () => {
+    const log: string[] = [];
+    const result = await fetchPelicanSnapshot(BASE, PELICAN_FIXTURE_KEY, {
+      fetchImpl: fixtureFetch(PELICAN_FIXTURE_KEY, log, "pterodactyl"),
+    });
+    expect(result.source).toBe("pterodactyl");
+    expect(result.servers).toHaveLength(3);
+    expect(log).toContain("/api/application/nests/2/eggs?page=1&per_page=100&include=variables");
+    expect(log.some((entry) => entry.includes("/export"))).toBe(false);
+    const eggs = Object.fromEntries(result.eggs.map((egg) => [egg.id, egg]));
+    expect(Object.keys(eggs).sort()).toEqual(["3", "7", "9"]);
+
+    const gmod = parseEggFile(eggs[3]?.exportText ?? "");
+    expect(gmod.ok && gmod.format).toBe("PTDL_v2");
+    expect(gmod.ok && gmod.egg).toMatchObject({
+      name: "Garry's Mod",
+      stopCommand: "quit",
+      startupDetection: { done: "gameserver Steam ID" },
+      installContainer: "ghcr.io/pterodactyl/installers:debian",
+    });
+    expect(gmod.ok && gmod.egg.variables[0]).toMatchObject({
+      envName: "SRCDS_MAP",
+      defaultValue: "gm_flatgrass",
+    });
+
+    const valheim = parseEggFile(eggs[7]?.exportText ?? "");
+    expect(valheim.ok).toBe(true);
+    expect(valheim.ok && valheim.egg).toMatchObject({
+      stopCommand: "^C",
+      startupDetection: { done: "Game server connected" },
+      configFiles: { "server.cfg": { parser: "file" } },
+      installScript: "#!/bin/bash\necho steam\n",
+      dockerImages: { "ghcr.io/parkervcp/games:valheim": "ghcr.io/parkervcp/games:valheim" },
+    });
+    expect(valheim.ok && valheim.egg.variables.map((variable) => variable.envName)).toEqual([
+      "SERVER_NAME",
+      "WORLD",
+    ]);
+    expect(await snapshot()).toMatchObject({ source: "pelican" });
   });
 
   it("meldet falsche Keys und Adressen verständlich", async () => {

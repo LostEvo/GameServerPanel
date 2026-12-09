@@ -46,9 +46,18 @@ import { syncConfig, toDaemonFailure, type DaemonFailure } from "./servers";
  * 5. completeImportRun schließt den Lauf ab; danach gibt es keinen Rückweg zu Pelican mehr.
  */
 
-export const IMPORT_SOURCE = "pelican";
-/** Nest für Eggs, die 1:1 aus Pelican übernommen werden */
-export const IMPORT_NEST_NAME = "Pelican";
+/** Quellen, deren Läufe dieser Import verwaltet (ImportRun.source); beide haben dieselbe API. */
+export const IMPORT_SOURCES = ["pelican", "pterodactyl"] as const;
+export type ImportPanel = (typeof IMPORT_SOURCES)[number];
+
+function importPanel(source: string): ImportPanel {
+  return source === "pterodactyl" ? "pterodactyl" : "pelican";
+}
+/** Nest für Eggs, die 1:1 aus dem alten Panel übernommen werden */
+export const IMPORT_NEST_NAMES: Record<ImportPanel, string> = {
+  pelican: "Pelican",
+  pterodactyl: "Pterodactyl",
+};
 
 // ───────────────────────────── Gespeicherte Daten ─────────────────────────────
 
@@ -117,6 +126,7 @@ export type PelicanReadResult =
 
 export interface ImportRunListItem {
   id: string;
+  panel: ImportPanel;
   status: ImportStatus;
   sourceUrl: string;
   servers: number;
@@ -126,7 +136,7 @@ export interface ImportRunListItem {
 
 export async function listImportRuns(): Promise<ImportRunListItem[]> {
   const runs = await db().importRun.findMany({
-    where: { source: IMPORT_SOURCE },
+    where: { source: { in: [...IMPORT_SOURCES] } },
     orderBy: { createdAt: "desc" },
     take: 50,
   });
@@ -140,6 +150,7 @@ export async function listImportRuns(): Promise<ImportRunListItem[]> {
     }
     return {
       id: run.id,
+      panel: importPanel(run.source),
       status: run.status,
       sourceUrl: run.sourceUrl,
       servers,
@@ -171,7 +182,7 @@ export async function readPelican(
   const choices = defaultChoices(snapshot, context);
   const run = await db().importRun.create({
     data: {
-      source: IMPORT_SOURCE,
+      source: snapshot.source ?? "pelican",
       sourceUrl: snapshot.url.slice(0, 512),
       status: "PREVIEW",
       mapping: toJson({ choices, created: null } satisfies Mapping),
@@ -190,6 +201,7 @@ export async function readPelican(
     ip: meta.ip,
     properties: {
       runId: run.id,
+      panel: snapshot.source ?? "pelican",
       url: snapshot.url,
       servers: snapshot.servers.length,
       users: snapshot.users.length,
@@ -243,6 +255,7 @@ async function planContext(client: Client): Promise<PlanContext> {
 
 export interface ImportPreview {
   id: string;
+  panel: ImportPanel;
   sourceUrl: string;
   fetchedAt: string;
   createdAt: Date;
@@ -274,6 +287,7 @@ export interface ImportDashboardRow {
 
 export interface ImportDashboard {
   id: string;
+  panel: ImportPanel;
   status: ImportStatus;
   sourceUrl: string;
   createdAt: Date;
@@ -292,7 +306,7 @@ export type ImportRunView =
 
 async function loadRun(id: string) {
   const run = await db().importRun.findUnique({ where: { id } });
-  if (!run || run.source !== IMPORT_SOURCE) {
+  if (!run || !(IMPORT_SOURCES as readonly string[]).includes(run.source)) {
     return null;
   }
   return run;
@@ -325,7 +339,7 @@ export async function getImportRun(id: string): Promise<ImportRunView | null> {
 }
 
 async function buildPreview(
-  run: { id: string; sourceUrl: string; createdAt: Date },
+  run: { id: string; source: string; sourceUrl: string; createdAt: Date },
   report: z.infer<typeof previewReportSchema>,
   choices: ImportChoices,
 ): Promise<ImportPreview> {
@@ -335,6 +349,7 @@ async function buildPreview(
   const { snapshot } = report;
   return {
     id: run.id,
+    panel: importPanel(run.source),
     sourceUrl: run.sourceUrl,
     fetchedAt: snapshot.fetchedAt,
     createdAt: run.createdAt,
@@ -362,7 +377,7 @@ async function buildPreview(
  * Server freigegeben (bzw. gesperrt, wenn er in Pelican gesperrt war).
  */
 async function buildDashboard(
-  run: { id: string; status: ImportStatus; sourceUrl: string; createdAt: Date },
+  run: { id: string; source: string; status: ImportStatus; sourceUrl: string; createdAt: Date },
   report: z.infer<typeof appliedReportSchema>,
   created: CreatedServer[],
 ): Promise<ImportDashboard> {
@@ -415,6 +430,7 @@ async function buildDashboard(
   );
   return {
     id: run.id,
+    panel: importPanel(run.source),
     status: run.status,
     sourceUrl: run.sourceUrl,
     createdAt: run.createdAt,
@@ -492,7 +508,7 @@ export async function saveImportChoices(id: string, input: ImportChoices): Promi
 /** Verwirft einen Lauf in der Vorschau (mit den hinterlegten Passwort-Hashes). */
 export async function discardImportRun(actor: CurrentSession, id: string): Promise<ImportResult> {
   const deleted = await db().importRun.deleteMany({
-    where: { id, source: IMPORT_SOURCE, status: "PREVIEW" },
+    where: { id, source: { in: [...IMPORT_SOURCES] }, status: "PREVIEW" },
   });
   if (deleted.count === 0) {
     return { ok: false, error: (await loadRun(id)) ? "invalid_state" : "not_found" };
@@ -538,17 +554,18 @@ async function freeEggName(tx: Prisma.TransactionClient, nestId: string, name: s
   }
 }
 
-async function importNest(tx: Prisma.TransactionClient): Promise<string> {
-  const existing = await tx.nest.findUnique({ where: { name: IMPORT_NEST_NAME }, select: { id: true } });
+async function importNest(tx: Prisma.TransactionClient, panel: ImportPanel): Promise<string> {
+  const name = IMPORT_NEST_NAMES[panel];
+  const existing = await tx.nest.findUnique({ where: { name }, select: { id: true } });
   if (existing) {
     return existing.id;
   }
   const nest = await tx.nest.create({
     data: {
       uuid: randomUUID(),
-      name: IMPORT_NEST_NAME,
-      author: "import@pelican",
-      description: "Eggs, die beim Import aus Pelican übernommen wurden.",
+      name,
+      author: `import@${panel}`,
+      description: `Eggs, die beim Import aus ${name} übernommen wurden.`,
     },
     select: { id: true },
   });
@@ -646,7 +663,7 @@ export async function applyImport(
           if (!parsed.ok) {
             throw new ApplyAbort("not_ready", egg.name);
           }
-          nestId ??= await importNest(tx);
+          nestId ??= await importNest(tx, importPanel(run.source));
           const definition = { ...parsed.egg, name: await freeEggName(tx, nestId, parsed.egg.name) };
           const uuidTaken =
             definition.uuid !== null && (await tx.egg.count({ where: { uuid: definition.uuid } })) > 0;

@@ -5,6 +5,7 @@ import {
   PELICAN_FIXTURE_KEY,
   PELICAN_FIXTURE_SERVERS,
   pelicanFixtureResponse,
+  type FixturePanel,
 } from "../../packages/shared/src/pelican/fixture";
 
 export { PELICAN_FIXTURE_KEY };
@@ -17,10 +18,10 @@ export interface FakePelican {
 }
 
 /**
- * Pelican-Application-API mit den Testdaten aus @gsp/shared (pelican/fixture.ts) auf einem freien Port.
+ * Pelican- bzw. Pterodactyl-Application-API mit den Testdaten aus @gsp/shared (pelican/fixture.ts) auf einem freien Port.
  * Die Server-UUIDs werden pro Lauf ersetzt, damit wiederholte Läufe neue Server anlegen können.
  */
-export async function startFakePelican(): Promise<FakePelican> {
+export async function startFakePelican(panel: FixturePanel = "pelican"): Promise<FakePelican> {
   const uuids = {
     gmod: randomUUID(),
     valheim: randomUUID(),
@@ -34,6 +35,8 @@ export async function startFakePelican(): Promise<FakePelican> {
       request.method ?? "GET",
       request.url ?? "/",
       request.headers.authorization ?? null,
+      PELICAN_FIXTURE_KEY,
+      panel,
     );
     let body = result.body;
     for (const [from, to] of replacements) {

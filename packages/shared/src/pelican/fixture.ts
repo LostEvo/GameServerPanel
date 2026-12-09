@@ -160,6 +160,123 @@ const eggs = [
   },
 ];
 
+/**
+ * Dieselben Eggs, wie Pterodactyl sie unter /nests/{nest}/eggs?include=variables liefert. Valheim erbt
+ * Konfiguration und Installationsskript vom Basis-Egg (ID 9), das bei Pelican das kaputte Egg ist.
+ */
+function eggVariables(entries: object[]) {
+  return { object: "list", data: entries.map((entry) => ({ object: "egg_variable", attributes: entry })) };
+}
+
+const pterodactylEggs: Record<number, object[]> = {
+  1: [
+    {
+      id: 3,
+      uuid: GMOD_EGG_UUID,
+      name: "Garry's Mod",
+      nest: 1,
+      author: "support@pterodactyl.io",
+      description: "Garry's Mod",
+      docker_image: "ghcr.io/pterodactyl/games:source",
+      docker_images: { "ghcr.io/pterodactyl/games:source": "ghcr.io/pterodactyl/games:source" },
+      config: {
+        files: {},
+        startup: { done: "gameserver Steam ID" },
+        stop: "quit",
+        logs: {},
+        file_denylist: [],
+        extends: null,
+      },
+      startup: "./srcds_run -game garrysmod -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}}",
+      script: {
+        privileged: true,
+        install: "#!/bin/bash\necho gmod\n",
+        entry: "bash",
+        container: "ghcr.io/pterodactyl/installers:debian",
+        extends: null,
+      },
+      ...timestamps,
+      relationships: {
+        variables: eggVariables([
+          {
+            id: 11,
+            egg_id: 3,
+            name: "Map",
+            description: "Startkarte",
+            env_variable: "SRCDS_MAP",
+            default_value: "gm_flatgrass",
+            user_viewable: true,
+            user_editable: true,
+            rules: "required|string|alpha_dash",
+          },
+        ]),
+      },
+    },
+  ],
+  2: [
+    {
+      id: 7,
+      uuid: valheimExport.uuid,
+      name: "Valheim",
+      nest: 2,
+      author: "eggs@pelican.example",
+      description: "Valheim Dedicated Server",
+      docker_image: "ghcr.io/parkervcp/games:valheim",
+      config: { files: null, startup: null, stop: null, logs: null, file_denylist: [], extends: 9 },
+      startup: './valheim_server.x86_64 -name "{{SERVER_NAME}}" -port {{SERVER_PORT}} -world "{{WORLD}}"',
+      script: { privileged: true, install: null, entry: null, container: null, extends: 9 },
+      ...timestamps,
+      relationships: {
+        variables: eggVariables(
+          valheimExport.variables.map((variable, index) => ({
+            id: 20 + index,
+            egg_id: 7,
+            name: variable.name,
+            description: variable.description,
+            env_variable: variable.env_variable,
+            default_value: variable.default_value,
+            user_viewable: 1,
+            user_editable: 1,
+            rules: variable.rules.join("|"),
+          })),
+        ),
+      },
+    },
+    {
+      id: 9,
+      uuid: "0b1c2d3e-4f50-4617-8829-3a4b5c6d7e8f",
+      name: "Steam-Basis",
+      nest: 2,
+      author: "eggs@pelican.example",
+      description: null,
+      docker_images: { Debian: "ghcr.io/parkervcp/games:debian" },
+      config: {
+        files: { "server.cfg": { parser: "file", find: { port: "{{server.build.default.port}}" } } },
+        startup: { done: "Game server connected" },
+        stop: "^C",
+        logs: {},
+        file_denylist: [],
+        extends: null,
+      },
+      startup: "./start.sh",
+      script: {
+        privileged: true,
+        install: "#!/bin/bash\necho steam\n",
+        entry: "bash",
+        container: "ghcr.io/parkervcp/installers:debian",
+        extends: null,
+      },
+      ...timestamps,
+      relationships: { variables: eggVariables([]) },
+    },
+  ],
+};
+
+const pterodactylNests = [
+  { id: 1, uuid: "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Source Engine", ...timestamps },
+  { id: 2, uuid: "22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Steam", ...timestamps },
+];
+
 function allocation(id: number, port: number, extra: { alias?: string | null; notes?: string | null } = {}) {
   return {
     object: "allocation",
@@ -348,15 +465,34 @@ function paginated(object: string, entries: object[], url: URL): FixtureResponse
   });
 }
 
+export type FixturePanel = "pelican" | "pterodactyl";
+
+/** Eggs wie bei Pterodactyl: nur je Nest, /eggs gibt es nicht. */
+function pterodactylResponse(path: string, url: URL): FixtureResponse | null {
+  if (path === "/api/application/nests") {
+    return paginated("nest", pterodactylNests, url);
+  }
+  const match = /^\/api\/application\/nests\/(\d+)\/eggs$/.exec(path);
+  if (match) {
+    const entries = pterodactylEggs[Number(match[1])];
+    return entries ? paginated("egg", entries, url) : null;
+  }
+  if (path.startsWith("/api/application/eggs")) {
+    return json(404, { errors: [{ code: "NotFoundHttpException", status: "404" }] });
+  }
+  return null;
+}
+
 /**
- * Beantwortet eine Anfrage an die Application-API wie Pelican. Ohne passenden Bearer-Token: 401.
- * `pathAndQuery` ist z. B. "/api/application/servers?page=2&per_page=1".
+ * Beantwortet eine Anfrage an die Application-API wie Pelican bzw. Pterodactyl (`panel`). Ohne
+ * passenden Bearer-Token: 401. `pathAndQuery` ist z. B. "/api/application/servers?page=2&per_page=1".
  */
 export function pelicanFixtureResponse(
   method: string,
   pathAndQuery: string,
   authorization: string | null,
   key = PELICAN_FIXTURE_KEY,
+  panel: FixturePanel = "pelican",
 ): FixtureResponse {
   const url = new URL(pathAndQuery, "http://pelican.invalid");
   if (authorization !== `Bearer ${key}`) {
@@ -368,6 +504,12 @@ export function pelicanFixtureResponse(
     return json(405, { errors: [{ code: "MethodNotAllowedHttpException", status: "405" }] });
   }
   const path = url.pathname.replace(/\/+$/, "");
+  if (panel === "pterodactyl") {
+    const response = pterodactylResponse(path, url);
+    if (response) {
+      return response;
+    }
+  }
   switch (path) {
     case "/api/application/users":
       return paginated("user", users, url);

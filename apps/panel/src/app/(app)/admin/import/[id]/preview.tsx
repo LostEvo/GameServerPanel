@@ -14,8 +14,9 @@ import { Notice } from "@/components/ui/notice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { ImportPreview } from "@/server/services/pelican-import";
+import type { ImportPanel, ImportPreview } from "@/server/services/pelican-import";
 import { applyImportAction, discardImportAction, saveImportChoicesAction } from "../actions";
+import { withPanelValues } from "../panel-label";
 
 const NONE = "none";
 const IMPORT = "import";
@@ -37,8 +38,16 @@ function parseEggValue(value: string): ImportChoices["eggs"][string] {
   return null;
 }
 
-function IssueList({ errors, warnings }: { errors: PlanIssue[]; warnings: PlanWarning[] }) {
-  const t = useTranslations("admin.import");
+function IssueList({
+  errors,
+  warnings,
+  panel,
+}: {
+  errors: PlanIssue[];
+  warnings: PlanWarning[];
+  panel: ImportPanel;
+}) {
+  const t = withPanelValues(useTranslations("admin.import"), panel);
   if (errors.length === 0 && warnings.length === 0) {
     return <span className="text-fg-faint">–</span>;
   }
@@ -77,7 +86,7 @@ function IssueList({ errors, warnings }: { errors: PlanIssue[]; warnings: PlanWa
 
 /** Vorschau eines Laufs: Zuordnungen wählen, Ergebnis prüfen, übernehmen oder verwerfen. */
 export function ImportPreviewView({ preview }: { preview: ImportPreview }) {
-  const t = useTranslations("admin.import");
+  const t = withPanelValues(useTranslations("admin.import"), preview.panel);
   const tc = useTranslations("common");
   const [choices, setChoices] = useState<ImportChoices>(preview.choices);
   const [saving, startSaving] = useTransition();
@@ -313,7 +322,7 @@ export function ImportPreviewView({ preview }: { preview: ImportPreview }) {
                   </TableCell>
                   <TableCell className="align-top">
                     {server.include ? (
-                      <IssueList errors={server.errors} warnings={server.warnings} />
+                      <IssueList errors={server.errors} warnings={server.warnings} panel={preview.panel} />
                     ) : (
                       <span className="text-xs text-fg-faint">{t("preview.skipped")}</span>
                     )}

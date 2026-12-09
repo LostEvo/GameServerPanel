@@ -48,8 +48,8 @@ test.describe("Import aus Pelican", () => {
       await page.goto("/admin/import");
       await page.fill("#url", pelican.url);
       await page.fill("#apiKey", "papp_falscherSchluessel0123456789abcdefghijklmn");
-      await page.getByRole("button", { name: "Pelican auslesen" }).click();
-      await expect(page.getByText("Pelican hat den API-Schlüssel abgelehnt.")).toBeVisible();
+      await page.getByRole("button", { name: "Panel auslesen" }).click();
+      await expect(page.getByText("Das Panel hat den API-Schlüssel abgelehnt.")).toBeVisible();
 
       // Richtiger Schlüssel, ein gültiger und ein ungültiger Hash
       await page.fill("#apiKey", PELICAN_FIXTURE_KEY);
@@ -57,7 +57,7 @@ test.describe("Import aus Pelican", () => {
         "#passwordHashes",
         `max@player.example\t${PELICAN_HASH}\nkaputt@example.com\tkein-hash`,
       );
-      await page.getByRole("button", { name: "Pelican auslesen" }).click();
+      await page.getByRole("button", { name: "Panel auslesen" }).click();
       await page.waitForURL(/\/admin\/import\/[^/]+$/);
       await expect(page.getByText("1 Zeile ungültig")).toBeVisible();
       await expect(page.getByText("Server zuerst in Pelican stoppen")).toBeVisible();
@@ -81,7 +81,7 @@ test.describe("Import aus Pelican", () => {
       await expect(page.getByRole("button", { name: "Import abschließen" })).toBeDisabled();
 
       await page.goto("/admin/activity?group=admin");
-      await expect(page.getByText("Import aus Pelican übernommen (2 Server)").first()).toBeVisible();
+      await expect(page.getByText("Import übernommen (2 Server)").first()).toBeVisible();
     } finally {
       await close();
     }
@@ -92,7 +92,7 @@ test.describe("Import aus Pelican", () => {
     const shortId = pelican.uuids.gmod.slice(0, 8);
     await member.goto(`/servers/${shortId}`);
     await expect(
-      member.getByText("This server is being imported from Pelican.", { exact: false }),
+      member.getByText("This server is being imported from the old panel.", { exact: false }),
     ).toBeVisible();
     await expect(member.getByText("The console becomes available once", { exact: false })).toBeVisible();
     await member.goto(`/servers/${shortId}/files`);
@@ -112,7 +112,7 @@ test.describe("Import aus Pelican", () => {
       await dialog.locator("#name").fill("Vor dem Umzug");
       await dialog.locator("#ignore").fill("*.log\ncache/");
       await dialog.getByRole("button", { name: "Backup starten" }).click();
-      await expect(dialog.getByText("Der Server wird gerade aus Pelican übernommen.")).toBeVisible();
+      await expect(dialog.getByText("Der Server wird gerade aus dem alten Panel übernommen.")).toBeVisible();
     } finally {
       await close();
     }
@@ -476,6 +476,36 @@ test.describe("Import aus Pelican", () => {
     } finally {
       await memberContext.close();
       await close();
+    }
+  });
+});
+
+test.describe("Import aus Pterodactyl", () => {
+  test("erkennt Pterodactyl, baut die Eggs aus den Nests und verwirft die Vorschau", async ({ browser }) => {
+    const pterodactyl = await startFakePelican("pterodactyl");
+    const { page, close } = await adminPage(browser);
+    try {
+      await page.goto("/admin/import");
+      await page.fill("#url", pterodactyl.url);
+      await page.fill("#apiKey", PELICAN_FIXTURE_KEY);
+      await page.getByRole("button", { name: "Panel auslesen" }).click();
+      await page.waitForURL(/\/admin\/import\/[^/]+$/);
+      const runUrl = page.url();
+      await expect(page.getByText("Server zuerst in Pterodactyl stoppen")).toBeVisible();
+      await expect(page.getByText("Eggs in Pterodactyl")).toBeVisible();
+      // Bei Pelican scheitert der Export dieses Eggs; aus Pterodactyl entsteht es aus den Attributen
+      await expect(page.getByText("Egg-Export aus Pterodactyl fehlgeschlagen", { exact: false })).toHaveCount(
+        0,
+      );
+
+      await page.getByRole("button", { name: "Verwerfen" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Verwerfen" }).click();
+      await page.waitForURL(/\/admin\/import$/);
+      await page.goto(runUrl);
+      await expect(page.getByText("Seite nicht gefunden")).toBeVisible();
+    } finally {
+      await close();
+      await pterodactyl.close();
     }
   });
 });
