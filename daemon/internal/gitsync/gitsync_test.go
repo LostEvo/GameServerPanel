@@ -107,6 +107,10 @@ func TestPrivateReposNeedToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer body.Close()
+	// Kurze Antworten haben eine Content-Length; der Daemon zeigt damit Prozent an
+	if sized, ok := body.(Sized); !ok || sized.Size() != int64(len("tar:"+shaMain)) {
+		t.Errorf("Größe fehlt: %v", ok)
+	}
 	data, _ := io.ReadAll(body)
 	if string(data) != "tar:"+shaMain {
 		t.Errorf("Inhalt %q", data)

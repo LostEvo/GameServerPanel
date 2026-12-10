@@ -19,6 +19,11 @@ import (
 // danach genau den Inhalt des Archivs: Was nicht darin vorkommt, wird gelöscht – außer gesperrten Pfaden
 // (Denylist), die weder geschrieben noch gelöscht werden. Bei einem Fehler bleibt Fremdes stehen.
 func (f *Filesystem) ExtractTarGz(ctx context.Context, reader io.Reader, rawDest string, strip int, subdir string, replace bool) (ArchiveResult, error) {
+	return f.ExtractTarGzProgress(ctx, reader, rawDest, strip, subdir, replace, nil)
+}
+
+// ExtractTarGzProgress ist ExtractTarGz und meldet jede geschriebene Datei an files (Add(1)).
+func (f *Filesystem) ExtractTarGzProgress(ctx context.Context, reader io.Reader, rawDest string, strip int, subdir string, replace bool, files Progress) (ArchiveResult, error) {
 	dest, err := Clean(rawDest)
 	if err != nil {
 		return ArchiveResult{}, err
@@ -43,7 +48,7 @@ func (f *Filesystem) ExtractTarGz(ctx context.Context, reader io.Reader, rawDest
 	}
 	defer gz.Close()
 	subdir = strings.Trim(strings.ReplaceAll(subdir, "\\", "/"), "/")
-	x := &extractor{fs: f, root: root, dest: dest, limit: f.extractLimit(), modTimes: map[string]time.Time{}, strip: strip, subdir: subdir}
+	x := &extractor{fs: f, root: root, dest: dest, limit: f.extractLimit(), modTimes: map[string]time.Time{}, strip: strip, subdir: subdir, files: files}
 	if replace {
 		x.seen = map[string]bool{}
 	}

@@ -4,8 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/gitsync"
@@ -13,6 +17,60 @@ import (
 
 // gitRepoTimeout begrenzt Abgleich und Download je Repository.
 const gitRepoTimeout = 10 * time.Minute
+
+// gitProgressInterval: so oft schreibt der Abgleich seinen Zwischenstand in die Konsole.
+var gitProgressInterval = 2 * time.Second
+
+// gitProgress zählt geladene Bytes und geschriebene Dateien eines Downloads (Download und Entpacken
+// laufen gleichzeitig als Datenstrom).
+type gitProgress struct {
+	reader io.Reader
+	bytes  atomic.Int64
+	files  atomic.Int64
+}
+
+func (p *gitProgress) Read(b []byte) (int, error) {
+	n, err := p.reader.Read(b)
+	p.bytes.Add(int64(n))
+	return n, err
+}
+
+// files.Progress für die geschriebenen Dateien
+func (p *gitProgress) SetTotal(int64)  {}
+func (p *gitProgress) Add(delta int64) { p.files.Add(delta) }
+
+// formatMiB zeigt Byte als MB mit einer Nachkommastelle (deutsches Komma), unter 1 MB als KB.
+func formatMiB(bytes int64) string {
+	if bytes < 1024*1024 {
+		return fmt.Sprintf("%d KB", (bytes+1023)/1024)
+	}
+	return strings.Replace(fmt.Sprintf("%.1f MB", float64(bytes)/(1024*1024)), ".", ",", 1)
+}
+
+// line beschreibt den Stand, z. B. "12,4 MB von 30,0 MB (41 %), 213 Dateien".
+func (p *gitProgress) line(total int64) string {
+	loaded := p.bytes.Load()
+	files := p.files.Load()
+	if total > 0 {
+		percent := min(loaded*100/total, 100)
+		return fmt.Sprintf("%s von %s (%d %%), %d Dateien", formatMiB(loaded), formatMiB(total), percent, files)
+	}
+	return fmt.Sprintf("%s geladen, %d Dateien", formatMiB(loaded), files)
+}
+
+// report schreibt bis zum Ende von ctx regelmäßig den Zwischenstand in die Konsole.
+func (s *Server) reportGitProgress(ctx context.Context, repository string, progress *gitProgress, total int64) {
+	ticker := time.NewTicker(gitProgressInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			s.systemLine("GitHub %s: %s …", repository, progress.line(total))
+		}
+	}
+}
 
 func (s *Server) gitStatePath() string {
 	return filepath.Join(s.env.GitStateDir, s.uuid+".json")
@@ -102,7 +160,20 @@ func (s *Server) syncRepo(ctx context.Context, repo gitsync.Repo, previous strin
 		return fail(err)
 	}
 	defer body.Close()
-	extracted, err := s.files.ExtractTarGz(ctx, body, repo.Path, 1, repo.Source, repo.Clean)
+	total := int64(-1)
+	if sized, ok := body.(gitsync.Sized); ok {
+		total = sized.Size()
+	}
+	progress := &gitProgress{reader: body}
+	reportCtx, stopReport := context.WithCancel(ctx)
+	reported := make(chan struct{})
+	go func() {
+		defer close(reported)
+		s.reportGitProgress(reportCtx, repo.Repository, progress, total)
+	}()
+	extracted, err := s.files.ExtractTarGzProgress(ctx, progress, repo.Path, 1, repo.Source, repo.Clean, progress)
+	stopReport()
+	<-reported
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			err = errors.New("Zeitlimit beim Herunterladen überschritten")
@@ -112,7 +183,8 @@ func (s *Server) syncRepo(ctx context.Context, repo gitsync.Repo, previous strin
 	if extracted.Skipped > 0 {
 		s.systemLine("GitHub %s: %d Einträge übergangen (Symlinks, gesperrte oder ungültige Pfade).", repo.Repository, extracted.Skipped)
 	}
-	s.systemLine("GitHub %s: auf %s aktualisiert.", repo.Repository, shortSHA(sha))
+	s.systemLine("GitHub %s: auf %s aktualisiert (%s, %d Dateien).", repo.Repository, shortSHA(sha),
+		formatMiB(progress.bytes.Load()), progress.files.Load())
 	result.Commit = sha
 	result.Changed = true
 	result.At = s.env.Now()

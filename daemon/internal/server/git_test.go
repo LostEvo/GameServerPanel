@@ -6,11 +6,14 @@ import (
 	"compress/gzip"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/lostevo/gameserverpanel/daemon/internal/gitsync"
 	"github.com/lostevo/gameserverpanel/daemon/internal/server"
@@ -23,7 +26,29 @@ type fakeGit struct {
 	files      map[string]string
 	resolveErr error
 	downloads  int
+	// slow verzögert jedes gelesene Stück des Archivs (für Fortschrittszeilen)
+	slow time.Duration
 }
+
+// slowBody liefert das Archiv in kleinen Stücken mit Pause und nennt die Größe wie gitsync.Sized.
+type slowBody struct {
+	data  []byte
+	size  int64
+	delay time.Duration
+}
+
+func (b *slowBody) Read(p []byte) (int, error) {
+	if len(b.data) == 0 {
+		return 0, io.EOF
+	}
+	time.Sleep(b.delay)
+	n := copy(p[:min(len(p), 64)], b.data)
+	b.data = b.data[n:]
+	return n, nil
+}
+
+func (b *slowBody) Close() error { return nil }
+func (b *slowBody) Size() int64  { return b.size }
 
 func (g *fakeGit) Resolve(_ context.Context, _ gitsync.Repo) (string, error) {
 	g.mu.Lock()
@@ -55,6 +80,9 @@ func (g *fakeGit) Download(_ context.Context, _ gitsync.Repo, sha string) (io.Re
 	}
 	if err := gz.Close(); err != nil {
 		return nil, err
+	}
+	if g.slow > 0 {
+		return &slowBody{data: buf.Bytes(), size: int64(buf.Len()), delay: g.slow}, nil
 	}
 	return io.NopCloser(&buf), nil
 }
@@ -207,5 +235,48 @@ func TestParseConfigValidatesGit(t *testing.T) {
 	cfg.Git = []gitsync.Repo{{ID: "a", Repository: "owner/repo", Path: "x"}, {ID: "a", Repository: "owner/repo", Path: "y"}}
 	if err := cfg.Validate(); err == nil {
 		t.Error("doppelte ID akzeptiert")
+	}
+}
+
+func TestGitSyncShowsProgress(t *testing.T) {
+	defer server.SetGitProgressInterval(20 * time.Millisecond)()
+	f := newFixture(t)
+	git := &fakeGit{slow: 5 * time.Millisecond}
+	f.env.Git = git
+	f.env.GitStateDir = filepath.Join(f.dir, "git")
+	files := map[string]string{}
+	for i := range 40 {
+		// Zufällige Inhalte komprimieren schlecht, so wird das Archiv einige KB groß
+		files[fmt.Sprintf("lua/datei%02d.lua", i)] = strings.Repeat(fmt.Sprintf("%x", i*7919), 200)
+	}
+	git.set("3333333333333333333333333333333333333333", files, nil)
+
+	cfg := testConfig()
+	cfg.Git = []gitsync.Repo{{ID: "repo1", Repository: "owner/repo", Path: "garrysmod/addons/gross"}}
+	instance := f.put(t, cfg)
+	if err := instance.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, instance, server.StateRunning)
+	<-f.reporter.Git
+	if err := instance.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, instance, server.StateOffline)
+
+	var progress []string
+	for _, line := range instance.Console(500) {
+		if strings.Contains(line, "GitHub owner/repo:") && strings.Contains(line, "%)") {
+			progress = append(progress, line)
+		}
+	}
+	if len(progress) == 0 {
+		t.Fatalf("keine Fortschrittszeile in der Konsole: %q", instance.Console(500))
+	}
+	if !strings.Contains(progress[0], " KB von ") || !strings.Contains(progress[0], "Dateien") {
+		t.Errorf("Fortschrittszeile: %q", progress[0])
+	}
+	if !consoleContains(instance, "auf 3333333 aktualisiert (") || !consoleContains(instance, "40 Dateien)") {
+		t.Errorf("Abschlusszeile fehlt: %q", instance.Console(500))
 	}
 }

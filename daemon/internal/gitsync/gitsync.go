@@ -224,7 +224,15 @@ func (c *Client) Download(ctx context.Context, repo Repo, sha string) (io.ReadCl
 		response.Body.Close()
 		return nil, ErrTooLarge
 	}
-	return &limitedBody{reader: io.LimitReader(response.Body, limit+1), closer: response.Body, limit: limit}, nil
+	return &limitedBody{
+		reader: io.LimitReader(response.Body, limit+1), closer: response.Body, limit: limit, size: response.ContentLength,
+	}, nil
+}
+
+// Sized liefern Antworten von Download: Größe des Archivs in Byte, −1 wenn GitHub sie nicht nennt
+// (codeload.github.com sendet meist ohne Content-Length).
+type Sized interface {
+	Size() int64
 }
 
 type limitedBody struct {
@@ -232,7 +240,10 @@ type limitedBody struct {
 	closer io.Closer
 	limit  int64
 	read   int64
+	size   int64
 }
+
+func (b *limitedBody) Size() int64 { return b.size }
 
 func (b *limitedBody) Read(p []byte) (int, error) {
 	n, err := b.reader.Read(p)

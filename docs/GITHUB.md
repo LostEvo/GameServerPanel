@@ -62,7 +62,10 @@ Bearbeiten bleibt ein leeres Feld das gespeicherte Token; „Token entfernen“ 
 2. Ist er gleich dem zuletzt geholten und der Ordner vorhanden, passiert nichts weiter.
 3. Sonst lädt sie das Archiv dieses Commits (höchstens 2 GiB) und entpackt es in den Ordner. Gesperrte
    Dateien des Eggs, Symlinks und unsichere Pfade werden übersprungen; das Speicherlimit gilt.
-4. Die Konsole zeigt jeden Schritt mit `[GSP] GitHub …`.
+4. Die Konsole zeigt jeden Schritt mit `[GSP] GitHub …`. Während des Ladens erscheint alle 2 Sekunden ein
+   Zwischenstand, z. B. `[GSP] GitHub owner/repo: 12,4 MB geladen, 213 Dateien …`. Nennt GitHub die
+   Archivgröße, steht dort auch der Anteil (`12,4 MB von 30,0 MB (41 %)`). Am Ende folgt
+   `auf abc1234 aktualisiert (30,0 MB, 512 Dateien).`
 
 Schlägt ein Schritt fehl (GitHub nicht erreichbar, Token falsch, Branch gelöscht, Speicher voll), startet
 der Server trotzdem mit dem bisherigen Stand. Die Ursache steht in der Konsole, im Tab GitHub und im

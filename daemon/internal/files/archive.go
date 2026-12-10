@@ -371,6 +371,8 @@ type extractor struct {
 	matched int
 	// seen sammelt geschriebene Pfade samt Elternordnern, wenn Fremdes danach entfernt werden soll.
 	seen map[string]bool
+	// files zählt geschriebene Dateien (optional, für Fortschrittsanzeigen).
+	files Progress
 }
 
 // Decompress entpackt ein Archiv in einen Ordner. Bestehende Dateien werden überschrieben; Symlinks,
@@ -583,6 +585,9 @@ func (x *extractor) directory(name string, modTime time.Time) error {
 		x.modTimes[relative] = modTime
 	}
 	x.markSeen(relative)
+	if x.files != nil {
+		x.files.Add(1)
+	}
 	return nil
 }
 
@@ -659,5 +664,8 @@ func (x *extractor) file(name string, perm fs.FileMode, modTime time.Time, conte
 		_ = x.root.Chtimes(relative, modTime, modTime)
 	}
 	x.markSeen(relative)
+	if x.files != nil {
+		x.files.Add(1)
+	}
 	return nil
 }
