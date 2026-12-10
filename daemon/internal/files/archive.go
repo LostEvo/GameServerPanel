@@ -371,8 +371,16 @@ type extractor struct {
 	matched int
 	// seen sammelt geschriebene Pfade samt Elternordnern, wenn Fremdes danach entfernt werden soll.
 	seen map[string]bool
-	// files zählt geschriebene Dateien (optional, für Fortschrittsanzeigen).
-	files Progress
+	// entries meldet jede Datei im übernommenen Teil des Archivs (optional, für Fortschrittsanzeigen).
+	entryProgress EntryProgress
+	// inSource: Der zuletzt geprüfte Eintrag liegt im übernommenen Teil (nach strip und subdir).
+	inSource bool
+}
+
+// EntryProgress erfährt beim Entpacken jede reguläre Datei im übernommenen Teil des Archivs mit ihrer
+// Größe – geschrieben oder übergangen (gesperrt, ungültig), damit ein Fortschritt 100 % erreichen kann.
+type EntryProgress interface {
+	FileDone(size int64)
 }
 
 // Decompress entpackt ein Archiv in einen Ordner. Bestehende Dateien werden überschrieben; Symlinks,
@@ -515,6 +523,9 @@ func (x *extractor) tar(ctx context.Context, reader io.Reader) error {
 			if err := x.file(header.Name, fs.FileMode(header.Mode).Perm(), header.ModTime, archive); err != nil {
 				return err
 			}
+			if x.entryProgress != nil && x.inSource {
+				x.entryProgress.FileDone(header.Size)
+			}
 		case tar.TypeXGlobalHeader:
 			continue
 		default:
@@ -525,6 +536,7 @@ func (x *extractor) tar(ctx context.Context, reader io.Reader) error {
 
 // target prüft den Namen eines Eintrags und liefert den Pfad relativ zum Volume ("" = übergehen).
 func (x *extractor) target(name string) (string, error) {
+	x.inSource = false
 	x.entries++
 	if x.entries > maxArchiveEntries {
 		return "", failure(ErrArchive, "Das Archiv hat zu viele Einträge.")
@@ -551,6 +563,7 @@ func (x *extractor) target(name string) (string, error) {
 		x.matched++
 		name = strings.TrimPrefix(trimmed, x.subdir+"/")
 	}
+	x.inSource = true
 	if name == "" || strings.HasPrefix(name, "/") || strings.ContainsRune(name, 0) || (len(name) > 1 && name[1] == ':') {
 		x.skipped++
 		return "", nil
@@ -585,9 +598,6 @@ func (x *extractor) directory(name string, modTime time.Time) error {
 		x.modTimes[relative] = modTime
 	}
 	x.markSeen(relative)
-	if x.files != nil {
-		x.files.Add(1)
-	}
 	return nil
 }
 
@@ -664,8 +674,5 @@ func (x *extractor) file(name string, perm fs.FileMode, modTime time.Time, conte
 		_ = x.root.Chtimes(relative, modTime, modTime)
 	}
 	x.markSeen(relative)
-	if x.files != nil {
-		x.files.Add(1)
-	}
 	return nil
 }

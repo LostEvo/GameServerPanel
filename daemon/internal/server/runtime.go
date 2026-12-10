@@ -96,6 +96,8 @@ type Reporter interface {
 type GitClient interface {
 	Resolve(ctx context.Context, repo gitsync.Repo) (string, error)
 	Download(ctx context.Context, repo gitsync.Repo, sha string) (io.ReadCloser, error)
+	// TreeSize liefert den Umfang des Commits für die Fortschrittsanzeige; Fehler sind dafür unkritisch.
+	TreeSize(ctx context.Context, repo gitsync.Repo, sha string) (gitsync.TreeSize, error)
 }
 
 // GitResult ist das Ergebnis eines Abgleichs (remoteGitSyncSchema in packages/shared).

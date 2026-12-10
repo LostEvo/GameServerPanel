@@ -59,6 +59,21 @@ func fakeGitHub(t *testing.T) (*Client, *[]string) {
 		}
 		_, _ = io.WriteString(w, "tar:"+r.PathValue("sha"))
 	})
+	mux.HandleFunc("GET /repos/{owner}/{repo}/git/trees/{sha}", func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.URL.String())
+		if !authorized(r, "Bearer geheim") || r.URL.Query().Get("recursive") != "1" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"sha":%q,"truncated":%t,"tree":[
+			{"path":"README.md","mode":"100644","type":"blob","size":100},
+			{"path":"lua","mode":"040000","type":"tree"},
+			{"path":"lua/init.lua","mode":"100644","type":"blob","size":2000},
+			{"path":"lua/run.sh","mode":"100755","type":"blob","size":30},
+			{"path":"lua/link","mode":"120000","type":"blob","size":8},
+			{"path":"luaextra/x.lua","mode":"100644","type":"blob","size":5},
+			{"path":"vendor/lib","mode":"160000","type":"commit"}]}`, r.PathValue("sha"), r.PathValue("repo") == "big")
+	})
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	client := New("gsp-test")
@@ -159,5 +174,29 @@ func TestDownloadLimitAndValidation(t *testing.T) {
 	}
 	if len(*seen) != count {
 		t.Errorf("ungültige Eingaben erreichten GitHub: %v", (*seen)[count:])
+	}
+}
+
+func TestTreeSizeCountsFilesInSource(t *testing.T) {
+	client, _ := fakeGitHub(t)
+	ctx := context.Background()
+	whole, err := client.TreeSize(ctx, repo("acme/addon", "", ""), shaMain)
+	if err != nil || whole != (TreeSize{Files: 4, Bytes: 2135}) {
+		t.Fatalf("ganzes Repo: %+v %v", whole, err)
+	}
+	sub := repo("acme/addon", "", "")
+	sub.Source = "lua"
+	part, err := client.TreeSize(ctx, sub, shaMain)
+	if err != nil || part != (TreeSize{Files: 2, Bytes: 2030}) {
+		t.Fatalf("Unterordner: %+v %v", part, err)
+	}
+	if _, err := client.TreeSize(ctx, repo("acme/big", "", ""), shaMain); !errors.Is(err, ErrTreeTruncated) {
+		t.Fatalf("unvollständig: %v", err)
+	}
+	if _, err := client.TreeSize(ctx, repo("acme/private", "", ""), shaMain); err == nil {
+		t.Fatal("privat ohne Token")
+	}
+	if size, err := client.TreeSize(ctx, repo("acme/private", "", "geheim"), shaMain); err != nil || size.Files != 4 {
+		t.Fatalf("privat mit Token: %+v %v", size, err)
 	}
 }

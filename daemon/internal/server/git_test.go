@@ -28,6 +28,11 @@ type fakeGit struct {
 	downloads  int
 	// slow verzögert jedes gelesene Stück des Archivs (für Fortschrittszeilen)
 	slow time.Duration
+	// sized: Das Archiv nennt seine Größe (wie mit Content-Length); sonst −1 wie meist bei GitHub
+	sized bool
+	// treeErr: Antwort von TreeSize; nil = Dateiliste aus files
+	treeErr error
+	trees   int
 }
 
 // slowBody liefert das Archiv in kleinen Stücken mit Pause und nennt die Größe wie gitsync.Sized.
@@ -56,6 +61,21 @@ func (g *fakeGit) Resolve(_ context.Context, _ gitsync.Repo) (string, error) {
 	return g.sha, g.resolveErr
 }
 
+func (g *fakeGit) TreeSize(_ context.Context, _ gitsync.Repo, _ string) (gitsync.TreeSize, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.trees++
+	if g.treeErr != nil {
+		return gitsync.TreeSize{}, g.treeErr
+	}
+	var size gitsync.TreeSize
+	for _, content := range g.files {
+		size.Files++
+		size.Bytes += int64(len(content))
+	}
+	return size, nil
+}
+
 func (g *fakeGit) Download(_ context.Context, _ gitsync.Repo, sha string) (io.ReadCloser, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -82,7 +102,11 @@ func (g *fakeGit) Download(_ context.Context, _ gitsync.Repo, sha string) (io.Re
 		return nil, err
 	}
 	if g.slow > 0 {
-		return &slowBody{data: buf.Bytes(), size: int64(buf.Len()), delay: g.slow}, nil
+		size := int64(-1)
+		if g.sized {
+			size = int64(buf.Len())
+		}
+		return &slowBody{data: buf.Bytes(), size: size, delay: g.slow}, nil
 	}
 	return io.NopCloser(&buf), nil
 }
@@ -238,22 +262,18 @@ func TestParseConfigValidatesGit(t *testing.T) {
 	}
 }
 
-func TestGitSyncShowsProgress(t *testing.T) {
-	defer server.SetGitProgressInterval(20 * time.Millisecond)()
-	f := newFixture(t)
-	git := &fakeGit{slow: 5 * time.Millisecond}
-	f.env.Git = git
-	f.env.GitStateDir = filepath.Join(f.dir, "git")
+// progressFiles liefert 40 Dateien, deren Archiv einige KB groß wird (schlecht komprimierbar).
+func progressFiles(seed int) map[string]string {
 	files := map[string]string{}
 	for i := range 40 {
-		// Zufällige Inhalte komprimieren schlecht, so wird das Archiv einige KB groß
-		files[fmt.Sprintf("lua/datei%02d.lua", i)] = strings.Repeat(fmt.Sprintf("%x", i*7919), 200)
+		files[fmt.Sprintf("lua/datei%02d.lua", i)] = strings.Repeat(fmt.Sprintf("%x", (i+seed)*7919), 200)
 	}
-	git.set("3333333333333333333333333333333333333333", files, nil)
+	return files
+}
 
-	cfg := testConfig()
-	cfg.Git = []gitsync.Repo{{ID: "repo1", Repository: "owner/repo", Path: "garrysmod/addons/gross"}}
-	instance := f.put(t, cfg)
+// syncWithProgress startet und stoppt den Server einmal und liefert die Fortschrittszeilen der Konsole.
+func syncWithProgress(t *testing.T, f *fixture, instance *server.Server) []string {
+	t.Helper()
 	if err := instance.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -263,20 +283,107 @@ func TestGitSyncShowsProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitState(t, instance, server.StateOffline)
-
 	var progress []string
 	for _, line := range instance.Console(500) {
-		if strings.Contains(line, "GitHub owner/repo:") && strings.Contains(line, "%)") {
+		if strings.Contains(line, "GitHub owner/repo:") && strings.HasSuffix(strings.TrimSpace(line), "…") &&
+			!strings.Contains(line, " hole ") {
 			progress = append(progress, line)
 		}
 	}
 	if len(progress) == 0 {
 		t.Fatalf("keine Fortschrittszeile in der Konsole: %q", instance.Console(500))
 	}
-	if !strings.Contains(progress[0], " KB von ") || !strings.Contains(progress[0], "Dateien") {
+	return progress
+}
+
+func progressServer(t *testing.T, git *fakeGit) (*fixture, *server.Server) {
+	t.Helper()
+	f := newFixture(t)
+	f.env.Git = git
+	f.env.GitStateDir = filepath.Join(f.dir, "git")
+	cfg := testConfig()
+	cfg.Git = []gitsync.Repo{{ID: "repo1", Repository: "owner/repo", Path: "garrysmod/addons/gross"}}
+	return f, f.put(t, cfg)
+}
+
+func TestGitSyncProgressWithArchiveSize(t *testing.T) {
+	defer server.SetGitProgressInterval(20 * time.Millisecond)()
+	git := &fakeGit{slow: 5 * time.Millisecond, sized: true}
+	git.set("3333333333333333333333333333333333333333", progressFiles(0), nil)
+	f, instance := progressServer(t, git)
+
+	progress := syncWithProgress(t, f, instance)
+	if !strings.Contains(progress[0], " KB von ") || !strings.Contains(progress[0], "%), ") || !strings.Contains(progress[0], "Dateien") {
 		t.Errorf("Fortschrittszeile: %q", progress[0])
+	}
+	if git.trees != 0 {
+		t.Errorf("Dateiliste trotz bekannter Größe abgefragt: %d", git.trees)
 	}
 	if !consoleContains(instance, "auf 3333333 aktualisiert (") || !consoleContains(instance, "40 Dateien)") {
 		t.Errorf("Abschlusszeile fehlt: %q", instance.Console(500))
+	}
+}
+
+func TestGitSyncProgressFromFileList(t *testing.T) {
+	defer server.SetGitProgressInterval(20 * time.Millisecond)()
+	git := &fakeGit{slow: 5 * time.Millisecond}
+	files := progressFiles(0)
+	total := 0
+	for _, content := range files {
+		total += len(content)
+	}
+	git.set("3333333333333333333333333333333333333333", files, nil)
+	f, instance := progressServer(t, git)
+
+	progress := syncWithProgress(t, f, instance)
+	for _, line := range progress {
+		if !strings.Contains(line, " entpackt (") || !strings.Contains(line, " von 40 Dateien") ||
+			!strings.Contains(line, fmt.Sprintf("von %d KB", (total+1023)/1024)) {
+			t.Errorf("Fortschrittszeile: %q", line)
+		}
+	}
+	if git.trees != 1 {
+		t.Errorf("Dateiliste: %d Abfragen", git.trees)
+	}
+}
+
+func TestGitSyncProgressEstimatedFromLastSync(t *testing.T) {
+	defer server.SetGitProgressInterval(20 * time.Millisecond)()
+	git := &fakeGit{slow: 5 * time.Millisecond, treeErr: gitsync.ErrTreeTruncated}
+	f, instance := progressServer(t, git)
+	// Stand eines älteren Daemons: nur der Commit als Text
+	if err := os.MkdirAll(f.env.GitStateDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.env.GitStateDir, testUUID+".json"),
+		[]byte(`{"repo1":"2222222222222222222222222222222222222222"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Erster Abgleich: weder Größe noch Dateiliste noch gemerkte Größe → ohne Anteil
+	git.set("3333333333333333333333333333333333333333", progressFiles(0), nil)
+	progress := syncWithProgress(t, f, instance)
+	if last := progress[len(progress)-1]; !strings.Contains(last, " geladen, ") || strings.Contains(last, "%") {
+		t.Errorf("ohne Anhaltspunkt: %q", last)
+	}
+	data, err := os.ReadFile(filepath.Join(f.env.GitStateDir, testUUID+".json"))
+	if err != nil || !strings.Contains(string(data), `"archiveBytes":`) {
+		t.Fatalf("gemerkte Größe: %s %v", data, err)
+	}
+
+	// Zweiter Abgleich mit neuem Commit: Schätzung aus der Größe vom letzten Mal, nie 100 % vor dem Ende
+	git.set("4444444444444444444444444444444444444444", progressFiles(1), nil)
+	progress = syncWithProgress(t, f, instance)
+	estimated := 0
+	for _, line := range progress {
+		if strings.Contains(line, " von ca. ") {
+			estimated++
+			if strings.Contains(line, "(100 %)") {
+				t.Errorf("Schätzung bei 100 %%: %q", line)
+			}
+		}
+	}
+	if estimated == 0 {
+		t.Errorf("keine geschätzte Zeile: %q", progress)
 	}
 }

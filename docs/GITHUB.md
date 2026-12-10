@@ -63,9 +63,16 @@ Bearbeiten bleibt ein leeres Feld das gespeicherte Token; „Token entfernen“ 
 3. Sonst lädt sie das Archiv dieses Commits (höchstens 2 GiB) und entpackt es in den Ordner. Gesperrte
    Dateien des Eggs, Symlinks und unsichere Pfade werden übersprungen; das Speicherlimit gilt.
 4. Die Konsole zeigt jeden Schritt mit `[GSP] GitHub …`. Während des Ladens erscheint alle 2 Sekunden ein
-   Zwischenstand, z. B. `[GSP] GitHub owner/repo: 12,4 MB geladen, 213 Dateien …`. Nennt GitHub die
-   Archivgröße, steht dort auch der Anteil (`12,4 MB von 30,0 MB (41 %)`). Am Ende folgt
-   `auf abc1234 aktualisiert (30,0 MB, 512 Dateien).`
+   Zwischenstand. Der Anteil kommt aus der ersten verfügbaren Quelle:
+   - GitHub nennt die Archivgröße (selten): `12,4 MB von 30,0 MB (41 %), 213 Dateien …`
+   - sonst die Dateiliste des Commits (eine zusätzliche Anfrage an die GitHub-API; bei „Ordner im
+     Repository“ nur dessen Dateien): `18,2 MB von 41,5 MB entpackt (44 %), 213 von 512 Dateien …`
+   - liefert GitHub die Liste nicht (sehr große Repositories, API-Limit), die Archivgröße vom letzten
+     Abgleich als Schätzung, höchstens 99 %: `12,4 MB von ca. 30,0 MB (41 %), 213 Dateien …`
+   - beim ersten Abgleich ohne diese Angaben nur `12,4 MB geladen, 213 Dateien …`
+
+   Am Ende folgt `auf abc1234 aktualisiert (30,0 MB, 512 Dateien).` Gesperrte Dateien und solche, die
+   `.gitattributes` vom Archiv ausnimmt, können den Anteil knapp unter 100 % enden lassen.
 
 Schlägt ein Schritt fehl (GitHub nicht erreichbar, Token falsch, Branch gelöscht, Speicher voll), startet
 der Server trotzdem mit dem bisherigen Stand. Die Ursache steht in der Konsole, im Tab GitHub und im

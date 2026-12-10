@@ -22,8 +22,8 @@ func (f *Filesystem) ExtractTarGz(ctx context.Context, reader io.Reader, rawDest
 	return f.ExtractTarGzProgress(ctx, reader, rawDest, strip, subdir, replace, nil)
 }
 
-// ExtractTarGzProgress ist ExtractTarGz und meldet jede geschriebene Datei an files (Add(1)).
-func (f *Filesystem) ExtractTarGzProgress(ctx context.Context, reader io.Reader, rawDest string, strip int, subdir string, replace bool, files Progress) (ArchiveResult, error) {
+// ExtractTarGzProgress ist ExtractTarGz und meldet jede Datei im übernommenen Teil an progress (optional).
+func (f *Filesystem) ExtractTarGzProgress(ctx context.Context, reader io.Reader, rawDest string, strip int, subdir string, replace bool, progress EntryProgress) (ArchiveResult, error) {
 	dest, err := Clean(rawDest)
 	if err != nil {
 		return ArchiveResult{}, err
@@ -48,7 +48,7 @@ func (f *Filesystem) ExtractTarGzProgress(ctx context.Context, reader io.Reader,
 	}
 	defer gz.Close()
 	subdir = strings.Trim(strings.ReplaceAll(subdir, "\\", "/"), "/")
-	x := &extractor{fs: f, root: root, dest: dest, limit: f.extractLimit(), modTimes: map[string]time.Time{}, strip: strip, subdir: subdir, files: files}
+	x := &extractor{fs: f, root: root, dest: dest, limit: f.extractLimit(), modTimes: map[string]time.Time{}, strip: strip, subdir: subdir, entryProgress: progress}
 	if replace {
 		x.seen = map[string]bool{}
 	}

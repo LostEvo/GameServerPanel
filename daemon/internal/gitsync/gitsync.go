@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -227,6 +228,76 @@ func (c *Client) Download(ctx context.Context, repo Repo, sha string) (io.ReadCl
 	return &limitedBody{
 		reader: io.LimitReader(response.Body, limit+1), closer: response.Body, limit: limit, size: response.ContentLength,
 	}, nil
+}
+
+// TreeSize ist der Umfang eines Commits laut GitHub: reguläre Dateien (ohne Symlinks und Submodule) im
+// übernommenen Ordner und ihre Größe ungepackt.
+type TreeSize struct {
+	Files int64
+	Bytes int64
+}
+
+// ErrTreeTruncated: GitHub liefert die Dateiliste sehr großer Repositories nur unvollständig.
+var ErrTreeTruncated = errors.New("Dateiliste von GitHub unvollständig")
+
+const maxTreeBytes = 64 << 20
+
+// TreeSize fragt die Dateiliste eines Commits ab (eine Anfrage an die GitHub-API) und zählt die Dateien im
+// übernommenen Ordner. Dient nur der Fortschrittsanzeige.
+func (c *Client) TreeSize(ctx context.Context, repo Repo, sha string) (TreeSize, error) {
+	if err := repo.Validate(); err != nil {
+		return TreeSize{}, err
+	}
+	if !shaPattern.MatchString(sha) {
+		return TreeSize{}, errors.New("ungültiger Commit")
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		fmt.Sprintf("%s/repos/%s/git/trees/%s?recursive=1", c.APIBase, repo.Repository, sha), nil)
+	if err != nil {
+		return TreeSize{}, err
+	}
+	request.Header.Set("User-Agent", c.UserAgent)
+	request.Header.Set("Accept", "application/vnd.github+json")
+	request.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	if repo.Token != "" {
+		request.Header.Set("Authorization", "Bearer "+repo.Token)
+	}
+	response, err := c.HTTP.Do(request)
+	if err != nil {
+		return TreeSize{}, fmt.Errorf("GitHub nicht erreichbar: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return TreeSize{}, fmt.Errorf("GitHub antwortete mit HTTP %d", response.StatusCode)
+	}
+	var tree struct {
+		Truncated bool `json:"truncated"`
+		Tree      []struct {
+			Path string `json:"path"`
+			Mode string `json:"mode"`
+			Type string `json:"type"`
+			Size int64  `json:"size"`
+		} `json:"tree"`
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, maxTreeBytes)).Decode(&tree); err != nil {
+		return TreeSize{}, errors.New("unerwartete Antwort von GitHub")
+	}
+	if tree.Truncated {
+		return TreeSize{}, ErrTreeTruncated
+	}
+	var size TreeSize
+	for _, entry := range tree.Tree {
+		// 120000 = Symlink (wird beim Entpacken übergangen); Submodule haben den Typ "commit".
+		if entry.Type != "blob" || entry.Mode == "120000" {
+			continue
+		}
+		if repo.Source != "" && !strings.HasPrefix(entry.Path, repo.Source+"/") {
+			continue
+		}
+		size.Files++
+		size.Bytes += max(entry.Size, 0)
+	}
+	return size, nil
 }
 
 // Sized liefern Antworten von Download: Größe des Archivs in Byte, −1 wenn GitHub sie nicht nennt

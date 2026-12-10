@@ -1032,6 +1032,10 @@ die Version `dev`.
   Fehler. Das Panel schickt `source` nur, wenn es gesetzt ist, und lehnt es bei Daemons < 5 ab
   (`DisallowUnknownFields`). Fehler halten den
   Start nicht auf: Der Server startet mit dem bisherigen Stand, Konsole und Panel bekommen die Ursache.
+  Zwischenstand alle 2 s in der Konsole; Anteil aus Content-Length, sonst aus `git/trees/{sha}?recursive=1`
+  (Dateien und ungepackte Bytes im übernommenen Teil, gezählt beim Entpacken), sonst geschätzt aus der in
+  `<data>/git/<uuid>.json` gemerkten Archivgröße (`{"<id>":{"commit":…,"archiveBytes":…}}`; das ältere
+  Format `{"<id>":"<sha>"}` wird weiter gelesen).
 - **Meldung:** `POST /api/remote/servers/{uuid}/git` mit `{results: [{id, commit, changed, error, at}]}`
   (Vertrag `daemon/testdata/contract/server-git.json`, bis zu 5 Versuche im Hintergrund). Das Panel
   speichert Stand und Fehler und protokolliert `server:github.synced` bzw. `server:github.failed` (nur beim
